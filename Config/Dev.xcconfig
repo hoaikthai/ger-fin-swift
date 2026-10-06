@@ -1,0 +1,3 @@
+// Debug configuration
+API_BASE_URL = http:/$()/localhost:3000/api/v1
+INFOPLIST_FILE = Config/Info-Dev.plist
