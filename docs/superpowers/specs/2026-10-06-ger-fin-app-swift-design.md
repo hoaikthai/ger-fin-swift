@@ -5,7 +5,7 @@ Status: Approved in conversation, pending written-spec review
 
 ## 1. Goal
 
-Rebuild `ger_fin_app` (Flutter) as a native iOS app, `ger_fin_app_native`, with the same
+Rebuild `ger_fin_app` (Flutter) as a native iOS app, `ger_fin_app_swift`, with the same
 screens and look, but backed by the real Go API (`ger_fin_api`) instead of dummy data:
 
 - Real login and sign-up against `/auth/*`.
@@ -27,12 +27,12 @@ placeholders, as in Flutter. No transactions/budgets/settings screens, no refres
 - Plain Xcode project using file-system synchronized groups (no XcodeGen/Tuist).
 - No third-party dependencies (URLSession, Security framework, Swift Testing, XCTest).
 - Targets: `GerFin` (app), `GerFinTests` (Swift Testing unit tests), `GerFinUITests` (XCTest UI).
-- Bundle id: `com.gerfin.app.native`.
+- Bundle id: `com.gerfin.app.swift`.
 
 ## 3. Project layout
 
 ```
-ger_fin_app_native/
+ger_fin_app_swift/
 ├── GerFin.xcodeproj
 ├── Config/
 │   ├── Shared.xcconfig
@@ -209,7 +209,7 @@ no literal user-facing strings in views.
 
 ## 11. Security
 
-- Token in Keychain: `kSecClassGenericPassword`, service `com.gerfin.app.native`,
+- Token in Keychain: `kSecClassGenericPassword`, service `com.gerfin.app.swift`,
   account `access_token`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
 - ATS: Release enforces HTTPS. Debug Info.plist adds `NSAllowsLocalNetworking = YES` only.
 - No logging of request bodies or tokens.
