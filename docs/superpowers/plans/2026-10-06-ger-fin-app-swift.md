@@ -33,7 +33,7 @@
 All commands run from `ger_fin/ger_fin_app_swift`. `$DEST` is set once in Task 1 Step 1 and reused:
 
 ```bash
-export DEST='platform=iOS Simulator,name=iPhone 17'   # replace with the iOS 26.x simulator found in Task 1
+export DEST='platform=iOS Simulator,name=iPhone 17,OS=27.0'   # replace with the iOS 26+ simulator found in Task 1
 ```
 
 Run one suite: `xcodebuild test -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -only-testing:GerFinTests/<SuiteName> -quiet`
@@ -100,8 +100,8 @@ ger_fin_app_swift/
 
 - [ ] **Step 1: Pick a simulator**
 
-Run: `xcrun simctl list devices available | grep -A20 -- '-- iOS 26' | grep iPhone`
-Pick an iPhone from an iOS 26.x runtime and `export DEST='platform=iOS Simulator,name=<that name>'`. If no iOS 26 runtime is listed, stop and ask the user to install it (Xcode → Settings → Components).
+Run: `xcrun simctl list devices available | grep -A20 -E -- '-- iOS 2[6-9]' | grep iPhone`
+Pick an iPhone from an iOS 26-or-newer runtime (the installed toolchain is Xcode 27 with the iOS 27 simulator) and `export DEST='platform=iOS Simulator,name=<that name>,OS=<that version>'`. If no iOS 26+ runtime is listed, stop and report it — do not download runtimes yourself.
 
 - [ ] **Step 2: Write `Config/Dev.xcconfig`**
 
