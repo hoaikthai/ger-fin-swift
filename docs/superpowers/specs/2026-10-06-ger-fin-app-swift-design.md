@@ -36,8 +36,8 @@ ger_fin_app_swift/
 ├── GerFin.xcodeproj
 ├── Config/
 │   ├── Shared.xcconfig
-│   ├── Dev.xcconfig         # Debug   → API_BASE_URL = http://localhost:3000
-│   └── Prod.xcconfig        # Release → API_BASE_URL = https://<fill in>
+│   ├── Dev.xcconfig         # Debug   → API_BASE_URL = http://localhost:3000/api/v1
+│   └── Prod.xcconfig        # Release → API_BASE_URL = https://<fill in>/api/v1
 ├── GerFin/
 │   ├── App/                 # GerFinApp, RootView (auth gate), AppEnvironment
 │   ├── Core/
@@ -61,6 +61,7 @@ ger_fin_app_swift/
 ```
 
 `API_BASE_URL` flows xcconfig → Info.plist key `APIBaseURL` → `AppEnvironment.apiBaseURL`.
+In xcconfig `//` starts a comment, so URLs are written as `http:/$()/localhost:3000/api/v1`.
 
 ## 4. Architecture
 
@@ -84,7 +85,7 @@ ger_fin_app_swift/
 
 ## 5. API contract used
 
-Base URL has no `/api` prefix. Default dev port 3000.
+All endpoints are served under `/api/v1` (base URL includes it, so endpoint paths below are relative to it). Default dev port 3000. This prefix requires a pending `ger_fin_api` change (`r.Group("/api/v1")`, handled in a separate session); `/health` and `/swagger` stay at root.
 
 | Use | Request | Response fields used |
 |---|---|---|
