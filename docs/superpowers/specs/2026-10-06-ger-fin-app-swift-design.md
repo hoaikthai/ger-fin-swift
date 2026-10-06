@@ -35,16 +35,17 @@ placeholders, as in Flutter. No transactions/budgets/settings screens, no refres
 ger_fin_app_swift/
 ├── GerFin.xcodeproj
 ├── Config/
-│   ├── Shared.xcconfig
 │   ├── Dev.xcconfig         # Debug   → API_BASE_URL = http://localhost:3000/api/v1
-│   └── Prod.xcconfig        # Release → API_BASE_URL = https://<fill in>/api/v1
+│   ├── Prod.xcconfig        # Release → API_BASE_URL = https://<fill in>/api/v1
+│   ├── Info.plist           # Release: APIBaseURL = $(API_BASE_URL)
+│   └── Info-Dev.plist       # Debug: same + NSAllowsLocalNetworking
 ├── GerFin/
 │   ├── App/                 # GerFinApp, RootView (auth gate), AppEnvironment
 │   ├── Core/
 │   │   ├── Network/         # APIClient protocol, LiveAPIClient, Endpoint, APIError, JSON coding
 │   │   ├── Storage/         # TokenStore protocol, KeychainTokenStore
 │   │   ├── Theme/           # AppColors, CardStyle, PrimaryButtonStyle
-│   │   └── Utils/           # Formatters, Validators, NameSplitter
+│   │   └── Utils/           # Formatters, Validators, FieldError, PersonName, CategoryIcon
 │   ├── Features/
 │   │   ├── Auth/            # AuthView, LoginForm, SignUpForm, AuthViewModel
 │   │   └── Dashboard/       # DashboardView, BalanceCard, MonthSummaryCard,
@@ -52,8 +53,8 @@ ger_fin_app_swift/
 │   ├── Shared/
 │   │   ├── Models/          # Codable DTOs (see §5)
 │   │   ├── Session/         # SessionStore
-│   │   └── Views/           # CardContainer, InlineErrorView, ErrorBanner, SecureInputField
-│   └── Resources/           # Localizable.xcstrings, Assets.xcassets, Info.plist
+│   │   └── Views/           # FormField, SubmitButton, ErrorBanner, InlineErrorView
+│   └── Resources/           # Localizable.xcstrings, Assets.xcassets (AppIcon)
 ├── GerFinTests/
 ├── GerFinUITests/
 ├── CLAUDE.md
@@ -65,18 +66,21 @@ In xcconfig `//` starts a comment, so URLs are written as `http:/$()/localhost:3
 
 ## 4. Architecture
 
-- **State:** `@Observable @MainActor` view models, injected via SwiftUI `Environment`.
+- **State:** `@Observable @MainActor` view models, passed in through view initialisers;
+  `RootView` builds them from `AppEnvironment`.
 - **SessionStore** (`@Observable`): owns `isAuthenticated`, reads/writes the token through
   `TokenStore`, exposes `login(token:)` and `logout()`. On launch it is authenticated iff a
   non-empty token exists in the Keychain (same rule as Flutter `AuthService.initialize`).
 - **RootView** switches between `AuthView` and `DashboardView` based on
   `session.isAuthenticated`. This replaces Flutter's `AuthGuard` + go_router redirect.
 - **APIClient** protocol:
-  `func send<T: Decodable>(_ endpoint: Endpoint<T>) async throws(APIError) -> T`.
+  `func send<Response>(_ endpoint: Endpoint<Response>) async throws -> Response`
+  (untyped `throws`, but every error thrown is an `APIError`).
   - `LiveAPIClient` uses `URLSession`, base URL from `AppEnvironment`, adds
     `Authorization: Bearer <token>` when the endpoint requires auth and a token exists,
     `Content-Type`/`Accept: application/json`, 30 s timeout.
-  - On HTTP 401 from an authenticated endpoint it calls `session.logout()` before throwing
+  - On HTTP 401 from an authenticated endpoint it calls its `onUnauthorized` closure
+    (wired to `session.logout()`) before throwing
     `.unauthorized`.
   - `StubAPIClient` (in app target, used by previews and UI tests) returns canned data.
 - **AppEnvironment**: composition root building `KeychainTokenStore`, `SessionStore` and
@@ -186,6 +190,10 @@ User-facing mapping (localized):
 
 ## 8. Formatting
 
+- Display currency for net worth and cash-flow amounts is `NetWorth.baseCurrency`
+  (cash-flow has no currency field), defaulting to `VND` until net worth loads. Budget Left
+  uses the budget's own `currency`; transactions use `account.currency ?? baseCurrency`.
+
 - Currency: `baseCurrency == "VND"` → `₫` prefix; otherwise ISO code + space prefix.
   Grouping `,`, no decimals for VND, 2 decimals for others; `en_US_POSIX`-style grouping
   via `NumberFormatter` with fixed locale `en_US`. Example: `₫25,430,000`, `USD 1,200.50`.
@@ -195,7 +203,7 @@ User-facing mapping (localized):
 ## 9. Theme
 
 - Primary `#4CAF50`, dark green `#2E7D32`, light green `#81C784`, accent `#66BB6A`.
-- Asset-catalog colours with light/dark variants: background, surface
+- Colours defined in code (`AppColors`, dynamic `UIColor` light/dark providers): background, surface
   (light `#FFFFFF` / dark `#1A1A1A`), card (light `#FFFFFF` / dark `#2A2A2A`),
   field fill (light `#F5F5F5` / dark `#2A2A2A`).
 - Cards 12 pt corner radius with subtle shadow in light mode; buttons 8 pt radius;
@@ -212,7 +220,8 @@ no literal user-facing strings in views.
 
 - Token in Keychain: `kSecClassGenericPassword`, service `com.gerfin.app.swift`,
   account `access_token`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
-- ATS: Release enforces HTTPS. Debug Info.plist adds `NSAllowsLocalNetworking = YES` only.
+- ATS: Release (`Config/Info.plist`) enforces HTTPS. Debug (`Config/Info-Dev.plist`) adds
+  `NSAllowsLocalNetworking = YES` only.
 - No logging of request bodies or tokens.
 
 ## 12. Testing
@@ -230,7 +239,7 @@ Swift Testing for unit tests; XCTest for UI tests.
 - `AuthViewModelTests` — fake `APIClient`: validation errors, login success, login 401
   message, register 409 message, register → auto-login.
 - `DashboardViewModelTests` — all loaded; one card fails while others load; no overall
-  budget → "—"; retry single card; 401 → session cleared.
+  budget → "—"; retry single card. (401 → logout is covered by `LiveAPIClientTests`.)
 - `GerFinUITests.testLoginShowsDashboardAndLogout` — launches with `-uiTestStubAPI`.
 
 Command:
