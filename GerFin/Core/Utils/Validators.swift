@@ -1,0 +1,31 @@
+import Foundation
+
+enum Validators {
+    static let minPasswordLength = 6
+
+    static func email(_ value: String) -> FieldError? {
+        let email = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if email.isEmpty { return .emailRequired }
+        if email.contains("..") { return .emailInvalid }
+        let pattern = /[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
+        return email.wholeMatch(of: pattern) == nil ? .emailInvalid : nil
+    }
+
+    static func loginPassword(_ value: String) -> FieldError? {
+        value.isEmpty ? .passwordRequired : nil
+    }
+
+    static func newPassword(_ value: String) -> FieldError? {
+        if value.isEmpty { return .passwordRequired }
+        return value.count < minPasswordLength ? .passwordTooShort : nil
+    }
+
+    static func confirmPassword(_ confirmation: String, matching password: String) -> FieldError? {
+        if confirmation.isEmpty { return .confirmPasswordRequired }
+        return confirmation == password ? nil : .passwordsDoNotMatch
+    }
+
+    static func fullName(_ value: String) -> FieldError? {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .fullNameRequired : nil
+    }
+}
