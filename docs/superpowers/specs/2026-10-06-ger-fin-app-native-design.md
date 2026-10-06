@@ -23,7 +23,7 @@ placeholders, as in Flutter. No transactions/budgets/settings screens, no refres
 
 ## 2. Platform and tooling
 
-- iOS 18.0+, iPhone-first SwiftUI, Swift 6 language mode, Xcode 26.
+- iOS 26.0+ deployment target, iPhone-first SwiftUI, Swift 6 language mode, Xcode 26.2+ (device testing on iOS 27 may need a newer Xcode).
 - Plain Xcode project using file-system synchronized groups (no XcodeGen/Tuist).
 - No third-party dependencies (URLSession, Security framework, Swift Testing, XCTest).
 - Targets: `GerFin` (app), `GerFinTests` (Swift Testing unit tests), `GerFinUITests` (XCTest UI).
