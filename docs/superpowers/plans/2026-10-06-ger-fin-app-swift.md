@@ -20,10 +20,9 @@
 - Every user-facing string comes from `GerFin/Resources/Localizable.xcstrings` (keys `common.*`, `auth.*`, `dashboard.*`, `errors.*`, `validation.*`). Server error messages are shown verbatim.
 - Currency: `₫` prefix for VND, 0 decimals; other codes `"<CODE> "` prefix, 2 decimals; `,` grouping; minus sign is `−` (U+2212). Dates `dd/MM/yyyy`.
 - Primary colour `#4CAF50`; income `#4CAF50`, expense `#F44336`, savings `#2196F3`, budget `#FF9800`.
-- Git: Conventional Commits `type(scope): subject`, imperative, ≤ 72 chars. Every commit message ends with:
+- Git: Conventional Commits `type(scope): subject`, imperative, ≤ 72 chars. Every commit message ends with this trailer (never a `Claude-Session` line):
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_01GyqMSiAfMr5vR79QeJjuRR
   ```
   (Commit snippets below abbreviate this trailer as `<trailer>` — always expand it.)
 - Never read `ger_fin_app/.env*` files.
