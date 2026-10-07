@@ -1,0 +1,127 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct AuthViewModelTests {
+    private let api: StubAPIClient
+    private let store: InMemoryTokenStore
+    private let session: SessionStore
+    private let model: AuthViewModel
+
+    init() {
+        let api = StubAPIClient()
+        let store = InMemoryTokenStore()
+        let session = SessionStore(tokenStore: store)
+        self.api = api
+        self.store = store
+        self.session = session
+        self.model = AuthViewModel(api: api, session: session)
+    }
+
+    private func body(of request: StubAPIClient.Request) throws -> [String: String] {
+        let object = try JSONSerialization.jsonObject(with: try #require(request.body))
+        return try #require(object as? [String: String])
+    }
+
+    @Test func loginValidationBlocksRequest() async {
+        await model.submitLogin()
+        #expect(model.fieldErrors == [.loginEmail: .emailRequired, .loginPassword: .passwordRequired])
+        #expect(api.requests.isEmpty)
+    }
+
+    @Test func loginSuccessAuthenticatesWithTrimmedEmail() async throws {
+        model.loginEmail = "  demo@gerfin.app "
+        model.loginPassword = "secret"
+
+        await model.submitLogin()
+
+        #expect(session.isAuthenticated)
+        #expect(store.read() == "demo-token")
+        #expect(model.isLoading == false)
+        #expect(model.bannerMessage == nil)
+        #expect(try body(of: try #require(api.requests.first)) == ["email": "demo@gerfin.app", "password": "secret"])
+    }
+
+    @Test func loginUnauthorizedShowsInvalidCredentials() async {
+        api.setReply(.failure(.unauthorized), for: "auth/login")
+        model.loginEmail = "demo@gerfin.app"
+        model.loginPassword = "wrong"
+
+        await model.submitLogin()
+
+        #expect(model.bannerMessage == "Invalid email or password")
+        #expect(session.isAuthenticated == false)
+        #expect(model.isLoading == false)
+    }
+
+    @Test func loginTimeoutShowsConnectionMessage() async {
+        api.setReply(.failure(.network(.timedOut)), for: "auth/login")
+        model.loginEmail = "demo@gerfin.app"
+        model.loginPassword = "pw"
+
+        await model.submitLogin()
+
+        #expect(model.bannerMessage == "Connection timeout. Please check your internet connection.")
+    }
+
+    @Test func signUpValidationReportsEveryField() async {
+        model.signUpEmail = "bad"
+        model.signUpPassword = "12345"
+        model.confirmPassword = "1234"
+
+        await model.submitSignUp()
+
+        #expect(model.fieldErrors == [
+            .fullName: .fullNameRequired,
+            .signUpEmail: .emailInvalid,
+            .signUpPassword: .passwordTooShort,
+            .confirmPassword: .passwordsDoNotMatch,
+        ])
+        #expect(api.requests.isEmpty)
+    }
+
+    @Test func signUpRegistersThenLogsIn() async throws {
+        model.fullName = "Nguyen Van A"
+        model.signUpEmail = "a@gerfin.app"
+        model.signUpPassword = "secret1"
+        model.confirmPassword = "secret1"
+
+        await model.submitSignUp()
+
+        #expect(api.requests.map(\.path) == ["auth/register", "auth/login"])
+        #expect(try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret1", "firstName": "Nguyen", "lastName": "Van A"])
+        #expect(try body(of: api.requests[1]) == ["email": "a@gerfin.app", "password": "secret1"])
+        #expect(session.isAuthenticated)
+    }
+
+    @Test func signUpConflictShowsServerMessageAndSkipsLogin() async {
+        api.setReply(.failure(.server(status: 409, message: "email already exists")), for: "auth/register")
+        model.fullName = "A"
+        model.signUpEmail = "a@gerfin.app"
+        model.signUpPassword = "secret1"
+        model.confirmPassword = "secret1"
+
+        await model.submitSignUp()
+
+        #expect(model.bannerMessage == "email already exists")
+        #expect(api.requests.map(\.path) == ["auth/register"])
+        #expect(session.isAuthenticated == false)
+    }
+
+    @Test func switchingModeClearsErrorsAndBanner() async {
+        await model.submitLogin()
+        model.bannerMessage = "x"
+
+        model.mode = .signUp
+
+        #expect(model.fieldErrors.isEmpty)
+        #expect(model.bannerMessage == nil)
+    }
+
+    @Test func clearErrorRemovesOnlyThatField() async {
+        await model.submitLogin()
+        model.clearError(for: .loginEmail)
+        #expect(model.fieldErrors == [.loginPassword: .passwordRequired])
+    }
+}
