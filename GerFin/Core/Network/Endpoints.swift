@@ -6,7 +6,7 @@ enum Endpoints {
                  body: encode(LoginRequest(email: email, password: password)), requiresAuth: false)
     }
 
-    static func register(email: String, password: String, name: PersonName) -> Endpoint<RegisteredUser> {
+    static func register(email: String, password: String, name: PersonName) -> Endpoint<EmptyResponse> {
         let request = RegisterRequest(email: email, password: password,
                                       firstName: name.firstName, lastName: name.lastName)
         return Endpoint(method: .post, path: "auth/register", body: encode(request), requiresAuth: false)

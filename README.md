@@ -10,6 +10,7 @@ Native iOS client for GerFin personal finance — SwiftUI port of `ger_fin_app`.
 1. `open GerFin.xcodeproj`
 2. Select the **GerFin** scheme and a simulator, then Run.
    - To run on a device, set your team under *Signing & Capabilities*.
+   - On a physical device in Debug, `localhost` is the phone itself — set `API_BASE_URL` in `Config/Dev.xcconfig` to the Mac's LAN/`.local` address.
    - To use canned data without the API, add `-uiTestStubAPI` under *Scheme → Run → Arguments*.
 
 ## Configure

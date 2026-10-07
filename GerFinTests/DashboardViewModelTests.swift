@@ -30,7 +30,7 @@ struct DashboardViewModelTests {
         await model.load()
 
         #expect(model.netWorth == .loaded(NetWorth(total: 25_430_000, baseCurrency: "VND")))
-        #expect(model.cashFlow.value?.actual == CashFlowSummary(income: 8_500_000, expense: 6_200_000, net: 2_300_000))
+        #expect(model.cashFlow.value?.actual == CashFlowSummary(income: 8_500_000, expense: -6_200_000, net: 2_300_000))
         #expect(model.budgetLeft == .loaded(BudgetLeft(amount: 1_800_000, currency: "VND")))
         #expect(model.recentTransactions.value?.map(\.id) == ["t1", "t2", "t3", "t4", "t5"])
     }

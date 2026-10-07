@@ -67,8 +67,8 @@ struct AuthViewModelTests {
 
     @Test func signUpValidationReportsEveryField() async {
         model.signUpEmail = "bad"
-        model.signUpPassword = "12345"
-        model.confirmPassword = "1234"
+        model.signUpPassword = "1234567"
+        model.confirmPassword = "1234568"
 
         await model.submitSignUp()
 
@@ -84,23 +84,38 @@ struct AuthViewModelTests {
     @Test func signUpRegistersThenLogsIn() async throws {
         model.fullName = "Nguyen Van A"
         model.signUpEmail = "a@gerfin.app"
-        model.signUpPassword = "secret1"
-        model.confirmPassword = "secret1"
+        model.signUpPassword = "secret12"
+        model.confirmPassword = "secret12"
 
         await model.submitSignUp()
 
         #expect(api.requests.map(\.path) == ["auth/register", "auth/login"])
-        #expect(try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret1", "firstName": "Nguyen", "lastName": "Van A"])
-        #expect(try body(of: api.requests[1]) == ["email": "a@gerfin.app", "password": "secret1"])
+        #expect(try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret12", "firstName": "Nguyen", "lastName": "Van A"])
+        #expect(try body(of: api.requests[1]) == ["email": "a@gerfin.app", "password": "secret12"])
         #expect(session.isAuthenticated)
+    }
+
+    @Test func signUpAcceptsMessageOnlyRegisterReplyThenLoginUnauthorizedShowsInvalidCredentials() async {
+        api.setReply(.json(#"{"message":"If this email is not already registered, an account has been created."}"#), for: "auth/register")
+        api.setReply(.failure(.unauthorized), for: "auth/login")
+        model.fullName = "A"
+        model.signUpEmail = "a@gerfin.app"
+        model.signUpPassword = "secret12"
+        model.confirmPassword = "secret12"
+
+        await model.submitSignUp()
+
+        #expect(api.requests.map(\.path) == ["auth/register", "auth/login"])
+        #expect(model.bannerMessage == "Invalid email or password")
+        #expect(session.isAuthenticated == false)
     }
 
     @Test func signUpConflictShowsServerMessageAndSkipsLogin() async {
         api.setReply(.failure(.server(status: 409, message: "email already exists")), for: "auth/register")
         model.fullName = "A"
         model.signUpEmail = "a@gerfin.app"
-        model.signUpPassword = "secret1"
-        model.confirmPassword = "secret1"
+        model.signUpPassword = "secret12"
+        model.confirmPassword = "secret12"
 
         await model.submitSignUp()
 

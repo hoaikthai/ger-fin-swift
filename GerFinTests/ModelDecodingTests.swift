@@ -11,6 +11,11 @@ struct ModelDecodingTests {
         #expect(try decode(LoginResponse.self, #"{"access_token":"abc"}"#) == LoginResponse(accessToken: "abc"))
     }
 
+    @Test func emptyResponseDecodesUserObjectAndMessageBodies() throws {
+        _ = try decode(EmptyResponse.self, #"{"id":"u1","email":"a@b.co"}"#)
+        _ = try decode(EmptyResponse.self, #"{"message":"If this email is not already registered, an account has been created."}"#)
+    }
+
     @Test func decodesNetWorthIgnoringAccounts() throws {
         let json = #"{"total":25430000,"baseCurrency":"VND","accounts":[{"accountId":"a1","name":"Cash","currency":"VND","balance":1}]}"#
         #expect(try decode(NetWorth.self, json) == NetWorth(total: 25_430_000, baseCurrency: "VND"))

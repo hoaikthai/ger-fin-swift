@@ -20,7 +20,7 @@
     "validation.emailRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter your email" } } } },
     "validation.emailInvalid" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter a valid email" } } } },
     "validation.passwordRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter your password" } } } },
-    "validation.passwordTooShort" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Password must be at least 6 characters" } } } },
+    "validation.passwordTooShort" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Password must be at least 8 characters" } } } },
     "validation.confirmPasswordRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please confirm your password" } } } },
     "validation.passwordsDoNotMatch" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Passwords do not match" } } } },
     "validation.fullNameRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter your full name" } } } },

@@ -24,8 +24,8 @@ struct ValidatorsTests {
 
     @Test func newPasswordNeedsSixCharacters() {
         #expect(Validators.newPassword("") == .passwordRequired)
-        #expect(Validators.newPassword("12345") == .passwordTooShort)
-        #expect(Validators.newPassword("123456") == nil)
+        #expect(Validators.newPassword("1234567") == .passwordTooShort)
+        #expect(Validators.newPassword("12345678") == nil)
     }
 
     @Test func confirmPasswordMustMatch() {

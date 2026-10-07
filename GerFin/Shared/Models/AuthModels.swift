@@ -18,7 +18,8 @@ struct RegisterRequest: Encodable, Sendable {
     let lastName: String?
 }
 
-struct RegisteredUser: Decodable, Equatable, Sendable {
-    let id: String
-    let email: String
+/// Body-agnostic reply: register returns either the created user or a generic message.
+struct EmptyResponse: Decodable, Equatable, Sendable {
+    init() {}
+    init(from decoder: any Decoder) throws {}
 }

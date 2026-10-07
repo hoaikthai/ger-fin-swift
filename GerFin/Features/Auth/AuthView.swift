@@ -25,6 +25,7 @@ struct AuthView: View {
                     Text("auth.signUp").tag(AuthViewModel.Mode.signUp)
                 }
                 .pickerStyle(.segmented)
+                .disabled(model.isLoading)
 
                 if let message = model.bannerMessage {
                     ErrorBanner(message: message) { model.bannerMessage = nil }

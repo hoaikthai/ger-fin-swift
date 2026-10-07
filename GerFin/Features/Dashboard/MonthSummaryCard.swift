@@ -15,13 +15,13 @@ struct MonthSummaryCard: View {
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 GridRow {
                     SummaryItem(title: "dashboard.income", systemImage: "arrow.down", color: AppColors.income,
-                                value: amount(\.income), isPlaceholder: cashFlow.isPlaceholder)
+                                value: summary?.income, isPlaceholder: cashFlow.isPlaceholder)
                     SummaryItem(title: "dashboard.expenses", systemImage: "arrow.up", color: AppColors.expense,
-                                value: amount(\.expense), isPlaceholder: cashFlow.isPlaceholder)
+                                value: summary?.expenses, isPlaceholder: cashFlow.isPlaceholder)
                 }
                 GridRow {
                     SummaryItem(title: "dashboard.savings", systemImage: "banknote", color: AppColors.savings,
-                                value: amount(\.net), isPlaceholder: cashFlow.isPlaceholder)
+                                value: summary?.savings, isPlaceholder: cashFlow.isPlaceholder)
                     SummaryItem(title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
                                 value: budgetText, isPlaceholder: budgetLeft.isPlaceholder)
                 }
@@ -39,14 +39,28 @@ struct MonthSummaryCard: View {
         .cardStyle()
     }
 
-    private func amount(_ keyPath: KeyPath<CashFlowSummary, Double>) -> String? {
-        cashFlow.value.map { Formatters.currency($0.actual[keyPath: keyPath], code: currency) }
+    private var summary: MonthSummary? {
+        cashFlow.value.map { MonthSummary(actual: $0.actual, currency: currency) }
     }
 
     private var budgetText: String? {
         guard let loaded = budgetLeft.value else { return nil }
         guard let budget = loaded else { return "—" }
         return Formatters.currency(budget.amount, code: budget.currency)
+    }
+}
+
+/// Display strings for the month tiles. The API reports expense as a negative
+/// sum; the Expenses tile shows its magnitude.
+struct MonthSummary: Equatable {
+    let income: String
+    let expenses: String
+    let savings: String
+
+    init(actual: CashFlowSummary, currency: String) {
+        income = Formatters.currency(actual.income, code: currency)
+        expenses = Formatters.currency(abs(actual.expense), code: currency)
+        savings = Formatters.currency(actual.net, code: currency)
     }
 }
 

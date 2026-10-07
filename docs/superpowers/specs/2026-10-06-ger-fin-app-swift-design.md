@@ -94,7 +94,7 @@ All endpoints are served under `/api/v1` (base URL includes it, so endpoint path
 | Use | Request | Response fields used |
 |---|---|---|
 | Login | `POST /auth/login` `{email, password}` | `access_token` |
-| Sign up | `POST /auth/register` `{email, password, firstName?, lastName?}` | (user, ignored) → then login |
+| Sign up | `POST /auth/register` `{email, password, firstName?, lastName?}` | (body ignored — user object or message) → then login |
 | Balance | `GET /reports/net-worth` | `total`, `baseCurrency` |
 | This month | `GET /reports/cash-flow` (defaults: 1st of month → today) | `actual.income`, `actual.expense`, `actual.net` |
 | Budget list | `GET /budgets` (defaults: current month/year) | `id`, `categoryId`, `periodType`, `isActive` |
@@ -105,6 +105,9 @@ Error body: `{statusCode: Int, message: String | [String], error: String}`.
 
 Budget Left: choose the first budget with `categoryId == nil`, `periodType == "monthly"`,
 `isActive == true`; fetch its detail. None found → display "—" (not an error).
+
+Expense transaction `amount`s and `actual.expense` are negative from the API; the Expenses tile
+shows the magnitude (`abs`), Income and Savings keep their signs.
 
 Transaction `type` is `"income" | "expense"`. Display sign comes from `type`, not from the
 sign of `amount`.
@@ -130,7 +133,7 @@ seconds, ISO 8601 without, `yyyy-MM-dd` (UTC, POSIX locale). Failure → `Decodi
   field clears its error.
   - Email: required; must not contain `..`; must match `^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`.
   - Login password: required.
-  - Sign-up password: required, ≥ 6 chars.
+  - Sign-up password: required, ≥ 8 chars.
   - Confirm password: required, equals password.
   - Full name: required after trimming.
 - **Name split:** trim, split on first whitespace run → `firstName` = first token,

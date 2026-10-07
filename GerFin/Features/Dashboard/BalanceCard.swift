@@ -16,7 +16,7 @@ struct BalanceCard: View {
                     .tint(.white)
             } else {
                 Text(Formatters.currency(state.value?.total ?? 0, code: currency))
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.largeTitle.bold())
                     .redacted(reason: state.isPlaceholder ? .placeholder : [])
 
                 if let monthNet {

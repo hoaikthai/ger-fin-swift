@@ -1,7 +1,7 @@
 import Foundation
 
 enum Validators {
-    static let minPasswordLength = 6
+    static let minPasswordLength = 8
 
     static func email(_ value: String) -> FieldError? {
         let email = value.trimmingCharacters(in: .whitespacesAndNewlines)
