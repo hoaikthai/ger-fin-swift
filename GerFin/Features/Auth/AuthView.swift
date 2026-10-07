@@ -1,0 +1,47 @@
+import SwiftUI
+
+struct AuthView: View {
+    @State private var model: AuthViewModel
+
+    init(model: AuthViewModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                VStack(spacing: 8) {
+                    Text("common.appTitle")
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(AppColors.primary)
+                    Text("common.subtitle")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.top, 40)
+
+                Picker("auth.mode", selection: $model.mode) {
+                    Text("auth.login").tag(AuthViewModel.Mode.login)
+                    Text("auth.signUp").tag(AuthViewModel.Mode.signUp)
+                }
+                .pickerStyle(.segmented)
+
+                if let message = model.bannerMessage {
+                    ErrorBanner(message: message) { model.bannerMessage = nil }
+                }
+
+                switch model.mode {
+                case .login: LoginForm(model: model)
+                case .signUp: SignUpForm(model: model)
+                }
+            }
+            .padding(24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(AppColors.background)
+    }
+}
+
+#Preview {
+    AuthView(model: AuthViewModel(api: StubAPIClient(), session: SessionStore(tokenStore: InMemoryTokenStore())))
+}
