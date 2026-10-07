@@ -2,9 +2,15 @@ import SwiftUI
 
 @main
 struct GerFinApp: App {
+    private let environment: AppEnvironment
+
+    init() {
+        environment = AppEnvironment.make()
+    }
+
     var body: some Scene {
         WindowGroup {
-            Text("common.appTitle")
+            RootView(environment: environment)
         }
     }
 }
