@@ -34,11 +34,11 @@ final class AuthViewModel {
     private(set) var isLoading = false
 
     @ObservationIgnored private let api: any APIClient
-    @ObservationIgnored private let session: SessionStore
+    @ObservationIgnored private let coordinator: SessionCoordinator
 
-    init(api: any APIClient, session: SessionStore) {
+    init(api: any APIClient, coordinator: SessionCoordinator) {
         self.api = api
-        self.session = session
+        self.coordinator = coordinator
     }
 
     func clearError(for field: Field) {
@@ -81,7 +81,7 @@ final class AuthViewModel {
 
     private func logIn(email: String, password: String) async throws {
         let response = try await api.send(Endpoints.login(email: email, password: password))
-        try session.login(tokens: TokenPair(response: response, now: .now))
+        try await coordinator.signIn(with: response)
     }
 
     private func perform(_ work: () async throws -> Void) async {

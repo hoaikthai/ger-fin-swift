@@ -9,14 +9,15 @@ struct AuthViewModelTests {
     private let session: SessionStore
     private let model: AuthViewModel
 
-    init() {
+    init() throws {
         let api = StubAPIClient()
         let store = InMemoryTokenStore()
         let session = SessionStore(tokenStore: store)
         self.api = api
         self.store = store
         self.session = session
-        self.model = AuthViewModel(api: api, session: session)
+        let coordinator = SessionCoordinator(api: api, session: session, store: try Fixtures.store())
+        self.model = AuthViewModel(api: api, coordinator: coordinator)
     }
 
     private func body(of request: StubAPIClient.Request) throws -> [String: String] {
@@ -38,6 +39,7 @@ struct AuthViewModelTests {
 
         #expect(session.isAuthenticated)
         #expect(store.read()?.accessToken == "demo-token")
+        #expect(store.read()?.refreshToken == "demo-refresh")
         #expect(model.isLoading == false)
         #expect(model.bannerMessage == nil)
         #expect(try body(of: try #require(api.requests.first)) == ["email": "demo@gerfin.app", "password": "secret"])
@@ -89,7 +91,7 @@ struct AuthViewModelTests {
 
         await model.submitSignUp()
 
-        #expect(api.requests.map(\.path) == ["auth/register", "auth/login"])
+        #expect(api.requests.map(\.path) == ["auth/register", "auth/login", "users/me"])
         #expect(try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret12", "firstName": "Nguyen", "lastName": "Van A"])
         #expect(try body(of: api.requests[1]) == ["email": "a@gerfin.app", "password": "secret12"])
         #expect(session.isAuthenticated)

@@ -4,10 +4,11 @@ import Testing
 
 @MainActor
 struct AppEnvironmentTests {
-    @Test func stubArgumentSelectsStubClientAndFreshSession() {
+    @Test func stubArgumentSelectsStubClientAndFreshSession() throws {
         let environment = AppEnvironment.make(arguments: [AppEnvironment.stubLaunchArgument], info: [:])
         #expect(environment.api is StubAPIClient)
         #expect(environment.session.isAuthenticated == false)
+        #expect(try environment.store.records(.account).isEmpty)
     }
 
     @Test func defaultSelectsLiveClient() {

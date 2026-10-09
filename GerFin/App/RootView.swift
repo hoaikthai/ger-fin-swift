@@ -9,7 +9,7 @@ struct RootView: View {
             if environment.session.isAuthenticated {
                 DashboardView(model: DashboardViewModel(api: environment.api, session: environment.session))
             } else {
-                AuthView(model: AuthViewModel(api: environment.api, session: environment.session))
+                AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
             }
         }
         .animation(.default, value: environment.session.isAuthenticated)

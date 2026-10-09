@@ -6,6 +6,9 @@ struct StubAPIClientTests {
     @Test func demoRepliesDecodeForEveryEndpoint() async throws {
         let api = StubAPIClient()
         #expect(try await api.send(Endpoints.login(email: "a@b.co", password: "x")).accessToken == "demo-token")
+        #expect(try await api.send(Endpoints.login(email: "a@b.co", password: "x")).refreshToken == "demo-refresh")
+        #expect(try await api.send(Endpoints.me()).id == "demo-user")
+        _ = try await api.send(Endpoints.logout(refreshToken: "demo-refresh"))
         _ = try await api.send(Endpoints.register(email: "a@b.co", password: "secret12", name: PersonName(fullName: "A")))
         #expect(try await api.send(Endpoints.netWorth()) == NetWorth(total: 25_430_000, baseCurrency: "VND"))
         #expect(try await api.send(Endpoints.cashFlow()).actual.net == 2_300_000)

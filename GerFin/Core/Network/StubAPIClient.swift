@@ -45,7 +45,9 @@ final class StubAPIClient: APIClient {
 
 extension StubAPIClient {
     static let demoReplies: [String: Reply] = [
-        "auth/login": .json(#"{"access_token":"demo-token"}"#),
+        "auth/login": .json(#"{"access_token":"demo-token","refresh_token":"demo-refresh","expires_in":3600}"#),
+        "users/me": .json(#"{"id":"demo-user","email":"demo@gerfin.app"}"#),
+        "auth/logout": .json(#"{"message":"Logged out"}"#),
         "auth/register": .json(#"{"message":"If this email is not already registered, an account has been created."}"#),
         "reports/net-worth": .json(#"{"total":25430000,"baseCurrency":"VND","accounts":[]}"#),
         "reports/cash-flow": .json(#"{"period":{"from":"2026-10-01","to":"2026-10-06"},"actual":{"income":8500000,"expense":-6200000,"net":2300000},"projected":{"income":0,"expense":0,"net":0},"recurring":{"income":0,"expense":0}}"#),
