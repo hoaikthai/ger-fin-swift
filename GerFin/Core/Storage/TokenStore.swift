@@ -1,7 +1,7 @@
 import Foundation
 
 protocol TokenStore: Sendable {
-    func read() -> String?
-    func save(_ token: String) throws
+    func read() -> TokenPair?
+    func save(_ tokens: TokenPair) throws
     func delete()
 }

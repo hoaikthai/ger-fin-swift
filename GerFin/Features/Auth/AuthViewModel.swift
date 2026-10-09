@@ -81,7 +81,7 @@ final class AuthViewModel {
 
     private func logIn(email: String, password: String) async throws {
         let response = try await api.send(Endpoints.login(email: email, password: password))
-        try session.login(token: response.accessToken)
+        try session.login(tokens: TokenPair(response: response, now: .now))
     }
 
     private func perform(_ work: () async throws -> Void) async {

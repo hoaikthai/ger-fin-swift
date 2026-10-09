@@ -60,7 +60,7 @@ final class LiveAPIClient: APIClient {
         if endpoint.body != nil {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        if endpoint.requiresAuth, let token = tokenStore.read(), !token.isEmpty {
+        if endpoint.requiresAuth, let token = tokenStore.read()?.accessToken, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         return request

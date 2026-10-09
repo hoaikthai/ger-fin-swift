@@ -12,13 +12,15 @@ struct SessionStoreTests {
         #expect(SessionStore(tokenStore: InMemoryTokenStore(token: "abc")).isAuthenticated)
     }
 
-    @Test func loginStoresTokenAndLogoutClearsIt() throws {
+    @Test func loginStoresPairAndLogoutClearsIt() throws {
         let store = InMemoryTokenStore()
         let session = SessionStore(tokenStore: store)
+        session.needsSignIn = true
 
-        try session.login(token: "abc")
+        try session.login(tokens: TokenPair(accessToken: "abc", refreshToken: "r"))
         #expect(session.isAuthenticated)
-        #expect(store.read() == "abc")
+        #expect(session.needsSignIn == false)
+        #expect(session.refreshToken == "r")
 
         session.logout()
         #expect(session.isAuthenticated == false)

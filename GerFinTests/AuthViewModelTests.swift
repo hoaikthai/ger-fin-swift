@@ -37,7 +37,7 @@ struct AuthViewModelTests {
         await model.submitLogin()
 
         #expect(session.isAuthenticated)
-        #expect(store.read() == "demo-token")
+        #expect(store.read()?.accessToken == "demo-token")
         #expect(model.isLoading == false)
         #expect(model.bannerMessage == nil)
         #expect(try body(of: try #require(api.requests.first)) == ["email": "demo@gerfin.app", "password": "secret"])
