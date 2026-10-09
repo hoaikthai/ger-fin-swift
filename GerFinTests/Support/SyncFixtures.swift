@@ -1,0 +1,51 @@
+import Foundation
+@testable import GerFin
+
+/// Builders for synced rows and an in-memory store. Dates default to October 2026.
+@MainActor
+enum Fixtures {
+    static func store() throws -> LocalStore { try LocalStore(inMemory: true) }
+
+    static func date(_ iso: String) -> Date {
+        JSONCoding.parseDate(iso)!
+    }
+
+    static func account(_ id: String = "acc-1", currency: String = "VND", balance: Double = 1_000_000,
+                        isActive: Bool = true) -> AccountDTO {
+        AccountDTO(id: id, name: "Account \(id)", currency: currency, balance: balance, isActive: isActive)
+    }
+
+    static func category(_ id: String = "cat-1", name: String = "Food", type: String = "expense",
+                         isDefault: Bool = false, parentId: String? = nil) -> CategoryDTO {
+        CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId)
+    }
+
+    static func transaction(_ id: String = "tx-1", amount: Double = -50_000, type: TransactionType? = nil,
+                            account: String = "acc-1", category: String = "cat-1",
+                            date: String = "2026-10-05T09:00:00Z", relatedId: String? = nil,
+                            description: String = "Lunch") -> TransactionDTO {
+        TransactionDTO(id: id, type: type ?? (amount < 0 ? .expense : .income), amount: amount, description: description,
+                       categoryId: category, accountId: account, transactionDate: self.date(date),
+                       relatedTransactionId: relatedId)
+    }
+
+    static func budget(_ id: String = "bud-1", amount: Double = 5_000_000, currency: String = "VND",
+                       start: String = "2026-10-01T00:00:00Z", end: String = "2026-10-31T00:00:00Z",
+                       carriedOver: Double = 0, categoryId: String? = nil) -> BudgetDTO {
+        BudgetDTO(id: id, seriesId: "series-\(id)", categoryId: categoryId, periodType: "monthly",
+                  periodStart: date(start), periodEnd: date(end), amount: amount, currency: currency,
+                  carriedOver: carriedOver)
+    }
+
+    static func settings(baseCurrency: String = "VND") -> UserSettingsDTO {
+        UserSettingsDTO(id: "settings-1", baseCurrency: baseCurrency)
+    }
+
+    /// Inserts rows as already-synced server records.
+    static func seed(_ store: LocalStore, _ rows: [any SyncDTO]) throws {
+        for row in rows {
+            store.context.insert(EntityRecord(table: type(of: row).entity, stored: try StoredRow(row), confirmed: true))
+        }
+        try store.save()
+    }
+}
