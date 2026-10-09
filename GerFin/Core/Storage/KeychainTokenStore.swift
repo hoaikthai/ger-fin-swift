@@ -36,12 +36,25 @@ struct KeychainTokenStore: TokenStore {
     }
 
     func save(_ tokens: TokenPair) throws {
-        delete()
-        var query = baseQuery
-        query[kSecValueData as String] = try JSONEncoder().encode(tokens)
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(query as CFDictionary, nil)
-        guard status == errSecSuccess else { throw KeychainError(status: status) }
+        let data = try JSONEncoder().encode(tokens)
+        let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        // Update in place: deleting first would lose the old pair if the write then failed.
+        let updated = SecItemUpdate(baseQuery as CFDictionary, [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: accessible,
+        ] as CFDictionary)
+        switch updated {
+        case errSecSuccess:
+            return
+        case errSecItemNotFound:
+            var query = baseQuery
+            query[kSecValueData as String] = data
+            query[kSecAttrAccessible as String] = accessible
+            let status = SecItemAdd(query as CFDictionary, nil)
+            guard status == errSecSuccess else { throw KeychainError(status: status) }
+        default:
+            throw KeychainError(status: updated)
+        }
     }
 
     func delete() {
