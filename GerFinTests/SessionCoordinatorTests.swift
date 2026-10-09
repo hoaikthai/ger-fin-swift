@@ -65,7 +65,25 @@ struct SessionCoordinatorTests {
         await #expect(throws: APIError.network(.notConnectedToInternet)) { try await coordinator.signIn(with: login) }
 
         #expect(session.isAuthenticated == false)
+        #expect(tokens.read() == nil)
         #expect(try store.changes().count == 1)
+    }
+
+    @Test func beforeWipeRunsBeforeEveryWipe() async throws {
+        var calls = 0
+        coordinator.beforeWipe = { calls += 1 }
+
+        try await coordinator.signIn(with: login)
+        #expect(calls == 1)
+
+        try await coordinator.signIn(with: login)
+        #expect(calls == 1)
+
+        try seedOwner("demo-user")
+        try await coordinator.logOut()
+        #expect(calls == 2)
+        #expect(try store.records(.account).isEmpty)
+        #expect(session.isAuthenticated == false)
     }
 
     @Test func logOutSendsRefreshTokenThenWipes() async throws {
