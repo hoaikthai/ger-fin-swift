@@ -36,4 +36,22 @@ struct StubAPIClientTests {
         let api = StubAPIClient(replies: [:])
         await #expect(throws: APIError.server(status: 404, message: "No stub for budgets")) { try await api.send(Endpoints.budgets()) }
     }
+
+    @Test func methodSpecificReplyWinsOverPathReply() async throws {
+        let api = StubAPIClient(replies: ["transactions/t1": .json(#"{"a":1}"#),
+                                          "DELETE transactions/t1": .json(#"{"deleted":true}"#)])
+        #expect(try await api.send(Endpoints.push(.delete, "transactions/t1", body: nil)) == .object(["deleted": .bool(true)]))
+        #expect(try await api.send(Endpoints.push(.patch, "transactions/t1", body: nil)) == .object(["a": .number(1)]))
+        #expect(api.requests.map(\.method) == [.delete, .patch])
+    }
+
+    @Test func replySequencePlaysInOrderThenRepeatsLast() async throws {
+        let api = StubAPIClient(replies: [:])
+        api.setReplies([.failure(.network(.timedOut)), .json("{}")], for: "users/settings")
+        await #expect(throws: APIError.network(.timedOut)) {
+            try await api.send(Endpoints.push(.patch, "users/settings", body: nil))
+        }
+        #expect(try await api.send(Endpoints.push(.patch, "users/settings", body: nil)) == .object([:]))
+        #expect(try await api.send(Endpoints.push(.patch, "users/settings", body: nil)) == .object([:]))
+    }
 }

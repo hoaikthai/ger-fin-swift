@@ -1,7 +1,8 @@
 import Foundation
 import Synchronization
 
-/// Canned API used by previews, UI tests (`-uiTestStubAPI`) and view-model tests.
+/// Canned API used by previews, UI tests (`-uiTestStubAPI`) and unit tests.
+/// Replies are looked up by `"METHOD path"` first, then by `path`.
 final class StubAPIClient: APIClient {
     enum Reply: Sendable {
         case json(String)
@@ -9,26 +10,42 @@ final class StubAPIClient: APIClient {
     }
 
     struct Request: Equatable, Sendable {
+        let method: HTTPMethod
         let path: String
         let body: Data?
     }
 
-    private let replies: Mutex<[String: Reply]>
+    typealias SendHook = @Sendable (Request) async -> Void
+
+    private let replies: Mutex<[String: [Reply]]>
     private let log = Mutex<[Request]>([])
+    private let hook = Mutex<SendHook?>(nil)
 
     init(replies: [String: Reply] = StubAPIClient.demoReplies) {
-        self.replies = Mutex(replies)
+        self.replies = Mutex(replies.mapValues { [$0] })
     }
 
     var requests: [Request] { log.withLock { $0 } }
 
-    func setReply(_ reply: Reply, for path: String) {
-        replies.withLock { $0[path] = reply }
+    func setReply(_ reply: Reply, for key: String) {
+        setReplies([reply], for: key)
+    }
+
+    /// Replies in order; the last one repeats.
+    func setReplies(_ sequence: [Reply], for key: String) {
+        replies.withLock { $0[key] = sequence }
+    }
+
+    /// Runs before each reply is produced (tests use it to edit data mid-request).
+    func setOnSend(_ hook: SendHook?) {
+        self.hook.withLock { $0 = hook }
     }
 
     func send<Response>(_ endpoint: Endpoint<Response>) async throws -> Response {
-        log.withLock { $0.append(Request(path: endpoint.path, body: endpoint.body)) }
-        switch replies.withLock({ $0[endpoint.path] }) {
+        let request = Request(method: endpoint.method, path: endpoint.path, body: endpoint.body)
+        log.withLock { $0.append(request) }
+        if let hook = hook.withLock({ $0 }) { await hook(request) }
+        switch nextReply(for: request) {
         case .failure(let error):
             throw error
         case .json(let json):
@@ -39,6 +56,20 @@ final class StubAPIClient: APIClient {
             }
         case nil:
             throw APIError.server(status: 404, message: "No stub for \(endpoint.path)")
+        }
+    }
+
+    private func nextReply(for request: Request) -> Reply? {
+        replies.withLock { replies in
+            for key in ["\(request.method.rawValue) \(request.path)", request.path] {
+                guard var queue = replies[key], let first = queue.first else { continue }
+                if queue.count > 1 {
+                    queue.removeFirst()
+                    replies[key] = queue
+                }
+                return first
+            }
+            return nil
         }
     }
 }
