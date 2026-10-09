@@ -1,0 +1,150 @@
+import Foundation
+import SwiftData
+
+enum ChangeWriterError: Error, Equatable {
+    case notFound
+}
+
+/// Applies a local edit and queues it for the server in one save (design §5). Merges only
+/// into changes that were never sent: the engine bumps `attempts` before sending, and a
+/// replayed create ignores a new payload, so merging into a sent change would lose the edit.
+@MainActor
+final class ChangeWriter {
+    private let store: LocalStore
+    private let now: () -> Date
+    /// Called after every successful write (the app schedules a sync).
+    var onWrite: () -> Void = {}
+
+    init(store: LocalStore, now: @escaping () -> Date = Date.init) {
+        self.store = store
+        self.now = now
+    }
+
+    func create<Row: SyncDTO>(_ row: Row, body: JSONValue) throws {
+        let stamp = now()
+        var row = row
+        row.clientModifiedAt = stamp
+        let record = EntityRecord(table: Row.entity, stored: try StoredRow(row), confirmed: false)
+        if Row.entity == .transaction { record.markBalancePending(base: nil) }
+        store.context.insert(record)
+        try enqueue(ChangeTarget(Row.entity), rowId: row.id, kind: .create,
+                    payload: body.merging(.object(["id": .string(row.id), "clientModifiedAt": .date(stamp)])))
+        try commit()
+    }
+
+    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue) throws {
+        guard let record = try store.record(Row.entity, id: row.id), !record.deletedLocally else {
+            throw ChangeWriterError.notFound
+        }
+        let stamp = now()
+        var row = row
+        row.clientModifiedAt = stamp
+        if Row.entity == .transaction { record.markBalancePending(base: record.json) }
+        record.apply(try StoredRow(row))
+
+        let body = changes.merging(.object(["clientModifiedAt": .date(stamp)]))
+        let target = ChangeTarget(Row.entity)
+        if let open = try store.changes(forRow: row.id).last,
+           open.isUnsent, open.changeKind != .delete, open.changeTarget == target, open.rowId == row.id {
+            try open.setPayload(try open.payloadValue().merging(body))
+        } else {
+            try enqueue(target, rowId: row.id, kind: .update, payload: body)
+        }
+        try commit()
+    }
+
+    func delete(_ table: SyncEntity, id: String) throws {
+        guard let record = try store.record(table, id: id), !record.deletedLocally else { return }
+        var legs = [record]
+        if table == .transaction, let relatedId = try record.decoded(TransactionDTO.self).relatedTransactionId,
+           let twin = try store.record(.transaction, id: relatedId) {
+            legs.append(twin)
+        }
+        let changes = try uniqueChanges(forRows: legs.map(\.rowId))
+
+        if let create = changes.first(where: { $0.changeKind == .create }), create.isUnsent {
+            // The server never saw this row: forget it entirely.
+            for change in changes { store.context.delete(change) }
+            for leg in legs { store.context.delete(leg) }
+        } else {
+            for change in changes where change.isUnsent && change.changeKind == .update {
+                store.context.delete(change)
+            }
+            for leg in legs {
+                if table == .transaction { leg.markBalancePending(base: leg.json) }
+                leg.deletedLocally = true
+            }
+            try enqueue(ChangeTarget(table), rowId: id, kind: .delete, payload: .object([:]))
+        }
+        try commit()
+    }
+
+    func createTransfer(source: TransactionDTO, destination: TransactionDTO, body: JSONValue) throws {
+        let stamp = now()
+        for var leg in [source, destination] {
+            leg.clientModifiedAt = stamp
+            let record = EntityRecord(table: .transaction, stored: try StoredRow(leg), confirmed: false)
+            record.markBalancePending(base: nil)
+            store.context.insert(record)
+        }
+        try enqueue(.transfer, rowId: source.id, kind: .create, payload: body.merging(.object([
+            "id": .string(source.id),
+            "relatedId": .string(destination.id),
+            "clientModifiedAt": .date(stamp),
+        ])))
+        try commit()
+    }
+
+    /// Re-queues a failed change and the changes it blocked.
+    func retry(seq: Int64) throws {
+        guard let change = try store.change(seq: seq) else { return }
+        for blocked in try uniqueChanges(forRows: change.rowIds) where blocked.changeStatus == .failed {
+            blocked.changeStatus = .queued
+            blocked.attempts = 0
+            blocked.lastError = nil
+        }
+        try commit()
+    }
+
+    /// Drops a failed change and every later change for its rows, then restores each row to
+    /// its server version (or removes it if the server never had it).
+    func discard(seq: Int64) throws {
+        guard let change = try store.change(seq: seq) else { return }
+        let entity = change.changeTarget.entity
+        let rowIds = change.rowIds
+        for later in try uniqueChanges(forRows: rowIds) where later.seq >= seq {
+            store.context.delete(later)
+        }
+        try store.save()
+
+        for id in rowIds {
+            guard let record = try store.record(entity, id: id), try !store.hasChanges(forRow: id) else { continue }
+            if let server = record.serverJSON {
+                record.apply(try entity.storedRow(from: JSONValue.decode(from: server)))
+                record.deletedLocally = false
+                record.balancePending = false
+                record.balanceBase = nil
+            } else {
+                store.context.delete(record)
+            }
+        }
+        try commit()
+    }
+
+    private func uniqueChanges(forRows ids: [String]) throws -> [PendingChange] {
+        var seen = Set<PersistentIdentifier>()
+        return try ids.flatMap { try store.changes(forRow: $0) }
+            .filter { seen.insert($0.persistentModelID).inserted }
+            .sorted { $0.seq < $1.seq }
+    }
+
+    private func enqueue(_ target: ChangeTarget, rowId: String, kind: ChangeKind, payload: JSONValue) throws {
+        store.context.insert(try PendingChange(seq: try store.nextChangeSeq(), target: target, rowId: rowId,
+                                               kind: kind, payload: payload, createdAt: now()))
+    }
+
+    private func commit() throws {
+        try store.save()
+        onWrite()
+    }
+}
