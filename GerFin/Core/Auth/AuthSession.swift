@@ -27,8 +27,9 @@ actor AuthSession: AccessTokenProvider {
     private let onNeedsSignIn: @Sendable () async -> Void
     private let refresher: @Sendable (String) async throws -> LoginResponse
     private var inFlight: Task<TokenPair, any Error>?
-    /// Newest pair, kept in memory so a failed Keychain write never loses a rotated refresh token.
-    private var current: TokenPair?
+    /// A rotated pair the store failed to save, used only while the store still holds `storeSnapshot`
+    /// (a later sign-in or sign-out changes the store and wins).
+    private var unsaved: (pair: TokenPair, storeSnapshot: TokenPair?)?
     private let logger = Logger(subsystem: "com.gerfin.app", category: "auth")
 
     init(store: any TokenStore, now: @escaping @Sendable () -> Date = Date.init,
@@ -40,7 +41,11 @@ actor AuthSession: AccessTokenProvider {
         self.refresher = refresher
     }
 
-    private func latest() -> TokenPair? { current ?? store.read() }
+    private func latest() -> TokenPair? {
+        if let unsaved, store.read() == unsaved.storeSnapshot { return unsaved.pair }
+        unsaved = nil
+        return store.read()
+    }
 
     func validAccessToken() async throws -> String? {
         if let inFlight { return try await inFlight.value.accessToken }
@@ -67,8 +72,11 @@ actor AuthSession: AccessTokenProvider {
         let task = Task { [now, refresher] in
             let pair = TokenPair(response: try await refresher(refreshToken), now: now())
             // The server already spent the old refresh token: keep the new pair even if saving fails.
-            self.current = pair
-            do { try self.store.save(pair) } catch {
+            do {
+                try self.store.save(pair)
+                self.unsaved = nil
+            } catch {
+                self.unsaved = (pair, self.store.read())
                 self.logger.error("Saving rotated tokens failed: \(String(describing: error), privacy: .public)")
             }
             return pair
