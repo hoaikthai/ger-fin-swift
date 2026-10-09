@@ -2,87 +2,133 @@ import Foundation
 import Testing
 @testable import GerFin
 
-@MainActor
 @Suite(.serialized)
 struct LiveAPIClientTests {
-    private let netWorthJSON = #"{"total":25430000,"baseCurrency":"VND","accounts":[]}"#
+    actor FakeTokens: AccessTokenProvider {
+        var token: String?
+        var refreshes = 0
+        var refreshError: APIError?
 
-    private func makeClient(token: String? = "tok", base: String = "http://localhost:3000/api/v1") -> (LiveAPIClient, SessionStore) {
-        let store = InMemoryTokenStore(token: token)
-        let session = SessionStore(tokenStore: store)
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [StubURLProtocol.self]
-        let client = LiveAPIClient(
-            baseURL: URL(string: base)!,
-            tokenStore: store,
-            session: URLSession(configuration: configuration),
-            onUnauthorized: { await session.logout() }
-        )
-        return (client, session)
+        init(token: String?) { self.token = token }
+
+        func validAccessToken() async throws -> String? { token }
+
+        func refreshAfterUnauthorized(rejected: String?) async throws -> String {
+            refreshes += 1
+            if let refreshError { throw refreshError }
+            token = "fresh"
+            return "fresh"
+        }
+
+        func failRefresh(with error: APIError) { refreshError = error }
     }
 
-    private var lastRequest: URLRequest? { StubURLProtocol.lastRequest.withLock { $0 } }
+    private let profileJSON = #"{"id":"u1","email":"a@b.co"}"#
+    private let unauthorizedJSON = #"{"statusCode":401,"message":"Unauthorized","error":"Unauthorized"}"#
+
+    private func makeClient(token: String? = "tok", base: String = "http://localhost:3000/api/v1") -> (LiveAPIClient, FakeTokens) {
+        StubURLProtocol.reset()
+        let tokens = FakeTokens(token: token)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        return (LiveAPIClient(baseURL: URL(string: base)!, tokens: tokens, session: URLSession(configuration: configuration)), tokens)
+    }
+
+    private var sentAuthorizations: [String?] {
+        StubURLProtocol.requests.withLock { $0.map { $0.value(forHTTPHeaderField: "Authorization") } }
+    }
 
     @Test func sendsBearerTokenOnAuthenticatedEndpoint() async throws {
-        StubURLProtocol.respond(status: 200, body: netWorthJSON)
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: profileJSON)
 
-        let result = try await client.send(Endpoints.netWorth())
+        let profile = try await client.send(Endpoints.me())
 
-        #expect(result == NetWorth(total: 25_430_000, baseCurrency: "VND"))
-        #expect(lastRequest?.url?.absoluteString == "http://localhost:3000/api/v1/reports/net-worth")
-        #expect(lastRequest?.httpMethod == "GET")
-        #expect(lastRequest?.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
-        #expect(lastRequest?.value(forHTTPHeaderField: "Accept") == "application/json")
+        #expect(profile == UserProfile(id: "u1", email: "a@b.co"))
+        let request = try #require(StubURLProtocol.lastRequest)
+        #expect(request.url?.absoluteString == "http://localhost:3000/api/v1/users/me")
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
     }
 
     @Test func omitsTokenOnLoginAndSendsJSON() async throws {
-        StubURLProtocol.respond(status: 200, body: #"{"access_token":"new"}"#)
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: #"{"access_token":"new","refresh_token":"r","expires_in":3600}"#)
 
         let result = try await client.send(Endpoints.login(email: "a@b.co", password: "pw"))
 
-        #expect(result.accessToken == "new")
-        #expect(lastRequest?.httpMethod == "POST")
-        #expect(lastRequest?.value(forHTTPHeaderField: "Authorization") == nil)
-        #expect(lastRequest?.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(result == LoginResponse(accessToken: "new", refreshToken: "r", expiresIn: 3600))
+        let request = try #require(StubURLProtocol.lastRequest)
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
     }
 
     @Test func appendsQueryItems() async throws {
-        StubURLProtocol.respond(status: 200, body: "[]")
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#)
 
-        _ = try await client.send(Endpoints.monthTransactions())
+        _ = try await client.send(Endpoints.syncChanges(cursor: 7))
 
-        #expect(lastRequest?.url?.absoluteString == "http://localhost:3000/api/v1/transactions?period=month")
+        #expect(StubURLProtocol.lastRequest?.url?.absoluteString == "http://localhost:3000/api/v1/sync/changes?cursor=7&limit=500")
+    }
+
+    @Test func sendsPatchAndDeleteMethods() async throws {
+        let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: #"{"message":"ok"}"#)
+
+        _ = try await client.send(Endpoints.push(.delete, "accounts/a1", body: nil))
+
+        #expect(StubURLProtocol.lastRequest?.httpMethod == "DELETE")
     }
 
     @Test func toleratesTrailingSlashInBaseURL() {
         let (client, _) = makeClient(base: "http://localhost:3000/api/v1/")
-        let request = client.makeRequest(for: Endpoints.budget(id: "b1"))
-        #expect(request.url?.absoluteString == "http://localhost:3000/api/v1/budgets/b1")
+        let request = client.makeRequest(for: Endpoints.me(), token: nil)
+        #expect(request.url?.absoluteString == "http://localhost:3000/api/v1/users/me")
     }
 
-    @Test func unauthorizedOnAuthenticatedEndpointLogsOut() async {
-        StubURLProtocol.respond(status: 401, body: #"{"statusCode":401,"message":"Unauthorized","error":"Unauthorized"}"#)
-        let (client, session) = makeClient()
-        #expect(session.isAuthenticated)
+    @Test func unauthorizedRefreshesOnceAndRetriesWithNewToken() async throws {
+        let (client, tokens) = makeClient()
+        StubURLProtocol.respond(sequence: [(401, unauthorizedJSON), (200, profileJSON)])
 
-        await #expect(throws: APIError.unauthorized) { try await client.send(Endpoints.netWorth()) }
-        #expect(session.isAuthenticated == false)
+        let profile = try await client.send(Endpoints.me())
+
+        #expect(profile.id == "u1")
+        #expect(await tokens.refreshes == 1)
+        #expect(sentAuthorizations == ["Bearer tok", "Bearer fresh"])
     }
 
-    @Test func unauthorizedOnLoginKeepsSession() async {
+    @Test func secondUnauthorizedIsReturnedWithoutLooping() async {
+        let (client, tokens) = makeClient()
+        StubURLProtocol.respond(status: 401, body: unauthorizedJSON)
+
+        await #expect(throws: APIError.unauthorized) { try await client.send(Endpoints.me()) }
+        #expect(await tokens.refreshes == 1)
+        #expect(sentAuthorizations.count == 2)
+    }
+
+    @Test func rejectedRefreshSurfacesUnauthorized() async {
+        let (client, tokens) = makeClient()
+        await tokens.failRefresh(with: .unauthorized)
+        StubURLProtocol.respond(status: 401, body: unauthorizedJSON)
+
+        await #expect(throws: APIError.unauthorized) { try await client.send(Endpoints.me()) }
+        #expect(sentAuthorizations.count == 1)
+    }
+
+    @Test func unauthorizedOnLoginDoesNotRefresh() async {
+        let (client, tokens) = makeClient()
         StubURLProtocol.respond(status: 401, body: #"{"statusCode":401,"message":"invalid credentials","error":"Unauthorized"}"#)
-        let (client, session) = makeClient()
 
         await #expect(throws: APIError.unauthorized) { try await client.send(Endpoints.login(email: "a@b.co", password: "x")) }
-        #expect(session.isAuthenticated)
+        #expect(await tokens.refreshes == 0)
     }
 
     @Test func serverErrorCarriesMessage() async {
-        StubURLProtocol.respond(status: 409, body: #"{"statusCode":409,"message":"email already exists","error":"Conflict"}"#)
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 409, body: #"{"statusCode":409,"message":"email already exists","error":"Conflict"}"#)
 
         await #expect(throws: APIError.server(status: 409, message: "email already exists")) {
             try await client.send(Endpoints.register(email: "a@b.co", password: "secret", name: PersonName(fullName: "A")))
@@ -90,33 +136,33 @@ struct LiveAPIClientTests {
     }
 
     @Test func arrayMessagesAreJoined() async {
-        StubURLProtocol.respond(status: 400, body: #"{"statusCode":400,"message":["a","b"],"error":"Bad Request"}"#)
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 400, body: #"{"statusCode":400,"message":["a","b"],"error":"Bad Request"}"#)
 
-        await #expect(throws: APIError.server(status: 400, message: "a\nb")) { try await client.send(Endpoints.netWorth()) }
+        await #expect(throws: APIError.server(status: 400, message: "a\nb")) { try await client.send(Endpoints.me()) }
     }
 
     @Test func nonJSONErrorBodyFallsBackToStatusText() async {
-        StubURLProtocol.respond(status: 502, body: "<html>Bad Gateway</html>")
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 502, body: "<html>Bad Gateway</html>")
 
         let expected = APIError.server(status: 502, message: HTTPURLResponse.localizedString(forStatusCode: 502))
-        await #expect(throws: expected) { try await client.send(Endpoints.netWorth()) }
+        await #expect(throws: expected) { try await client.send(Endpoints.me()) }
     }
 
     @Test func timeoutMapsToNetworkError() async {
-        StubURLProtocol.fail(with: URLError(.timedOut))
         let (client, _) = makeClient()
+        StubURLProtocol.fail(with: URLError(.timedOut))
 
-        await #expect(throws: APIError.network(.timedOut)) { try await client.send(Endpoints.netWorth()) }
+        await #expect(throws: APIError.network(.timedOut)) { try await client.send(Endpoints.me()) }
     }
 
     @Test func malformedSuccessBodyIsDecodingError() async {
-        StubURLProtocol.respond(status: 200, body: #"{"unexpected":true}"#)
         let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: #"{"unexpected":true}"#)
 
         do {
-            _ = try await client.send(Endpoints.netWorth())
+            _ = try await client.send(Endpoints.me())
             Issue.record("Expected a decoding error")
         } catch let error as APIError {
             guard case .decoding = error else {
@@ -126,5 +172,12 @@ struct LiveAPIClientTests {
         } catch {
             Issue.record("Expected APIError, got \(error)")
         }
+    }
+
+    @Test func retryableErrors() {
+        #expect(APIError.network(.notConnectedToInternet).isRetryable)
+        #expect(APIError.server(status: 503, message: "").isRetryable)
+        #expect(APIError.server(status: 422, message: "").isRetryable == false)
+        #expect(APIError.unauthorized.isRetryable == false)
     }
 }

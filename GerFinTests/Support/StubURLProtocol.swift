@@ -6,12 +6,25 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     typealias Handler = @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
 
     static let handler = Mutex<Handler?>(nil)
-    static let lastRequest = Mutex<URLRequest?>(nil)
+    static let requests = Mutex<[URLRequest]>([])
+    static var lastRequest: URLRequest? { requests.withLock { $0.last } }
+
+    static func reset() {
+        handler.withLock { $0 = nil }
+        requests.withLock { $0 = [] }
+    }
 
     static func respond(status: Int, body: String) {
+        respond(sequence: [(status, body)])
+    }
+
+    /// Replies in order; the last reply repeats once the sequence is used up.
+    static func respond(sequence: [(status: Int, body: String)]) {
+        let queue = ReplyQueue(sequence)
         handler.withLock {
             $0 = { request in
-                (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+                let (status, body) = queue.next()
+                return (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
             }
         }
     }
@@ -24,7 +37,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        Self.lastRequest.withLock { $0 = request }
+        Self.requests.withLock { $0.append(request) }
         guard let handler = Self.handler.withLock({ $0 }) else {
             client?.urlProtocol(self, didFailWithError: URLError(.unknown))
             return
@@ -40,4 +53,17 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+/// Scripted replies shared with the `@Sendable` handler (a `Mutex` cannot be captured directly).
+private final class ReplyQueue: Sendable {
+    private let replies: Mutex<[(status: Int, body: String)]>
+
+    init(_ replies: [(status: Int, body: String)]) {
+        self.replies = Mutex(replies)
+    }
+
+    func next() -> (status: Int, body: String) {
+        replies.withLock { queue in queue.count > 1 ? queue.removeFirst() : queue[0] }
+    }
 }

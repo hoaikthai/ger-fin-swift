@@ -17,12 +17,14 @@ struct AppEnvironment {
         }
         let tokenStore = KeychainTokenStore()
         let session = SessionStore(tokenStore: tokenStore)
-        let api = LiveAPIClient(
-            baseURL: apiBaseURL(from: info),
-            tokenStore: tokenStore,
-            onUnauthorized: { await session.logout() }
+        let baseURL = apiBaseURL(from: info)
+        let refreshClient = LiveAPIClient(baseURL: baseURL, tokens: NoAccessToken())
+        let auth = AuthSession(
+            store: tokenStore,
+            onNeedsSignIn: { await MainActor.run { session.needsSignIn = true } },
+            refresher: { try await refreshClient.send(Endpoints.refresh(token: $0)) }
         )
-        return AppEnvironment(session: session, api: api)
+        return AppEnvironment(session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth))
     }
 
     static func apiBaseURL(from info: [String: Any]) -> URL {
