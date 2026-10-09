@@ -39,4 +39,31 @@ struct EndpointsTests {
         #expect([Endpoints.netWorth().requiresAuth, transactions.requiresAuth, Endpoints.budget(id: "x").requiresAuth] == [true, true, true])
         #expect(transactions.method == .get)
     }
+
+    @Test func syncAndAuthEndpoints() throws {
+        let changes = Endpoints.syncChanges(cursor: 42)
+        #expect(changes.method == .get)
+        #expect(changes.path == "sync/changes")
+        #expect(changes.queryItems == [URLQueryItem(name: "cursor", value: "42"), URLQueryItem(name: "limit", value: "500")])
+
+        let refresh = Endpoints.refresh(token: "r1")
+        #expect(refresh.method == .post)
+        #expect(refresh.path == "auth/refresh")
+        #expect(refresh.requiresAuth == false)
+        #expect(try jsonBody(refresh.body) == ["refresh_token": "r1"])
+
+        #expect(try jsonBody(Endpoints.logout(refreshToken: "r1").body) == ["refresh_token": "r1"])
+        #expect(Endpoints.logout(refreshToken: nil).body == nil)
+        #expect(Endpoints.logout(refreshToken: nil).requiresAuth)
+        #expect(Endpoints.me().path == "users/me")
+        #expect(Endpoints.exchangeRates().path == "currencies/rates")
+    }
+
+    @Test func pushEndpointCarriesMethodPathAndBody() throws {
+        let endpoint = Endpoints.push(.patch, "transactions/t1", body: .object(["description": .string("Lunch")]))
+        #expect(endpoint.method == .patch)
+        #expect(endpoint.path == "transactions/t1")
+        #expect(try jsonBody(endpoint.body) == ["description": "Lunch"])
+        #expect(Endpoints.push(.delete, "accounts/a1", body: nil).body == nil)
+    }
 }

@@ -3,6 +3,8 @@ import Foundation
 enum HTTPMethod: String, Sendable {
     case get = "GET"
     case post = "POST"
+    case patch = "PATCH"
+    case delete = "DELETE"
 }
 
 /// A request description; `path` is relative to the API base URL (which already contains `/api/v1`).
