@@ -95,9 +95,9 @@ final class ChangeWriter {
         try commit()
     }
 
-    /// Re-queues a failed change and the changes it blocked.
+    /// Re-queues a failed change and the changes it blocked. Ignores changes that are not failed.
     func retry(seq: Int64) throws {
-        guard let change = try store.change(seq: seq) else { return }
+        guard let change = try store.change(seq: seq), change.changeStatus == .failed else { return }
         for blocked in try uniqueChanges(forRows: change.rowIds) where blocked.changeStatus == .failed {
             blocked.changeStatus = .queued
             blocked.attempts = 0
@@ -106,19 +106,27 @@ final class ChangeWriter {
         try commit()
     }
 
-    /// Drops a failed change and every later change for its rows, then restores each row to
-    /// its server version (or removes it if the server never had it).
+    /// Throws away all unsynced changes to the item (and its transfer twin), then restores
+    /// each row to its server version (or removes it if the server never had it).
+    /// Ignores changes that are not failed.
     func discard(seq: Int64) throws {
-        guard let change = try store.change(seq: seq) else { return }
+        guard let change = try store.change(seq: seq), change.changeStatus == .failed else { return }
         let entity = change.changeTarget.entity
-        let rowIds = change.rowIds
-        for later in try uniqueChanges(forRows: rowIds) where later.seq >= seq {
-            store.context.delete(later)
+        var rowIds = change.rowIds
+        if entity == .transaction {
+            for id in change.rowIds {
+                if let record = try store.record(.transaction, id: id),
+                   let twin = try record.decoded(TransactionDTO.self).relatedTransactionId,
+                   try store.record(.transaction, id: twin) != nil, !rowIds.contains(twin) {
+                    rowIds.append(twin)
+                }
+            }
         }
-        try store.save()
-
+        for stale in try uniqueChanges(forRows: rowIds) {
+            store.context.delete(stale)
+        }
         for id in rowIds {
-            guard let record = try store.record(entity, id: id), try !store.hasChanges(forRow: id) else { continue }
+            guard let record = try store.record(entity, id: id) else { continue }
             if let server = record.serverJSON {
                 record.apply(try entity.storedRow(from: JSONValue.decode(from: server)))
                 record.deletedLocally = false

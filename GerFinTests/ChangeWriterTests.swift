@@ -265,4 +265,63 @@ struct ChangeWriterTests {
 
         #expect(try store.record(.transaction, id: "t1") == nil)
     }
+
+    @Test func discardOfTransferLegDeleteRestoresBothLegs() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("src", amount: -100, relatedId: "dst"),
+                                  Fixtures.transaction("dst", amount: 100, relatedId: "src")])
+        try writer.delete(.transaction, id: "src")
+        let change = try #require(try store.changes().first)
+        change.changeStatus = .failed
+        try store.save()
+
+        try writer.discard(seq: change.seq)
+
+        for id in ["src", "dst"] {
+            let record = try #require(try store.record(.transaction, id: id))
+            #expect(record.deletedLocally == false)
+            #expect(record.balancePending == false)
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func discardDropsEarlierChangesForTheSameRow() throws {
+        let synced = Fixtures.transaction("t1")
+        try Fixtures.seed(store, [synced])
+        var row = synced
+        row.description = "edit"
+        try writer.update(row, changes: .object(["description": .string("edit")]))
+        let update = try #require(try store.changes().first)
+        update.attempts = 1
+        update.changeStatus = .failed
+        try store.save()
+        try writer.delete(.transaction, id: "t1")
+        let delete = try #require(try store.changes().last)
+        delete.changeStatus = .failed
+        try store.save()
+
+        try writer.discard(seq: delete.seq)
+
+        #expect(try store.changes().isEmpty)
+        let record = try #require(try store.record(.transaction, id: "t1"))
+        #expect(record.deletedLocally == false)
+        #expect(try record.decoded(TransactionDTO.self).description == "Lunch")
+    }
+
+    @Test func discardAndRetryIgnoreNonFailedChanges() throws {
+        try Fixtures.seed(store, [Fixtures.account("a1")])
+        var row = Fixtures.account("a1")
+        row.name = "x"
+        try writer.update(row, changes: .object(["name": .string("x")]))
+        let change = try #require(try store.changes().first)
+        change.attempts = 1
+        try store.save()
+
+        try writer.discard(seq: change.seq)
+        try writer.retry(seq: change.seq)
+
+        #expect(try store.changes().count == 1)
+        #expect(change.changeStatus == .queued)
+        #expect(change.attempts == 1)
+        #expect(try #require(try store.record(.account, id: "a1")).decoded(AccountDTO.self).name == "x")
+    }
 }
