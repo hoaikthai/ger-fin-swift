@@ -1,0 +1,87 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct LocalReaderTests {
+    let store: LocalStore
+    let writer: ChangeWriter
+    let reader: LocalReader
+
+    init() throws {
+        store = try Fixtures.store()
+        writer = ChangeWriter(store: store)
+        reader = LocalReader(store: store)
+    }
+
+    @Test func readsDecodedRowsExcludingDeleted() throws {
+        try Fixtures.seed(store, [Fixtures.account("a1"), Fixtures.account("a2"), Fixtures.settings(baseCurrency: "USD")])
+        try writer.delete(.account, id: "a2")
+
+        #expect(try reader.all(AccountDTO.self).map(\.id) == ["a1"])
+        #expect(try reader.settings()?.baseCurrency == "USD")
+    }
+
+    @Test func transactionsInRangeAndLatest() throws {
+        try Fixtures.seed(store, [
+            Fixtures.transaction("old", date: "2026-08-01T00:00:00Z"),
+            Fixtures.transaction("new", date: "2026-10-08T00:00:00Z"),
+        ])
+
+        #expect(try reader.transactions(from: Fixtures.date("2026-10-01T00:00:00Z"), to: .distantFuture).map(\.id) == ["new"])
+        #expect(try reader.latestTransactions(limit: 5).map(\.id) == ["new", "old"])
+    }
+
+    @Test func pendingEffectsCarryCurrentAndBase() throws {
+        let synced = Fixtures.transaction("t1", amount: -100)
+        try Fixtures.seed(store, [synced])
+        var edited = synced
+        edited.amount = -300
+        try writer.update(edited, changes: .object(["amount": .number(-300)]))
+        try writer.create(Fixtures.transaction("t2", amount: -50), body: .object([:]))
+        try Fixtures.seed(store, [Fixtures.transaction("t3", amount: -10)])
+        try writer.delete(.transaction, id: "t3")
+
+        let effects = try reader.pendingEffects().sorted { ($0.current?.id ?? $0.base?.id ?? "") < ($1.current?.id ?? $1.base?.id ?? "") }
+        #expect(effects.count == 3)
+        #expect(effects[0].current?.amount == -300)
+        #expect(effects[0].base?.amount == -100)
+        #expect(effects[1].current?.id == "t2")
+        #expect(effects[1].base == nil)
+        #expect(effects[2].current == nil)
+        #expect(effects[2].base?.id == "t3")
+    }
+
+    @Test func rowStatusesMarkPendingTransferLegsAndFailedRows() throws {
+        try writer.createTransfer(source: Fixtures.transaction("src", amount: -1, relatedId: "dst"),
+                                  destination: Fixtures.transaction("dst", amount: 1, relatedId: "src"),
+                                  body: .object([:]))
+        try writer.create(Fixtures.transaction("bad"), body: .object([:]))
+        try #require(try store.changes(forRow: "bad").first).changeStatus = .failed
+        try store.save()
+
+        let statuses = try reader.rowStatuses()
+        #expect(statuses["src"] == .pending)
+        #expect(statuses["dst"] == .pending)
+        #expect(statuses["bad"] == .failed)
+    }
+
+    @Test func failedChangesCarryTitleAndMessage() throws {
+        try writer.create(Fixtures.transaction("t1", description: "Coffee"), body: .object([:]))
+        let change = try #require(try store.changes().first)
+        change.changeStatus = .failed
+        change.lastError = "Category not found"
+        try store.save()
+
+        #expect(try reader.failedChanges() == [FailedChange(id: change.seq, title: "Coffee", message: "Category not found")])
+    }
+
+    @Test func lastSyncedAtAndRates() throws {
+        #expect(try reader.lastSyncedAt() == nil)
+        try store.state().lastSyncedAt = Fixtures.date("2026-10-09T08:00:00Z")
+        try store.setRates(["VND": 25_000])
+        try store.save()
+        #expect(try reader.lastSyncedAt() == Fixtures.date("2026-10-09T08:00:00Z"))
+        #expect(try reader.rates() == ["VND": 25_000])
+    }
+}

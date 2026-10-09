@@ -1,0 +1,98 @@
+import Foundation
+
+/// A transaction whose local change is not yet reflected in the pulled account balances.
+struct PendingEffect: Equatable, Sendable {
+    /// `nil` when the transaction was deleted locally.
+    let current: TransactionDTO?
+    /// The version already in the balances; `nil` for a transaction created on this device.
+    let base: TransactionDTO?
+}
+
+enum RowSyncStatus: Equatable, Sendable {
+    case pending, failed
+}
+
+struct FailedChange: Identifiable, Equatable, Sendable {
+    /// The change's `seq`.
+    let id: Int64
+    let title: String
+    let message: String
+}
+
+/// Read-only access to synced data for view models. Never returns `@Model` instances.
+@MainActor
+final class LocalReader {
+    private let store: LocalStore
+
+    init(store: LocalStore) {
+        self.store = store
+    }
+
+    var revision: Int { store.revision }
+
+    func all<Row: SyncDTO>(_ type: Row.Type) throws -> [Row] {
+        try store.records(Row.entity).map { try $0.decoded(Row.self) }
+    }
+
+    func transactions(from start: Date, to end: Date) throws -> [TransactionDTO] {
+        try store.transactionRecords(from: start, to: end).map { try $0.decoded(TransactionDTO.self) }
+    }
+
+    func latestTransactions(limit: Int) throws -> [TransactionDTO] {
+        try store.latestTransactionRecords(limit: limit).map { try $0.decoded(TransactionDTO.self) }
+    }
+
+    func settings() throws -> UserSettingsDTO? {
+        try all(UserSettingsDTO.self).first
+    }
+
+    func rates() throws -> [String: Double] {
+        try store.rates()
+    }
+
+    func lastSyncedAt() throws -> Date? {
+        try store.state().lastSyncedAt
+    }
+
+    func pendingEffects() throws -> [PendingEffect] {
+        try store.records(.transaction, includeDeleted: true).filter(\.balancePending).map { record in
+            PendingEffect(
+                current: record.deletedLocally ? nil : try record.decoded(TransactionDTO.self),
+                base: try record.balanceBase.map { try JSONCoding.makeDecoder().decode(TransactionDTO.self, from: $0) }
+            )
+        }
+    }
+
+    /// Sync state per row id; a failed change outranks a queued one.
+    func rowStatuses() throws -> [String: RowSyncStatus] {
+        var statuses: [String: RowSyncStatus] = [:]
+        for change in try store.changes() {
+            for id in change.rowIds where statuses[id] != .failed {
+                statuses[id] = change.changeStatus == .failed ? .failed : .pending
+            }
+        }
+        return statuses
+    }
+
+    func failedChanges() throws -> [FailedChange] {
+        try store.changes(status: .failed).map { change in
+            FailedChange(id: change.seq, title: try title(for: change),
+                         message: change.lastError ?? String(localized: "errors.unexpected"))
+        }
+    }
+
+    private func title(for change: PendingChange) throws -> String {
+        let entity = change.changeTarget.entity
+        guard let record = try store.record(entity, id: change.rowId) else {
+            return String(localized: "sync.item.unknown")
+        }
+        switch entity {
+        case .transaction: return try record.decoded(TransactionDTO.self).description
+        case .account: return try record.decoded(AccountDTO.self).name
+        case .category: return try record.decoded(CategoryDTO.self).name
+        case .recurringTransaction: return try record.decoded(RecurringTransactionDTO.self).description
+        case .budget: return String(localized: "sync.item.budget")
+        case .userSettings: return String(localized: "sync.item.settings")
+        }
+    }
+}

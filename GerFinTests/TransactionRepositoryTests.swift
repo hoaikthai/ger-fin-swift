@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct TransactionRepositoryTests {
+    let store: LocalStore
+    let repository: TransactionRepository
+
+    init() throws {
+        store = try Fixtures.store()
+        var counter = 0
+        repository = TransactionRepository(store: store, writer: ChangeWriter(store: store),
+                                           makeId: { counter += 1; return "id-\(counter)" })
+    }
+
+    private func payload(_ index: Int = 0) throws -> JSONValue {
+        try store.changes()[index].payloadValue()
+    }
+
+    @Test func generatedIdsAreLowercase() {
+        let id = TransactionRepository.newId()
+        #expect(id == id.lowercased())
+        #expect(UUID(uuidString: id) != nil)
+    }
+
+    @Test func createQueuesFullCreateBody() throws {
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+        let row = try repository.create(type: .expense, amount: -45_000, description: "Lunch",
+                                        categoryId: "cat-1", accountId: "acc-1", date: date)
+
+        #expect(row.id == "id-1")
+        let body = try payload()
+        #expect(body["type"] == .string("expense"))
+        #expect(body["amount"] == .number(-45_000))
+        #expect(body["categoryId"] == .string("cat-1"))
+        #expect(body["accountId"] == .string("acc-1"))
+        #expect(body["transactionDate"] == .date(date))
+        #expect(body["id"] == .string("id-1"))
+    }
+
+    @Test func updateSendsOnlyEditedFields() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+
+        try repository.update("t1", .init(description: "Dinner"))
+
+        let body = try payload()
+        #expect(body["description"] == .string("Dinner"))
+        #expect(body["amount"] == nil)
+        #expect(try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self).description == "Dinner")
+    }
+
+    @Test func updateOfMissingTransactionThrows() {
+        #expect(throws: TransactionRepository.RepositoryError.notFound) {
+            try repository.update("missing", .init(amount: 1))
+        }
+    }
+
+    @Test func transferBuildsLinkedLegsWithDefaultCategories() throws {
+        try Fixtures.seed(store, [
+            Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+            Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+        ])
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+
+        let legs = try repository.transfer(from: "acc-1", to: "acc-2", amount: 100, destinationAmount: 4,
+                                           description: "Move", date: date)
+
+        #expect(legs.source.amount == -100)
+        #expect(legs.source.categoryId == "out")
+        #expect(legs.source.relatedTransactionId == legs.destination.id)
+        #expect(legs.destination.amount == 4)
+        #expect(legs.destination.categoryId == "in")
+        #expect(legs.destination.accountId == "acc-2")
+        let body = try payload()
+        #expect(body["sourceAccountId"] == .string("acc-1"))
+        #expect(body["destinationAccountId"] == .string("acc-2"))
+        #expect(body["amount"] == .number(100))
+        #expect(body["destinationAmount"] == .number(4))
+        #expect(body["relatedId"] == .string(legs.destination.id))
+    }
+
+    @Test func transferWithoutDefaultCategoriesThrows() {
+        #expect(throws: TransactionRepository.RepositoryError.missingTransferCategories) {
+            try repository.transfer(from: "a", to: "b", amount: 1, description: "x", date: .now)
+        }
+    }
+
+    @Test func deleteQueuesDelete() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        try repository.delete("t1")
+        #expect(try store.changes().first?.changeKind == .delete)
+    }
+}
