@@ -1,0 +1,153 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct SyncEnginePullTests {
+    let api = StubAPIClient(replies: [:])
+    let store: LocalStore
+    let writer: ChangeWriter
+    let engine: SyncEngine
+
+    init() throws {
+        store = try Fixtures.store()
+        writer = ChangeWriter(store: store)
+        engine = SyncEngine(store: store, api: api, network: FixedNetworkMonitor(isOnline: true),
+                            sleep: { _ in throw CancellationError() })
+        api.setReply(.json(#"[{"baseCurrency":"USD","targetCurrency":"VND","rate":25000},{"baseCurrency":"USD","targetCurrency":"EUR","rate":0.9}]"#),
+                     for: "currencies/rates")
+    }
+
+    static func page(accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [],
+                     deleted: [(String, String)] = [], cursor: Int64, hasMore: Bool = false) throws -> StubAPIClient.Reply {
+        let encoder = JSONCoding.makeEncoder()
+        func list(_ rows: [some Encodable]) throws -> String {
+            "[" + (try rows.map { String(decoding: try encoder.encode($0), as: UTF8.self) }).joined(separator: ",") + "]"
+        }
+        let accountsJSON = try list(accounts)
+        let transactionsJSON = try list(transactions)
+        let deletedJSON = deleted.map { #"{"entity":"\#($0.0)","id":"\#($0.1)"}"# }.joined(separator: ",")
+        return .json(#"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#)
+    }
+
+    @Test func pullsEveryPageAndSavesTheCursor() async throws {
+        api.setReplies([
+            try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
+            try Self.page(transactions: [Fixtures.transaction("t1")], cursor: 9),
+        ], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "a1")?.serverJSON != nil)
+        #expect(try store.record(.transaction, id: "t1") != nil)
+        #expect(try store.state().cursor == 9)
+        #expect(try store.rates() == ["VND": 25_000, "EUR": 0.9])
+        #expect(engine.status.phase == .idle)
+        #expect(api.requests.filter { $0.path == "sync/changes" }.count == 2)
+    }
+
+    @Test func pullDoesNotOverwriteRowsWithLocalChanges() async throws {
+        try Fixtures.seed(store, [Fixtures.account("a1")])
+        var local = Fixtures.account("a1")
+        local.name = "Mine"
+        try writer.update(local, changes: .object(["name": .string("Mine")]))
+        // The push is rejected, so the edit stays as a failed local change while the pull runs.
+        api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH accounts/a1")
+        var server = Fixtures.account("a1")
+        server.name = "Theirs"
+        api.setReply(try Self.page(accounts: [server], cursor: 3), for: "sync/changes")
+
+        await engine.syncNow()
+
+        let record = try #require(try store.record(.account, id: "a1"))
+        #expect(try record.decoded(AccountDTO.self).name == "Mine")
+        #expect(try JSONCoding.makeDecoder().decode(AccountDTO.self, from: try #require(record.serverJSON)).name == "Theirs")
+    }
+
+    @Test func deletedRefsRemoveUnchangedRecords() async throws {
+        try Fixtures.seed(store, [Fixtures.account("a1"), Fixtures.account("a2")])
+        var edited = Fixtures.account("a2")
+        edited.name = "keep"
+        try writer.update(edited, changes: .object(["name": .string("keep")]))
+        try #require(try store.changes().first).changeStatus = .failed
+        try store.save()
+        api.setReply(try Self.page(deleted: [("account", "a1"), ("account", "a2")], cursor: 4), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "a1") == nil)
+        #expect(try store.record(.account, id: "a2") != nil)
+    }
+
+    @Test func cursorAheadOfServerRestartsFromZero() async throws {
+        try store.state().cursor = 99
+        try store.save()
+        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
+                        try Self.page(accounts: [Fixtures.account("a1")], cursor: 3)], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.state().cursor == 3)
+        #expect(try store.record(.account, id: "a1") != nil)
+        #expect(engine.status.phase == .idle)
+    }
+
+    @Test func failedPageKeepsCursorOfLastAppliedPage() async throws {
+        api.setReplies([
+            try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
+            .failure(.network(.networkConnectionLost)),
+        ], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.state().cursor == 5)
+        #expect(try store.record(.account, id: "a1") != nil)
+        #expect(try store.state().lastSyncedAt == nil)
+        #expect(engine.backoff == .seconds(2))
+    }
+
+    @Test func confirmedTransactionSettlesAfterTheNextFullPull() async throws {
+        try writer.create(Fixtures.transaction("t1", amount: -100), body: .object([:]))
+        api.setReply(.json(String(decoding: try JSONCoding.makeEncoder().encode(Fixtures.transaction("t1", amount: -100)),
+                                  as: UTF8.self)), for: "POST transactions")
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2), for: "sync/changes")
+
+        await engine.syncNow()
+
+        let record = try #require(try store.record(.transaction, id: "t1"))
+        #expect(record.balancePending == false)
+        #expect(record.balanceBase == nil)
+    }
+
+    @Test func confirmedDeleteIsPurgedAfterSettling() async throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        try writer.delete(.transaction, id: "t1")
+        api.setReply(.json(#"{"message":"deleted"}"#), for: "DELETE transactions/t1")
+        api.setReply(try Self.page(cursor: 1), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.transaction, id: "t1") == nil)
+    }
+
+    @Test func unconfirmedChangeStaysPending() async throws {
+        try writer.create(Fixtures.transaction("t1"), body: .object([:]))
+        api.setReply(.failure(.server(status: 422, message: "bad")), for: "POST transactions")
+        api.setReply(try Self.page(cursor: 1), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try #require(try store.record(.transaction, id: "t1")).balancePending)
+    }
+
+    @Test func pullClearsLocalDeletionFlagWhenServerRowReturns() async throws {
+        try Fixtures.seed(store, [Fixtures.account("a1")])
+        try #require(try store.record(.account, id: "a1")).deletedLocally = true
+        try store.save()
+        api.setReply(try Self.page(accounts: [Fixtures.account("a1")], cursor: 1), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try #require(try store.record(.account, id: "a1")).deletedLocally == false)
+    }
+}

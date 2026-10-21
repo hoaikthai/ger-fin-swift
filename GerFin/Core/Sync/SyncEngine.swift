@@ -72,6 +72,7 @@ final class SyncEngine {
         scheduled?.cancel()
         scheduled = nil
         followUpRequested = false
+        backoff = .zero
         if let current { await current.value }
     }
 
@@ -111,7 +112,7 @@ final class SyncEngine {
         status.phase = .syncing
         do {
             try await pushQueuedChanges(generation: run)
-            try await pullAndRefresh()
+            try await pullAndRefresh(generation: run)
             try checkGeneration(run)
             try store.state().lastSyncedAt = now()
             try store.save()
@@ -133,11 +134,17 @@ final class SyncEngine {
         refreshCounts()
     }
 
-    /// Task 9 replaces this with the change-feed pull and the rates refresh.
-    private func pullAndRefresh() async throws {}
+    private func pullAndRefresh(generation run: Int) async throws {
+        let startedAt = now()
+        try await pullChanges(generation: run)
+        try settleBalances(confirmedBefore: startedAt)
+        try await refreshRates(generation: run)
+    }
 
+    /// The delayed retry replaces any follow-up requested during this run.
     private func scheduleRetry() {
         backoff = backoff == .zero ? Self.firstBackoff : min(backoff * 2, Self.maxBackoff)
+        followUpRequested = false
         requestSync(after: backoff)
     }
 
@@ -204,6 +211,10 @@ final class SyncEngine {
         let kind = change.changeKind
         let isTransfer = change.changeTarget == .transfer
         let confirmedAt = now()
+        // Read the reply before removing the change, so an unreadable reply leaves it queued.
+        let rows = kind == .delete ? [] : try (isTransfer
+            ? [reply["sourceTransaction"], reply["destinationTransaction"]].compactMap { $0 }
+            : [reply]).map { try entity.storedRow(from: $0) }
         store.context.delete(change)
         try store.save()
 
@@ -215,9 +226,7 @@ final class SyncEngine {
                 if entity == .transaction { record.confirmedAt = confirmedAt } else { store.context.delete(record) }
             }
         case .create, .update:
-            let rows = isTransfer ? [reply["sourceTransaction"], reply["destinationTransaction"]].compactMap { $0 } : [reply]
-            for value in rows {
-                let row = try entity.storedRow(from: value)
+            for row in rows {
                 guard let record = try store.record(entity, id: row.id) else { continue }
                 record.serverJSON = row.json
                 record.confirmedAt = confirmedAt
@@ -244,6 +253,78 @@ final class SyncEngine {
             later.changeStatus = .failed
             later.lastError = Self.blockedMessage
         }
+        try store.save()
+    }
+
+    // MARK: Pull
+
+    private func pullChanges(generation run: Int) async throws {
+        var restarted = false
+        while true {
+            let cursor = try store.state().cursor
+            let page: SyncChanges
+            do {
+                page = try await api.send(Endpoints.syncChanges(cursor: cursor))
+            } catch APIError.server(status: 409, _) where !restarted {
+                try checkGeneration(run)
+                // The server database was reset or restored: pull everything again.
+                restarted = true
+                try store.state().cursor = 0
+                try store.save()
+                continue
+            }
+            try checkGeneration(run)
+            try apply(page)
+            try store.state().cursor = page.cursor
+            try store.save()
+            if !page.hasMore { return }
+        }
+    }
+
+    private func apply(_ page: SyncChanges) throws {
+        for (entity, row) in try page.storedRows() {
+            if let record = try store.record(entity, id: row.id) {
+                record.serverJSON = row.json
+                // Local intent wins until its push resolves.
+                guard try !store.hasChanges(forRow: row.id) else { continue }
+                record.apply(row)
+                record.deletedLocally = false
+            } else {
+                store.context.insert(EntityRecord(table: entity, stored: row, confirmed: true))
+            }
+        }
+        for ref in page.deleted {
+            guard let entity = SyncEntity(rawValue: ref.entity),
+                  let record = try store.record(entity, id: ref.id),
+                  try !store.hasChanges(forRow: ref.id) else { continue }
+            store.context.delete(record)
+        }
+    }
+
+    /// After a complete pull that started at `start`, the pulled account balances include every
+    /// transaction push confirmed before `start`, so those no longer add a pending effect.
+    private func settleBalances(confirmedBefore start: Date) throws {
+        for record in try store.records(.transaction, includeDeleted: true) where record.balancePending {
+            guard let confirmedAt = record.confirmedAt, confirmedAt <= start,
+                  try !store.hasChanges(forRow: record.rowId) else { continue }
+            if record.deletedLocally {
+                store.context.delete(record)
+            } else {
+                record.balancePending = false
+                record.balanceBase = nil
+            }
+        }
+        try store.save()
+    }
+
+    private func refreshRates(generation run: Int) async throws {
+        let rows = try await api.send(Endpoints.exchangeRates())
+        try checkGeneration(run)
+        var rates: [String: Double] = [:]
+        for row in rows where row.baseCurrency == "USD" {
+            if rates[row.targetCurrency] == nil { rates[row.targetCurrency] = row.rate }
+        }
+        try store.setRates(rates)
         try store.save()
     }
 }

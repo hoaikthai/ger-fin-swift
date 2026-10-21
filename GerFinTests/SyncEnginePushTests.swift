@@ -5,26 +5,22 @@ import Testing
 
 @MainActor
 struct SyncEnginePushTests {
-    /// Counts `now()` calls: one per confirmed push plus one per completed run.
-    final class Clock: Sendable {
-        let calls = Mutex(0)
-    }
+    static let emptyFeed = #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#
 
     let api = StubAPIClient(replies: [:])
     let store: LocalStore
     let writer: ChangeWriter
     let network = FixedNetworkMonitor(isOnline: true)
-    let clock = Clock()
     let engine: SyncEngine
 
     init() throws {
         store = try Fixtures.store()
         writer = ChangeWriter(store: store)
-        let clock = clock
         // Backoff retries are recorded in `engine.backoff`; the delayed run itself is cancelled.
         engine = SyncEngine(store: store, api: api, network: network,
-                            now: { clock.calls.withLock { $0 += 1 }; return Date() },
                             sleep: { _ in throw CancellationError() })
+        api.setReply(.json(Self.emptyFeed), for: "sync/changes")
+        api.setReply(.json("[]"), for: "currencies/rates")
     }
 
     private func reply(_ row: TransactionDTO) throws -> StubAPIClient.Reply {
@@ -32,7 +28,8 @@ struct SyncEnginePushTests {
     }
 
     private func pushes() -> [String] {
-        api.requests.map { "\($0.method.rawValue) \($0.path)" }
+        api.requests.filter { $0.path != "sync/changes" && $0.path != "currencies/rates" }
+            .map { "\($0.method.rawValue) \($0.path)" }
     }
 
     @Test func pushesQueuedChangesInOrderAndAppliesReplies() async throws {
@@ -75,8 +72,7 @@ struct SyncEnginePushTests {
         let body = try JSONValue.decode(from: try #require(api.requests[1].body))
         #expect(body["baseCurrency"] == .string("USD"))
         #expect(body["clientModifiedAt"] != nil)
-        // A confirmed delete keeps the hidden transaction until its balance effect settles (Task 9).
-        #expect(try #require(try store.record(.transaction, id: "t1")).deletedLocally)
+        #expect(try store.record(.transaction, id: "t1") == nil)
     }
 
     @Test func transferIsOnePostAndConfirmsBothLegs() async throws {
@@ -217,7 +213,10 @@ struct SyncEnginePushTests {
         try writer.create(Fixtures.transaction("t1"), body: .object([:]))
         api.setReply(try reply(Fixtures.transaction("t1")), for: "POST transactions")
         let engine = engine
+        let fired = Mutex(false)
         api.setOnSend { _ in
+            // Only the first request: later ones (the follow-up's pull) must not request again.
+            guard fired.withLock({ let first = !$0; $0 = true; return first }) else { return }
             await MainActor.run {
                 Task { await engine.syncNow() }
                 Task { await engine.syncNow() }
@@ -227,10 +226,8 @@ struct SyncEnginePushTests {
         await engine.syncNow()
         try await Task.sleep(for: .milliseconds(200))
 
-        // Run 1 pushes (1 confirm + 1 completion); the two overlapping requests add exactly one
-        // follow-up run (1 completion) that finds nothing to push.
         #expect(pushes() == ["POST transactions"])
-        #expect(clock.calls.withLock { $0 } == 3)
+        #expect(api.requests.filter { $0.path == "sync/changes" }.count == 2)
     }
 
     /// Suspends a request mid-flight until `release()`; `waitUntilArrived()` returns once a push is in flight.
@@ -297,5 +294,44 @@ struct SyncEnginePushTests {
 
         #expect(pushes() == ["POST transactions"])
         #expect(try store.changes().isEmpty)
+    }
+
+    @Test func unreadableReplyKeepsTheChange() async throws {
+        try writer.create(Fixtures.transaction("t1"), body: .object([:]))
+        api.setReply(.json(#"{"unexpected":true}"#), for: "POST transactions")
+
+        await engine.syncNow()
+
+        #expect(try store.changes().count == 1)
+        #expect(try store.record(.transaction, id: "t1")?.confirmedAt == nil)
+    }
+
+    @Test func stopResetsBackoff() async throws {
+        try writer.create(Fixtures.transaction("t1"), body: .object([:]))
+        api.setReply(.failure(.network(.notConnectedToInternet)), for: "POST transactions")
+        await engine.syncNow()
+        #expect(engine.backoff == .seconds(2))
+
+        await engine.stop()
+
+        #expect(engine.backoff == .zero)
+    }
+
+    @Test func scheduledRetryReplacesThePendingFollowUp() async throws {
+        try writer.create(Fixtures.transaction("t1"), body: .object([:]))
+        api.setReply(.failure(.network(.notConnectedToInternet)), for: "POST transactions")
+        let engine = engine
+        let fired = Mutex(false)
+        api.setOnSend { _ in
+            guard fired.withLock({ let first = !$0; $0 = true; return first }) else { return }
+            await MainActor.run { _ = Task { await engine.syncNow() } }
+        }
+
+        await engine.syncNow()
+        try await Task.sleep(for: .milliseconds(200))
+
+        // The failed run schedules a backoff retry instead of also running the follow-up now.
+        #expect(pushes() == ["POST transactions"])
+        #expect(engine.backoff == .seconds(2))
     }
 }
