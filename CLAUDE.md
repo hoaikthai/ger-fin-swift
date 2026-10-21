@@ -11,9 +11,12 @@ Design: `docs/superpowers/specs/2026-10-06-ger-fin-app-swift-design.md`.
 ## Structure
 ```
 GerFin/App        entry point, RootView (auth gate), AppEnvironment (composition root)
-GerFin/Core       Network (APIClient, LiveAPIClient, StubAPIClient, Endpoints), Storage, Theme, Utils
+GerFin/Core       Network (APIClient, LiveAPIClient, StubAPIClient, Endpoints), Storage (token stores),
+                  Auth (AuthSession, TokenPair), Persistence (LocalStore, EntityRecord, PendingChange, SyncState),
+                  Sync (ChangeWriter, SyncEngine, SyncStatus, NetworkMonitor, wire DTOs), Theme, Utils
 GerFin/Features   Auth/, Dashboard/ — view + @Observable @MainActor view model per feature
-GerFin/Shared     Models (Codable DTOs), Session (SessionStore), Views (reusable components)
+GerFin/Shared     Models (Codable DTOs), Repositories (LocalReader, TransactionRepository),
+                  Session (SessionStore, SessionCoordinator), Views (reusable components)
 GerFin/Resources  Localizable.xcstrings, Assets.xcassets
 Config/           Dev/Prod xcconfig + Info plists (API_BASE_URL)
 ```
@@ -23,11 +26,23 @@ or `GerFinUITests/` are picked up automatically — never edit `project.pbxproj`
 ## Conventions
 - Swift API Design Guidelines; one primary type per file, named after the type.
 - All user-facing text uses keys in `Localizable.xcstrings`: `common.*`, `auth.*`,
-  `dashboard.*`, `errors.*`, `validation.*`. No literal UI strings.
+  `dashboard.*`, `errors.*`, `validation.*`, `sync.*`. No literal UI strings.
 - Every error from `APIClient.send` is an `APIError`; show `error.userMessage`.
 - View models are tested against `StubAPIClient`; network code against `StubURLProtocol`.
 - TDD: write the failing test first.
 - Git: Conventional Commits (`type(scope): subject`, imperative, ≤ 72 chars).
+
+## Offline-first data
+- Screens read through `LocalReader`; they never call the API (auth is the only exception).
+- Every edit goes through `ChangeWriter` (or a repository built on it): one save updates the
+  `EntityRecord` and queues a `PendingChange`. Never insert or edit records directly elsewhere.
+- `SyncEngine` (main actor, same context) pushes queued changes, then pulls `GET /sync/changes`.
+  A change is marked sent (`attempts += 1`) before its request; merges only target unsent changes.
+- Ids created on the device must be lowercase UUIDs (`TransactionRepository.newId()`).
+- Dashboard totals are computed locally (`DashboardFigures`, `SpendingInsights`) with the API's
+  formulas: transfer legs excluded, USD-based conversion, only active accounts in net worth.
+- A 401 never logs out: `AuthSession` refreshes once; a rejected refresh sets `needsSignIn` and keeps data.
+- Design: `docs/superpowers/specs/2026-10-07-offline-first-sync-design.md`.
 
 ## Commands
 ```bash
@@ -40,4 +55,5 @@ xcodebuild test  -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -
 ## API
 - Base URL from `Config/Dev.xcconfig` / `Prod.xcconfig` (`http:/$()/…` — `//` starts an xcconfig comment).
 - All endpoints live under `/api/v1`; run `ger_fin_api` locally on port 3000 for live testing.
-- Launch argument `-uiTestStubAPI` runs the app against canned data with an in-memory session.
+- UI-test launch arguments: `-uiTestStubAPI` (stub API, in-memory store), `-uiTestSignedIn` (seeded demo
+  session), `-uiTestOffline` (no connectivity).

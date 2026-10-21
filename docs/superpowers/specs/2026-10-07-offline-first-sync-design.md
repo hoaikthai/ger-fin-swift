@@ -168,7 +168,7 @@ foreground. At most one run at a time; requests during a run schedule exactly on
 ### 6.4 Failed changes
 
 `FailedChangesView` lists failed changes with the server message. **Retry** → `queued`
-(`attempts` reset). **Discard** → drop the change (and later ones for that record), restore the
+(`attempts` reset). **Discard** → drop all unsynced changes for the item (and its transfer twin), restore the
 record from `serverJSON` (or delete it if it never existed on the server), clear its pending
 balance effect, and request a sync.
 
