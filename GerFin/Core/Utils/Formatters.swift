@@ -8,6 +8,11 @@ enum Formatters {
         (amount < 0 ? minus : "") + unsignedCurrency(abs(amount), code: code)
     }
 
+    /// `≈ ` marks a total that left out amounts it could not convert.
+    static func currency(_ amount: Double, code: String, approximate: Bool) -> String {
+        (approximate ? "≈ " : "") + currency(amount, code: code)
+    }
+
     /// Formats `abs(amount)` with an explicit `+` or `−`, so the sign always comes from `positive`.
     static func signedCurrency(_ amount: Double, code: String, positive: Bool) -> String {
         (positive ? "+" : minus) + unsignedCurrency(abs(amount), code: code)

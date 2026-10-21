@@ -1,18 +1,44 @@
 import SwiftUI
 
-/// Auth gate: replaces Flutter's AuthGuard + go_router redirect.
+/// Auth gate plus app-wide sync triggers (design §6.1).
 struct RootView: View {
+    static let periodicSync: Duration = .seconds(300)
+
     let environment: AppEnvironment
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        @Bindable var session = environment.session
         Group {
-            if environment.session.isAuthenticated {
-                DashboardView(model: DashboardViewModel(api: environment.api, session: environment.session))
+            if session.isAuthenticated {
+                DashboardView(
+                    model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
+                                              coordinator: environment.coordinator),
+                    failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
+                    signIn: { environment.session.needsSignIn = true }
+                )
             } else {
                 AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
             }
         }
-        .animation(.default, value: environment.session.isAuthenticated)
+        .animation(.default, value: session.isAuthenticated)
         .tint(AppColors.primary)
+        .sheet(isPresented: $session.needsSignIn) {
+            AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, session.isAuthenticated { environment.engine.requestSync() }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: Self.periodicSync)
+                } catch {
+                    return
+                }
+                if environment.session.isAuthenticated { environment.engine.requestSync() }
+            }
+        }
     }
 }

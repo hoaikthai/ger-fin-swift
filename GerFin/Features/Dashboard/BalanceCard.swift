@@ -1,32 +1,34 @@
 import SwiftUI
 
 struct BalanceCard: View {
-    let state: LoadState<NetWorth>
+    /// `nil` while setting up (placeholder).
+    let netWorth: Figure?
     let monthNet: Double?
     let currency: String
-    let retry: () -> Void
+    let pendingCount: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("dashboard.totalBalance")
                 .font(.headline.weight(.medium))
 
-            if let message = state.errorMessage {
-                InlineErrorView(message: message, retry: retry)
-                    .tint(.white)
-            } else {
-                Text(Formatters.currency(state.value?.total ?? 0, code: currency))
-                    .font(.largeTitle.bold())
-                    .redacted(reason: state.isPlaceholder ? .placeholder : [])
+            Text(Formatters.currency(netWorth?.amount ?? 0, code: currency, approximate: netWorth?.isApproximate ?? false))
+                .font(.largeTitle.bold())
+                .redacted(reason: netWorth == nil ? .placeholder : [])
 
-                if let monthNet {
-                    Label {
-                        Text("dashboard.thisMonthChange \(Formatters.signedCurrency(monthNet, code: currency, positive: monthNet >= 0))")
-                    } icon: {
-                        Image(systemName: monthNet >= 0 ? "arrow.up.right" : "arrow.down.right")
-                    }
-                    .font(.subheadline)
+            if let monthNet {
+                Label {
+                    Text("dashboard.thisMonthChange \(Formatters.signedCurrency(monthNet, code: currency, positive: monthNet >= 0))")
+                } icon: {
+                    Image(systemName: monthNet >= 0 ? "arrow.up.right" : "arrow.down.right")
                 }
+                .font(.subheadline)
+            }
+
+            if pendingCount > 0 {
+                Text("sync.pendingCaption \(pendingCount)")
+                    .font(.caption)
+                    .opacity(0.85)
             }
         }
         .foregroundStyle(.white)

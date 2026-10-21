@@ -28,18 +28,6 @@ struct EndpointsTests {
         #expect(try jsonBody(endpoint.body).keys.contains("lastName") == false)
     }
 
-    @Test func dashboardEndpointsAreAuthenticatedGets() {
-        #expect(Endpoints.netWorth().path == "reports/net-worth")
-        #expect(Endpoints.cashFlow().path == "reports/cash-flow")
-        #expect(Endpoints.budgets().path == "budgets")
-        #expect(Endpoints.budget(id: "b1").path == "budgets/b1")
-        let transactions = Endpoints.monthTransactions()
-        #expect(transactions.path == "transactions")
-        #expect(transactions.queryItems == [URLQueryItem(name: "period", value: "month")])
-        #expect([Endpoints.netWorth().requiresAuth, transactions.requiresAuth, Endpoints.budget(id: "x").requiresAuth] == [true, true, true])
-        #expect(transactions.method == .get)
-    }
-
     @Test func syncAndAuthEndpoints() throws {
         let changes = Endpoints.syncChanges(cursor: 42)
         #expect(changes.method == .get)

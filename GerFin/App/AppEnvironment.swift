@@ -1,13 +1,20 @@
 import Foundation
 
-/// Composition root: decides which token store, API client and database the app runs with.
+/// Composition root: decides which token store, API client, database and network monitor the app runs with.
 @MainActor
 struct AppEnvironment {
     static let stubLaunchArgument = "-uiTestStubAPI"
+    static let signedInLaunchArgument = "-uiTestSignedIn"
+    static let offlineLaunchArgument = "-uiTestOffline"
 
     let session: SessionStore
     let api: any APIClient
     let store: LocalStore
+    let reader: LocalReader
+    let writer: ChangeWriter
+    let transactions: TransactionRepository
+    let engine: SyncEngine
+    let network: any NetworkMonitoring
     let coordinator: SessionCoordinator
 
     static func make(
@@ -15,8 +22,18 @@ struct AppEnvironment {
         info: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) -> AppEnvironment {
         if arguments.contains(stubLaunchArgument) {
-            return assemble(session: SessionStore(tokenStore: InMemoryTokenStore()), api: StubAPIClient(),
-                            store: openStore(inMemory: true))
+            let signedIn = arguments.contains(signedInLaunchArgument)
+            let tokens = InMemoryTokenStore(tokens: signedIn ? TokenPair(accessToken: "demo-token", refreshToken: "demo-refresh") : nil)
+            let store = openStore(inMemory: true)
+            if signedIn {
+                do {
+                    try DemoData.seed(store, now: .now)
+                } catch {
+                    fatalError("Cannot seed the demo store: \(error)")
+                }
+            }
+            let network = FixedNetworkMonitor(isOnline: !arguments.contains(offlineLaunchArgument))
+            return assemble(session: SessionStore(tokenStore: tokens), api: StubAPIClient(), store: store, network: network)
         }
         let tokenStore = KeychainTokenStore()
         let session = SessionStore(tokenStore: tokenStore)
@@ -28,7 +45,7 @@ struct AppEnvironment {
             refresher: { try await refreshClient.send(Endpoints.refresh(token: $0)) }
         )
         return assemble(session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth),
-                        store: openStore(inMemory: false))
+                        store: openStore(inMemory: false), network: NetworkMonitor())
     }
 
     static func apiBaseURL(from info: [String: Any]) -> URL {
@@ -38,9 +55,23 @@ struct AppEnvironment {
         return url
     }
 
-    private static func assemble(session: SessionStore, api: any APIClient, store: LocalStore) -> AppEnvironment {
-        AppEnvironment(session: session, api: api, store: store,
-                       coordinator: SessionCoordinator(api: api, session: session, store: store))
+    static func assemble(session: SessionStore, api: any APIClient, store: LocalStore,
+                         network: any NetworkMonitoring) -> AppEnvironment {
+        let writer = ChangeWriter(store: store)
+        let engine = SyncEngine(store: store, api: api, network: network)
+        let coordinator = SessionCoordinator(api: api, session: session, store: store)
+        writer.onWrite = {
+            engine.refreshCounts()
+            engine.requestSync(after: .seconds(1))
+        }
+        coordinator.onSignedIn = { engine.requestSync() }
+        // Stop any in-flight sync before local data is wiped (log out / different user).
+        coordinator.beforeWipe = { await engine.stop() }
+        // Signed out there is nothing to sync, and a token-less request would ask for sign-in.
+        network.onChange = { online in if online, session.isAuthenticated { engine.requestSync() } }
+        return AppEnvironment(session: session, api: api, store: store, reader: LocalReader(store: store),
+                              writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+                              engine: engine, network: network, coordinator: coordinator)
     }
 
     private static func openStore(inMemory: Bool) -> LocalStore {

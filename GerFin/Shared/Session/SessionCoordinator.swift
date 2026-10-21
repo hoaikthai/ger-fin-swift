@@ -3,6 +3,9 @@ import Foundation
 /// Sign-in and sign-out steps that touch both the token store and the local database (design §8).
 @MainActor
 final class SessionCoordinator {
+    /// How long log out waits for the server before signing out locally anyway.
+    static let serverLogoutTimeout: Duration = .seconds(2)
+
     private let api: any APIClient
     private let session: SessionStore
     private let store: LocalStore
@@ -43,8 +46,17 @@ final class SessionCoordinator {
     }
 
     func logOut() async throws {
-        // Best effort: ending the server session early must not block signing out on this device.
-        _ = try? await api.send(Endpoints.logout(refreshToken: session.refreshToken))
+        // Best effort and capped: a slow connection must not hold up signing out on this device.
+        // Awaited (not detached) so the request still has its bearer token.
+        let api = api
+        let refreshToken = session.refreshToken
+        let timeout = Self.serverLogoutTimeout
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { _ = try? await api.send(Endpoints.logout(refreshToken: refreshToken)) }
+            group.addTask { try? await Task.sleep(for: timeout) }
+            await group.next()
+            group.cancelAll()
+        }
         await beforeWipe()
         // Wipe first: a wipe failure leaves the user signed in rather than leaving data without a session.
         try store.wipe()

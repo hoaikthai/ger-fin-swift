@@ -12,29 +12,6 @@ enum Endpoints {
         return Endpoint(method: .post, path: "auth/register", body: encode(request), requiresAuth: false)
     }
 
-    static func netWorth() -> Endpoint<NetWorth> {
-        Endpoint(method: .get, path: "reports/net-worth")
-    }
-
-    /// Server defaults the range to the 1st of the current month → today.
-    static func cashFlow() -> Endpoint<CashFlow> {
-        Endpoint(method: .get, path: "reports/cash-flow")
-    }
-
-    /// Server defaults to the current month/year instances.
-    static func budgets() -> Endpoint<[Budget]> {
-        Endpoint(method: .get, path: "budgets")
-    }
-
-    static func budget(id: String) -> Endpoint<BudgetDetail> {
-        Endpoint(method: .get, path: "budgets/\(id)")
-    }
-
-    /// Ordered newest first by the server.
-    static func monthTransactions() -> Endpoint<[Transaction]> {
-        Endpoint(method: .get, path: "transactions", queryItems: [URLQueryItem(name: "period", value: "month")])
-    }
-
     static func refresh(token: String) -> Endpoint<LoginResponse> {
         Endpoint(method: .post, path: "auth/refresh", body: encode(RefreshRequest(refreshToken: token)), requiresAuth: false)
     }

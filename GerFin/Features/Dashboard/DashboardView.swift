@@ -2,9 +2,15 @@ import SwiftUI
 
 struct DashboardView: View {
     @State private var model: DashboardViewModel
+    @State private var showsFailedChanges = false
+    @State private var confirmsLogout = false
+    private let failedChanges: FailedChangesModel
+    private let signIn: () -> Void
 
-    init(model: DashboardViewModel) {
+    init(model: DashboardViewModel, failedChanges: FailedChangesModel, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
+        self.failedChanges = failedChanges
+        self.signIn = signIn
     }
 
     var body: some View {
@@ -19,28 +25,25 @@ struct DashboardView: View {
                     }
                     .padding(.bottom, 8)
 
-                    BalanceCard(state: model.netWorth, monthNet: model.cashFlow.value?.actual.net,
-                                currency: model.baseCurrency) {
-                        Task { await model.loadNetWorth() }
+                    SyncBanner(status: model.status, signIn: signIn, showFailed: { showsFailedChanges = true })
+
+                    if let message = model.errorMessage {
+                        ErrorBanner(message: message, onDismiss: { model.dismissError() })
                     }
 
-                    MonthSummaryCard(cashFlow: model.cashFlow, budgetLeft: model.budgetLeft,
-                                     currency: model.baseCurrency,
-                                     retryCashFlow: { Task { await model.loadCashFlow() } },
-                                     retryBudget: { Task { await model.loadBudgetLeft() } })
-
-                    QuickActionsCard()
-
-                    RecentTransactionsCard(state: model.recentTransactions) {
-                        Task { await model.loadRecentTransactions() }
-                    }
+                    content
                 }
                 .padding(16)
                 .padding(.bottom, 72)
             }
             .background(AppColors.background)
-            .refreshable { await model.load() }
-            .task { await model.load() }
+            .refreshable { await model.refresh() }
+            .task {
+                model.reload()
+                await model.refresh()
+            }
+            .onChange(of: model.revision) { model.reload() }
+            .onChange(of: model.status.phase) { model.reload() }
             .navigationTitle("dashboard.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -48,7 +51,13 @@ struct DashboardView: View {
                     Button {} label: { Image(systemName: "bell") }
                         .accessibilityLabel(Text("dashboard.notifications"))
                     Menu {
-                        Button("auth.logout", role: .destructive) { model.logout() }
+                        Button("auth.logout", role: .destructive) {
+                            if model.hasUnsyncedChanges {
+                                confirmsLogout = true
+                            } else {
+                                Task { await model.logOut() }
+                            }
+                        }
                     } label: {
                         Image(systemName: "person.crop.circle")
                     }
@@ -68,10 +77,47 @@ struct DashboardView: View {
                 .accessibilityLabel(Text("dashboard.add"))
                 .padding(24)
             }
+            .sheet(isPresented: $showsFailedChanges) {
+                FailedChangesView(model: failedChanges)
+            }
+            .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
+                Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
+            } message: {
+                Text("sync.logoutMessage")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.state {
+        case .settingUp:
+            Text("dashboard.settingUp")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            BalanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
+            MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency)
+            RecentTransactionsCard(items: nil)
+        case .unavailableOffline:
+            Label("dashboard.unavailableOffline", systemImage: "wifi.slash")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .cardStyle()
+        case .ready(let content):
+            BalanceCard(netWorth: content.netWorth, monthNet: content.cashFlow.net,
+                        currency: content.baseCurrency, pendingCount: content.pendingCount)
+            MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency)
+            SpendingCard(insights: content.insights, currency: content.baseCurrency)
+            QuickActionsCard()
+            RecentTransactionsCard(items: content.recent)
         }
     }
 }
 
 #Preview {
-    DashboardView(model: DashboardViewModel(api: StubAPIClient(), session: SessionStore(tokenStore: InMemoryTokenStore(token: "t"))))
+    let environment = AppEnvironment.make(arguments: [AppEnvironment.stubLaunchArgument], info: [:])
+    DashboardView(model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
+                                            coordinator: environment.coordinator),
+                  failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
+                  signIn: {})
 }

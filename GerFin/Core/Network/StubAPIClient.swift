@@ -75,23 +75,43 @@ final class StubAPIClient: APIClient {
 }
 
 extension StubAPIClient {
+    /// One complete `GET /sync/changes` page: the demo account, categories, budget and transactions.
+    static let demoSyncJSON = #"""
+    {
+      "changes": {
+        "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"isActive":true}],
+        "categories": [
+          {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null},
+          {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null}
+        ],
+        "transactions": [
+          {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
+          {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z"},
+          {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z"},
+          {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z"},
+          {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
+        ],
+        "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isActive":true}],
+        "recurringTransactions": [],
+        "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null}]
+      },
+      "deleted": [],
+      "cursor": 100,
+      "hasMore": false
+    }
+    """#
+
     static let demoReplies: [String: Reply] = [
         "auth/login": .json(#"{"access_token":"demo-token","refresh_token":"demo-refresh","expires_in":3600}"#),
         "users/me": .json(#"{"id":"demo-user","email":"demo@gerfin.app"}"#),
         "auth/logout": .json(#"{"message":"Logged out"}"#),
         "auth/register": .json(#"{"message":"If this email is not already registered, an account has been created."}"#),
-        "reports/net-worth": .json(#"{"total":25430000,"baseCurrency":"VND","accounts":[]}"#),
-        "reports/cash-flow": .json(#"{"period":{"from":"2026-10-01","to":"2026-10-06"},"actual":{"income":8500000,"expense":-6200000,"net":2300000},"projected":{"income":0,"expense":0,"net":0},"recurring":{"income":0,"expense":0}}"#),
-        "budgets": .json(#"[{"id":"b1","categoryId":null,"periodType":"monthly","isActive":true}]"#),
-        "budgets/b1": .json(#"{"currency":"VND","progress":{"remaining":1800000}}"#),
-        "transactions": .json(#"""
-        [
-          {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","category":{"name":"Salary"},"transactionDate":"2026-10-05T09:00:00Z","baseCurrency":"VND"},
-          {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","category":{"name":"Food & Dining"},"transactionDate":"2026-10-04T09:00:00Z","baseCurrency":"VND"},
-          {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","category":{"name":"Utilities"},"transactionDate":"2026-10-03T09:00:00Z","baseCurrency":"VND"},
-          {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","category":{"name":"Coffee"},"transactionDate":"2026-10-03T08:00:00Z","baseCurrency":"VND"},
-          {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","category":{"name":"Freelance"},"transactionDate":"2026-10-02T09:00:00Z","baseCurrency":"VND"}
-        ]
-        """#),
+        "sync/changes": .json(StubAPIClient.demoSyncJSON),
+        "currencies/rates": .json("[]"),
     ]
 }

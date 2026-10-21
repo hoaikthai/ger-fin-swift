@@ -110,4 +110,17 @@ struct SessionCoordinatorTests {
 
         #expect(session.isAuthenticated == false)
     }
+
+    @Test func logOutDoesNotWaitForTheServer() async throws {
+        try await coordinator.signIn(with: login)
+        api.setOnSend { request in
+            if request.path == "auth/logout" { try? await Task.sleep(for: .seconds(10)) }
+        }
+
+        let started = ContinuousClock.now
+        try await coordinator.logOut()
+
+        #expect(ContinuousClock.now - started < SessionCoordinator.serverLogoutTimeout + .seconds(2))
+        #expect(session.isAuthenticated == false)
+    }
 }

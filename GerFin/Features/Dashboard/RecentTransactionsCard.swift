@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct RecentTransactionsCard: View {
-    let state: LoadState<[Transaction]>
-    let retry: () -> Void
+    /// `nil` while setting up (placeholder rows).
+    let items: [TransactionItem]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -15,25 +15,23 @@ struct RecentTransactionsCard: View {
                     .foregroundStyle(AppColors.primary)
             }
 
-            switch state {
-            case .idle, .loading:
+            if let items {
+                if items.isEmpty {
+                    Text("dashboard.noTransactions")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Divider() }
+                        TransactionRow(item: item)
+                    }
+                }
+            } else {
                 ForEach(0..<3, id: \.self) { _ in
-                    TransactionRow(transaction: .placeholder)
+                    TransactionRow(item: .placeholder)
                 }
                 .redacted(reason: .placeholder)
-            case .failed(let message):
-                InlineErrorView(message: message, retry: retry)
-                    .foregroundStyle(.secondary)
-            case .loaded(let transactions) where transactions.isEmpty:
-                Text("dashboard.noTransactions")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            case .loaded(let transactions):
-                ForEach(Array(transactions.enumerated()), id: \.element.id) { index, transaction in
-                    if index > 0 { Divider() }
-                    TransactionRow(transaction: transaction)
-                }
             }
         }
         .cardStyle()
