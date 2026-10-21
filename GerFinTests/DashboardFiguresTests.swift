@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct DashboardFiguresTests {
+    let rates = ["VND": 25_000.0, "EUR": 0.5]
+
+    private func figures(_ accounts: [AccountDTO], base: String = "VND") -> DashboardFigures {
+        DashboardFigures(accounts: accounts, baseCurrency: base, rates: rates)
+    }
+
+    @Test func converterUsesUSDBasedRates() {
+        let converter = CurrencyConverter(rates: rates)
+        #expect(converter.convert(10, from: "USD", to: "VND") == 250_000)
+        #expect(converter.convert(250_000, from: "VND", to: "USD") == 10)
+        #expect(converter.convert(1, from: "EUR", to: "VND") == 50_000)
+        #expect(converter.convert(5, from: "JPY", to: "VND") == nil)
+        #expect(converter.convert(5, from: "JPY", to: "JPY") == 5)
+    }
+
+    @Test func netWorthSumsActiveAccountsInBaseCurrency() {
+        let result = figures([
+            Fixtures.account("vnd", currency: "VND", balance: 1_000_000),
+            Fixtures.account("usd", currency: "USD", balance: 100),
+            Fixtures.account("closed", currency: "VND", balance: 9_999_999, isActive: false),
+        ]).netWorth(pending: [])
+
+        #expect(result == Figure(amount: 3_500_000, isApproximate: false))
+    }
+
+    @Test func netWorthMissingRateIsApproximate() {
+        let result = figures([Fixtures.account("vnd", balance: 1_000), Fixtures.account("jpy", currency: "JPY", balance: 5)])
+            .netWorth(pending: [])
+        #expect(result == Figure(amount: 1_000, isApproximate: true))
+    }
+
+    @Test func netWorthAddsPendingCreateUpdateAndDelete() {
+        let accounts = [Fixtures.account("acc-1", balance: 1_000_000), Fixtures.account("closed", isActive: false)]
+        let created = Fixtures.transaction("new", amount: -100)
+        let updatedBase = Fixtures.transaction("upd", amount: -100)
+        var updated = updatedBase
+        updated.amount = -300
+        let deleted = Fixtures.transaction("del", amount: -50)
+        let onClosedAccount = Fixtures.transaction("closed-tx", amount: -7, account: "closed")
+        let onUnknownAccount = Fixtures.transaction("ghost", amount: -9, account: "gone")
+
+        let result = figures(accounts).netWorth(pending: [
+            PendingEffect(current: created, base: nil),
+            PendingEffect(current: updated, base: updatedBase),
+            PendingEffect(current: nil, base: deleted),
+            PendingEffect(current: onClosedAccount, base: nil),
+            PendingEffect(current: onUnknownAccount, base: nil),
+        ])
+
+        // 1,000,000 − 100 − 200 + 50; closed and deleted accounts are not part of net worth.
+        #expect(result == Figure(amount: 999_750, isApproximate: false))
+    }
+
+    @Test func cashFlowCountsIncomeAndExpenseWithoutTransfers() {
+        let start = Fixtures.date("2026-10-01T00:00:00Z")
+        let end = Fixtures.date("2026-10-09T12:00:00Z")
+        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).cashFlow([
+            Fixtures.transaction("salary", amount: 8_000_000, date: "2026-10-05T00:00:00Z"),
+            Fixtures.transaction("food", amount: -200_000, date: "2026-10-06T00:00:00Z"),
+            Fixtures.transaction("usd", amount: -2, account: "usd", date: "2026-10-07T00:00:00Z"),
+            Fixtures.transaction("leg", amount: -500_000, date: "2026-10-07T00:00:00Z", relatedId: "other"),
+            Fixtures.transaction("sept", amount: -1, date: "2026-09-30T23:00:00Z"),
+            Fixtures.transaction("later", amount: -1, date: "2026-10-09T13:00:00Z"),
+        ], from: start, through: end)
+
+        #expect(result == CashFlowFigure(income: 8_000_000, expense: -250_000, isApproximate: false))
+        #expect(result.net == 7_750_000)
+    }
+
+    @Test func transactionOnUnknownAccountMakesCashFlowApproximate() {
+        let result = figures([Fixtures.account("acc-1")]).cashFlow([
+            Fixtures.transaction("ok", amount: -100, date: "2026-10-05T00:00:00Z"),
+            Fixtures.transaction("orphan", amount: -999, account: "deleted-account", date: "2026-10-05T00:00:00Z"),
+        ], from: Fixtures.date("2026-10-01T00:00:00Z"), through: Fixtures.date("2026-10-31T00:00:00Z"))
+
+        #expect(result == CashFlowFigure(income: 0, expense: -100, isApproximate: true))
+    }
+
+    @Test func overallBudgetIsTheActiveMonthlyOneForToday() {
+        var inactive = Fixtures.budget("inactive")
+        inactive.isActive = false
+        let budgets = [
+            Fixtures.budget("category", categoryId: "food"),
+            inactive,
+            Fixtures.budget("september", start: "2026-09-01T00:00:00Z", end: "2026-09-30T00:00:00Z"),
+            Fixtures.budget("october"),
+        ]
+
+        #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-10-31T22:00:00Z"))?.id == "october")
+        #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-11-01T00:00:00Z")) == nil)
+    }
+
+    @Test func budgetLeftSubtractsExpensesInItsPeriod() {
+        let budget = Fixtures.budget(amount: 5_000_000, carriedOver: 1_000_000)
+        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).budgetLeft(budget, transactions: [
+            Fixtures.transaction("a", amount: -1_000_000, date: "2026-10-02T00:00:00Z"),
+            Fixtures.transaction("usd", amount: -4, account: "usd", date: "2026-10-03T00:00:00Z"),
+            Fixtures.transaction("last-day", amount: -500_000, date: "2026-10-31T23:00:00Z"),
+            Fixtures.transaction("income", amount: 9_000_000, date: "2026-10-04T00:00:00Z"),
+            Fixtures.transaction("leg", amount: -700_000, date: "2026-10-04T00:00:00Z", relatedId: "x"),
+            Fixtures.transaction("november", amount: -1, date: "2026-11-01T00:00:00Z"),
+        ])
+
+        #expect(result == BudgetLeftFigure(remaining: 4_400_000, total: 6_000_000, currency: "VND", isApproximate: false))
+    }
+}
