@@ -1,0 +1,168 @@
+import Foundation
+import Testing
+@testable import GerFin
+
+@MainActor
+struct TransactionSheetModelTests {
+    static let now = Fixtures.date("2026-10-20T10:30:00Z")
+
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    static let rows: [any SyncDTO] = [
+        Fixtures.account("acc-1", currency: "VND"),
+        Fixtures.account("acc-2", currency: "VND"),
+        Fixtures.category("food", name: "Food"),
+        Fixtures.category("salary", name: "Salary", type: "income"),
+        Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+        Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+    ]
+
+    static let transferLegs: [any SyncDTO] = [
+        Fixtures.transaction("leg-out", amount: -100_000, account: "acc-1", category: "out", relatedId: "leg-in",
+                             description: "Move"),
+        Fixtures.transaction("leg-in", amount: 100_000, account: "acc-2", category: "in", relatedId: "leg-out",
+                             description: "Move"),
+    ]
+
+    let store: LocalStore
+    let reader: LocalReader
+    let repository: TransactionRepository
+
+    init() throws {
+        store = try Fixtures.store()
+        reader = LocalReader(store: store)
+        repository = TransactionRepository(store: store, writer: ChangeWriter(store: store))
+    }
+
+    private func model(_ route: TransactionSheetRoute, rows: [any SyncDTO] = rows) throws -> TransactionSheetModel {
+        try Fixtures.seed(store, rows)
+        let model = TransactionSheetModel(route: route, reader: reader, repository: repository,
+                                          now: { Self.now }, calendar: Self.calendar)
+        model.load()
+        return model
+    }
+
+    @Test func newExpenseLoadsFormWithoutAlert() throws {
+        let model = try model(.new(.expense))
+
+        #expect(model.mode == .expense)
+        #expect(model.form.isAvailable)
+        #expect(model.showsSave)
+        #expect(!model.isAlertShown)
+        #expect(model.transferDetail == nil)
+    }
+
+    @Test func editOfMissingRowClosesAfterAlert() throws {
+        let model = try model(.edit("missing"))
+
+        #expect(model.isAlertShown)
+        #expect(model.alertMessage == String(localized: "transactions.error.notFound"))
+        #expect(!model.showsSave)
+        #expect(model.dismissAlert())
+        #expect(!model.isAlertShown)
+        #expect(model.alertMessage == String(localized: "transactions.error.notFound"))
+    }
+
+    @Test func editOfIncomeSelectsIncomeMode() throws {
+        let model = try model(.edit("tx-1"), rows: Self.rows + [
+            Fixtures.transaction("tx-1", amount: 200_000, category: "salary"),
+        ])
+
+        #expect(model.mode == .income)
+        #expect(model.modes == [.expense, .income])
+        #expect(model.form.type == .income)
+    }
+
+    @Test func transferLegRouteShowsTransferDetail() throws {
+        let model = try model(.edit("leg-in"), rows: Self.rows + Self.transferLegs)
+
+        let detail = try #require(model.transferDetail)
+        #expect(detail.sourceId == "leg-out")
+        #expect(detail.amount == 100_000)
+        #expect(!model.showsSave)
+        #expect(!model.isAlertShown)
+    }
+
+    @Test func transferLegWithMissingPartnerClosesAfterAlert() throws {
+        let model = try model(.edit("leg-in"), rows: Self.rows + [Self.transferLegs[1]])
+
+        #expect(model.transferDetail == nil)
+        #expect(model.alertMessage == String(localized: "transactions.error.notFound"))
+        #expect(model.dismissAlert())
+    }
+
+    @Test func deletingTransferRemovesBothLegs() throws {
+        let model = try model(.edit("leg-in"), rows: Self.rows + Self.transferLegs)
+
+        #expect(model.deleteTransfer())
+
+        #expect(try reader.transaction(id: "leg-out") == nil)
+        #expect(try reader.transaction(id: "leg-in") == nil)
+        #expect(!model.isAlertShown)
+    }
+
+    @Test func saveOfRowDeletedMeanwhileShowsNotFoundAndCloses() throws {
+        let model = try model(.edit("tx-1"), rows: Self.rows + [Fixtures.transaction("tx-1", category: "food")])
+        model.form.description = "Dinner"
+        try repository.delete("tx-1")
+
+        #expect(!model.save())
+
+        #expect(model.alertMessage == String(localized: "transactions.error.notFound"))
+        #expect(model.isAlertShown)
+        #expect(model.dismissAlert())
+    }
+
+    @Test func failedSaveOfNewTransferKeepsSheetOpen() throws {
+        let model = try model(.new(.transfer), rows: Array(Self.rows.prefix(3)))
+        model.transfer.toAccountId = "acc-2"
+        model.transfer.amountText = "100"
+
+        #expect(!model.save())
+
+        #expect(model.alertMessage == String(localized: "transactions.error.transferUnavailable"))
+        #expect(!model.dismissAlert())
+    }
+
+    @Test func savingNewExpenseSucceeds() throws {
+        let model = try model(.new(.expense))
+        model.form.amountText = "45000"
+        model.form.categoryId = "food"
+
+        #expect(model.canSave)
+        #expect(model.save())
+        #expect(!model.isAlertShown)
+    }
+
+    @Test func switchingModeSetsFormTypeAndLoadsTransfer() throws {
+        let model = try model(.new(.expense))
+
+        model.mode = .income
+        #expect(model.form.type == .income)
+
+        model.mode = .transfer
+        #expect(model.transfer.isAvailable)
+        #expect(model.transfer.fromAccountId == "acc-1")
+    }
+
+    @Test func newTransferKeepsFormLoadError() throws {
+        try Fixtures.seed(store, Self.rows)
+        let record = try #require(try store.record(.category, id: "food"))
+        record.json = Data("{}".utf8)
+        try store.save()
+        let model = TransactionSheetModel(route: .new(.transfer), reader: reader, repository: repository,
+                                          now: { Self.now }, calendar: Self.calendar)
+
+        model.load()
+
+        #expect(model.transfer.errorMessage == nil)
+        #expect(model.transfer.isAvailable)
+        #expect(model.alertMessage == String(localized: "errors.unexpected"))
+        #expect(model.isAlertShown)
+        #expect(!model.dismissAlert())
+    }
+}
