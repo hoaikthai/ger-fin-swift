@@ -87,6 +87,7 @@
     "dashboard.spending.chartMonth" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Month" } } } },
     "dashboard.spending.chartAmount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount" } } } },
     "transactions.error.notFound" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This transaction no longer exists." } } } },
-    "transactions.error.transferUnavailable" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Transfers are available after the first sync." } } } }
+    "transactions.error.transferUnavailable" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Transfers are available after the first sync." } } } },
+    "transactions.transferDescription" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Transfer" } } } }
   }
 }

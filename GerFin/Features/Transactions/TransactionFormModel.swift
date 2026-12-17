@@ -175,12 +175,14 @@ final class TransactionFormModel {
         return allCategories.first { $0.id == categoryId }?.name ?? trimmed
     }
 
-    private var savedDate: Date {
-        let day = calendar.dateComponents([.year, .month, .day], from: date)
-        let time = calendar.dateComponents([.hour, .minute, .second], from: now())
-        let parts = DateComponents(year: day.year, month: day.month, day: day.day,
+    private var savedDate: Date { Self.savedDate(day: date, now: now(), calendar: calendar) }
+
+    static func savedDate(day: Date, now: Date, calendar: Calendar) -> Date {
+        let dayParts = calendar.dateComponents([.year, .month, .day], from: day)
+        let time = calendar.dateComponents([.hour, .minute, .second], from: now)
+        let parts = DateComponents(year: dayParts.year, month: dayParts.month, day: dayParts.day,
                                    hour: time.hour, minute: time.minute, second: time.second)
-        return calendar.date(from: parts) ?? date
+        return calendar.date(from: parts) ?? day
     }
 
     private func signed(_ amount: Double) -> Double {
