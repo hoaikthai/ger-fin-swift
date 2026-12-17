@@ -61,4 +61,69 @@ final class TransactionFlowTests: XCTestCase {
         expectation(for: gone, evaluatedWith: app.staticTexts["Test latte"])
         waitForExpectations(timeout: 10)
     }
+
+    @MainActor
+    func testViewAllListsRowsForCurrentMonth() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+
+        let add = app.buttons["dashboard.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+
+        let amount = app.textFields["transaction.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("45000")
+
+        let coffee = app.buttons["transaction.category.cat-coffee"]
+        XCTAssertTrue(coffee.waitForExistence(timeout: 5))
+        coffee.tap()
+
+        let moreDetails = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More details'")).firstMatch
+        XCTAssertTrue(moreDetails.waitForExistence(timeout: 5))
+        moreDetails.tap()
+
+        let description = app.textFields["transaction.description"]
+        XCTAssertTrue(description.waitForExistence(timeout: 5))
+        description.tap()
+        description.typeText("List latte")
+
+        let save = app.buttons["transaction.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["List latte"].waitForExistence(timeout: 5))
+
+        let viewAll = app.buttons["View All"]
+        XCTAssertTrue(viewAll.waitForExistence(timeout: 5))
+        if !viewAll.isHittable { app.swipeUp() }
+        viewAll.tap()
+
+        let list = app.descendants(matching: .any)["transactions.list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        XCTAssertTrue(list.staticTexts["List latte"].waitForExistence(timeout: 5))
+        let today = Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let todayHeader = list.staticTexts.matching(NSPredicate(format: "label ==[c] %@", today)).firstMatch
+        XCTAssertTrue(todayHeader.waitForExistence(timeout: 5))
+
+        let next = app.buttons["transactions.nextMonth"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(next.isEnabled)
+
+        let previous = app.buttons["transactions.previousMonth"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        let grocery = app.staticTexts["Grocery Shopping"]
+        var taps = 0
+        while !grocery.waitForExistence(timeout: 1) && taps < 24 {
+            previous.tap()
+            taps += 1
+        }
+        XCTAssertTrue(grocery.exists)
+        XCTAssertTrue(app.staticTexts["October 2026"].exists)
+        XCTAssertFalse(list.staticTexts["List latte"].exists)
+        XCTAssertTrue(next.isEnabled)
+    }
 }

@@ -8,4 +8,8 @@ struct TransactionScreens {
     func sheet(_ route: TransactionSheetRoute) -> TransactionSheet {
         TransactionSheet(route: route, reader: reader, repository: repository)
     }
+
+    func list() -> TransactionListView {
+        TransactionListView(model: TransactionListModel(reader: reader, repository: repository), sheet: sheet)
+    }
 }

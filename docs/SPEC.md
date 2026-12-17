@@ -113,9 +113,11 @@ single category. Budget left = budget amount + amount carried over − spending 
 
 See §4.6.
 
-### 2.4 Quick Actions (Placeholder)
+### 2.4 Quick Actions
 
-Shortcut buttons for Add Income, Add Expense, Transfer and View Reports. They do nothing yet.
+- **Add Income**, **Add Expense** and **Transfer** are live. Each opens the transaction sheet
+  (§4.4) on that tab.
+- **View Reports** is a placeholder. It does nothing yet.
 
 ### 2.5 Recent Transactions
 
@@ -127,7 +129,8 @@ Shortcut buttons for Add Income, Add Expense, Transfer and View Reports. They do
 - A transaction that hasn't synced yet is marked "Pending"; one the server rejected is marked
   "Not synced".
 - If there are no transactions, the card says "No transactions this month".
-- "View All" is a placeholder.
+- Tapping a row opens the transaction sheet to edit it (§4.4).
+- "View All" opens the transaction list, month by month (§4.4).
 
 #### Category icons
 
@@ -156,9 +159,10 @@ The first match in this order wins, so "Healthcare" gets the medical icon, not t
 - If the device has never synced and is offline, it says "Not available offline yet".
 - Once data has synced, the dashboard always opens with it, online or not.
 
-### 2.7 Other dashboard controls (Placeholder)
+### 2.7 Other dashboard controls
 
-The notifications bell and the floating "+" button are shown but do nothing yet.
+- The floating "+" button is live. It opens the transaction sheet to add an expense (§4.4).
+- The notifications bell is a placeholder. It does nothing yet.
 
 ---
 
@@ -189,8 +193,7 @@ server when a connection is available.
   closing the app, and reaches the server exactly once when back online.
 - **Accurate totals right away**: net worth and budget left include changes that haven't
   synced yet. The dashboard notes when figures include pending changes.
-- **Instant changes** apply to the parts that exist today. There are no screens for adding or
-  editing data yet (see §4.4).
+- **Instant changes** apply to transactions today (see §4.4).
 - **Automatic sync**: when the app opens, when it comes back to the foreground, when the
   connection returns, shortly after each change, on pull-to-refresh, and every few minutes
   while the app is open.
@@ -216,7 +219,7 @@ exchange rates.
 - Connection or server outages don't fail changes. The app keeps retrying, waiting longer
   each time (from 2 seconds up to 5 minutes).
 
-### 4.4 Transactions (ready behind the scenes, no screens yet)
+### 4.4 Transactions (Live)
 
 - **Create** income or expense: amount, description, category, account, date.
 - **Edit** any of those fields.
@@ -227,6 +230,32 @@ exchange rates.
   destination amount can differ. Deleting either side deletes both.
 - Transfers are left out of income, expenses, budgets and spending figures, because they
   move money between the user's own accounts without changing their total.
+
+#### The transaction sheet
+
+- One sheet with three tabs: Expense, Income and Transfer.
+- The short form asks for the amount and a category. "More details" shows the description,
+  account and date.
+- An amount in VND is kept to whole numbers.
+- The date cannot be after today.
+- Save is available when the amount, the category and the account are set. An empty
+  description takes the category's name.
+- A transfer asks for the amount and the two accounts. "More details" shows the description and
+  the date. If the two accounts use different currencies, it also asks for the amount received.
+- Tapping an income or expense opens the same sheet to edit it, with a Delete button.
+- Tapping a transfer shows its details. A transfer can only be deleted, not edited.
+- Every delete asks for confirmation first.
+
+#### The transaction list ("View All")
+
+- Shows the transactions of one month, newest first, grouped by day.
+- It starts on the current month. The user can go back month by month, but not forward past the
+  current month.
+- Each row looks like a Recent Transactions row (§2.5). Transfer legs are shown like other
+  rows.
+- A month with no transactions says "No transactions this month".
+- Tapping a row opens the transaction sheet. Swiping a row left shows Delete, with the same
+  confirmation as the sheet.
 
 ### 4.5 Multi-currency
 
@@ -257,7 +286,7 @@ A dashboard card, worked out from on-device data:
 | 2 | Staying signed in (automatic session renewal) | Live |
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
-| 5 | Transaction screens (add, edit, delete, transfer, view all) | Planned |
+| 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
 | 6 | Accounts, budgets, categories, recurring transactions, settings screens | Planned |
 
 ### Not in scope for now

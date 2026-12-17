@@ -1,0 +1,78 @@
+import SwiftUI
+
+struct TransactionListView: View {
+    @State private var model: TransactionListModel
+    @State private var route: TransactionSheetRoute?
+    @State private var pendingDelete: TransactionItem?
+    private let sheet: (TransactionSheetRoute) -> TransactionSheet
+
+    init(model: TransactionListModel, sheet: @escaping (TransactionSheetRoute) -> TransactionSheet) {
+        _model = State(initialValue: model)
+        self.sheet = sheet
+    }
+
+    private var deleteTitle: LocalizedStringKey {
+        pendingDelete?.isTransfer == true ? "transactions.deleteTransferConfirm" : "transactions.deleteConfirm"
+    }
+
+    var body: some View {
+        List {
+            Section {
+                monthSwitcher
+                if let message = model.errorMessage {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(AppColors.expense)
+                }
+            }
+            if model.sections.isEmpty {
+                Text("transactions.emptyMonth")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(model.sections) { section in
+                Section {
+                    ForEach(section.items) { item in
+                        Button { route = .edit(item.id) } label: { TransactionRow(item: item) }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button("transactions.delete", role: .destructive) { pendingDelete = item }
+                            }
+                    }
+                } header: {
+                    Text(section.id, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                        .textCase(nil)
+                }
+            }
+        }
+        .accessibilityIdentifier("transactions.list")
+        .navigationTitle("transactions.title")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { model.reload() }
+        .onChange(of: model.revision) { model.reload() }
+        .sheet(item: $route) { sheet($0) }
+        .confirmationDialog(Text(deleteTitle), isPresented: Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        ), titleVisibility: .visible, presenting: pendingDelete) { item in
+            Button("transactions.delete", role: .destructive) { model.delete(item.id) }
+                .accessibilityIdentifier("transaction.deleteConfirm")
+        }
+    }
+
+    private var monthSwitcher: some View {
+        HStack {
+            Button { model.previousMonth() } label: { Image(systemName: "chevron.left") }
+                .accessibilityLabel(Text("transactions.previousMonth"))
+                .accessibilityIdentifier("transactions.previousMonth")
+            Spacer()
+            Text(model.month, format: .dateTime.month(.wide).year())
+                .font(.headline)
+            Spacer()
+            Button { model.nextMonth() } label: { Image(systemName: "chevron.right") }
+                .disabled(!model.canGoForward)
+                .accessibilityLabel(Text("transactions.nextMonth"))
+                .accessibilityIdentifier("transactions.nextMonth")
+        }
+        .buttonStyle(.borderless)
+    }
+}

@@ -5,6 +5,7 @@ struct DashboardView: View {
     @State private var showsFailedChanges = false
     @State private var confirmsLogout = false
     @State private var route: TransactionSheetRoute?
+    @State private var showsList = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let signIn: () -> Void
@@ -86,6 +87,7 @@ struct DashboardView: View {
                 FailedChangesView(model: failedChanges)
             }
             .sheet(item: $route) { screens.sheet($0) }
+            .navigationDestination(isPresented: $showsList) { screens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
             } message: {
@@ -115,7 +117,7 @@ struct DashboardView: View {
             MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency)
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
             QuickActionsCard { route = .new($0) }
-            RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: {})
+            RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: { showsList = true })
         }
     }
 }
