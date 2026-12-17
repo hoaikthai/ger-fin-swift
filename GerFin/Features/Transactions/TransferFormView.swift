@@ -15,8 +15,8 @@ struct TransferFormView: View {
         } else {
             VStack(alignment: .leading, spacing: 16) {
                 AmountField(text: $model.amountText, currency: model.fromCurrency)
-                accountPicker("transactions.from", selection: $model.fromAccountId)
-                accountPicker("transactions.to", selection: $model.toAccountId)
+                accountPicker("transactions.from", accounts: model.accounts, selection: $model.fromAccountId)
+                accountPicker("transactions.to", accounts: model.toAccounts, selection: $model.toAccountId)
                 if model.needsReceivedAmount {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("transactions.received")
@@ -31,11 +31,12 @@ struct TransferFormView: View {
         }
     }
 
-    private func accountPicker(_ title: LocalizedStringKey, selection: Binding<String?>) -> some View {
+    private func accountPicker(_ title: LocalizedStringKey, accounts: [AccountDTO],
+                               selection: Binding<String?>) -> some View {
         LabeledContent(title) {
             Picker(title, selection: selection) {
                 Text("transactions.selectAccount").tag(String?.none)
-                ForEach(model.accounts, id: \.id) { account in
+                ForEach(accounts, id: \.id) { account in
                     Text(account.name).tag(Optional(account.id))
                 }
             }

@@ -247,6 +247,27 @@ struct TransactionFormModelTests {
         #expect(model.errorMessage == String(localized: "transactions.error.notFound"))
     }
 
+    @Test func editOfMissingRowIsUnavailable() throws {
+        let model = try model(Self.accounts + Self.categories, editingId: "missing")
+
+        #expect(model.errorMessage == String(localized: "transactions.error.notFound"))
+        #expect(!model.isAvailable)
+    }
+
+    @Test func dateLimitIsTodayForNewTransaction() throws {
+        let model = try model(Self.accounts + Self.categories)
+
+        #expect(model.latestDate == Self.now)
+    }
+
+    @Test func editOfFutureRowKeepsItsDateInRange() throws {
+        let future = Fixtures.transaction("tx-1", category: "food", date: "2026-11-02T09:00:00Z")
+        let model = try model(Self.accounts + Self.categories + [future], editingId: "tx-1")
+
+        #expect(model.latestDate == Fixtures.date("2026-11-02T09:00:00Z"))
+        #expect(!model.canSave)
+    }
+
     @Test func deleteRemovesRow() throws {
         let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
                               editingId: "tx-1")

@@ -55,6 +55,34 @@ struct TransferFormModelTests {
         #expect(model.accounts.count == 3)
     }
 
+    @Test func toAccountsLeaveOutFromAccount() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.fromAccountId = "acc-1"
+
+        #expect(model.toAccounts.map(\.id) == ["acc-2", "acc-3"])
+    }
+
+    @Test func choosingToAccountAsFromClearsTo() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-2"
+
+        model.fromAccountId = "acc-2"
+
+        #expect(model.toAccountId == nil)
+        #expect(model.toAccounts.map(\.id) == ["acc-1", "acc-3"])
+    }
+
+    @Test func choosingAnotherFromKeepsTo() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-2"
+
+        model.fromAccountId = "acc-3"
+
+        #expect(model.toAccountId == "acc-2")
+    }
+
     @Test func sameAccountCannotSave() throws {
         let model = try model(Self.accounts + Self.categories)
         model.fromAccountId = "acc-1"

@@ -33,6 +33,7 @@ final class TransferFormModel {
         get { storedFromId }
         set {
             storedFromId = newValue
+            if newValue != nil, storedToId == newValue { storedToId = nil }
             amountText = storedAmountText
         }
     }
@@ -54,6 +55,8 @@ final class TransferFormModel {
         get { storedReceivedText }
         set { storedReceivedText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly(toCurrency)) }
     }
+
+    var toAccounts: [AccountDTO] { accounts.filter { $0.id != storedFromId } }
 
     var fromCurrency: String { currency(of: storedFromId) }
 

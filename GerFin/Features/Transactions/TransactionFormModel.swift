@@ -70,7 +70,7 @@ final class TransactionFormModel {
 
     var amount: Double? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
 
-    var latestDate: Date { now() }
+    var latestDate: Date { max(now(), original?.transactionDate ?? .distantPast) }
 
     var canSave: Bool {
         guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty else { return false }
