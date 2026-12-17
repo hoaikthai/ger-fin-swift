@@ -27,7 +27,7 @@ enum AmountInput {
 
     static func parse(_ text: String, wholeOnly: Bool) -> Double? {
         let cleaned = sanitize(text, wholeOnly: wholeOnly).replacingOccurrences(of: ",", with: ".")
-        guard cleaned.contains(where: \.isNumber), let value = Double(cleaned), value != 0 else { return nil }
+        guard cleaned.contains(where: \.isNumber), let value = Double(cleaned), value.isFinite, value != 0 else { return nil }
         return value
     }
 }

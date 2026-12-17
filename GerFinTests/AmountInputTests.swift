@@ -31,4 +31,8 @@ struct AmountInputTests {
             #expect(AmountInput.parse(text, wholeOnly: false) == nil)
         }
     }
+
+    @Test func rejectsNonFiniteAmounts() {
+        #expect(AmountInput.parse(String(repeating: "9", count: 400), wholeOnly: true) == nil)
+    }
 }
