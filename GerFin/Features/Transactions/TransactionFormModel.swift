@@ -18,6 +18,7 @@ final class TransactionFormModel {
     private var storedAmountText = ""
     private var storedAccountId: String?
     private var original: TransactionDTO?
+    private var loadedAmount: Double?
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let repository: TransactionRepository
@@ -72,7 +73,7 @@ final class TransactionFormModel {
     var latestDate: Date { now() }
 
     var canSave: Bool {
-        guard amount != nil, categoryId != nil, accountId != nil else { return false }
+        guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty else { return false }
         guard isEditing else { return true }
         guard let original else { return false }
         return edit(from: original) != nil
@@ -96,6 +97,7 @@ final class TransactionFormModel {
                 isAvailable = true
                 storedAccountId = row.accountId
                 storedAmountText = format(abs(row.amount))
+                loadedAmount = AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly)
                 categoryId = row.categoryId
                 description = row.description
                 date = row.transactionDate
@@ -112,7 +114,7 @@ final class TransactionFormModel {
     }
 
     func save() -> Bool {
-        guard let amount, let categoryId, let accountId else { return false }
+        guard canSave, let amount, let categoryId, let accountId else { return false }
         do {
             if let editingId {
                 guard let original, let edit = edit(from: original) else { return false }
@@ -202,7 +204,7 @@ final class TransactionFormModel {
             edit.categoryId = categoryId
             edit.amount = signedAmount
         }
-        if signedAmount != original.amount { edit.amount = signedAmount }
+        if amount != loadedAmount { edit.amount = signedAmount }
         if savedDescription != original.description { edit.description = savedDescription }
         if categoryId != original.categoryId { edit.categoryId = categoryId }
         if accountId != original.accountId { edit.accountId = accountId }

@@ -255,4 +255,25 @@ struct TransactionFormModelTests {
 
         #expect(try LocalReader(store: store).transaction(id: "tx-1") == nil)
     }
+
+    @Test func cannotSaveEmptyDescriptionWithoutLocalCategory() throws {
+        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "ghost")],
+                              editingId: "tx-1")
+        model.description = "  "
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func editOfHighPrecisionAmountIsNotAChange() throws {
+        let model = try model(Self.accounts + Self.categories
+                              + [Fixtures.transaction("tx-1", amount: -12.345, account: "acc-2", category: "food")],
+                              editingId: "tx-1")
+        #expect(!model.canSave)
+
+        model.description = "Dinner"
+        #expect(model.save())
+        let body = try payload()
+        #expect(body["amount"] == nil)
+    }
 }
