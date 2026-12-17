@@ -242,7 +242,15 @@ exchange rates.
   description takes the category's name.
 - A transfer asks for the amount and the two accounts. "More details" shows the description and
   the date. If the two accounts use different currencies, it also asks for the amount received.
-- Tapping an income or expense opens the same sheet to edit it, with a Delete button.
+- Save for a transfer is available when the two accounts are different active accounts and the
+  amount is more than 0. If the two accounts use different currencies, the amount received is
+  also required. The To list does not show the account selected in From.
+- Before the first sync there are no active accounts. The sheet then shows "Available after the
+  first sync" in place of the form, and there is no Save button.
+- With fewer than two active accounts, the Transfer tab shows "You need two active accounts to
+  make a transfer." and there is no Save button.
+- Tapping an income or expense opens the same sheet to edit it, with a Delete button. Save is
+  available only after at least one field changes, and it sends only the changed fields.
 - Tapping a transfer shows its details. A transfer can only be deleted, not edited.
 - Every delete asks for confirmation first.
 
