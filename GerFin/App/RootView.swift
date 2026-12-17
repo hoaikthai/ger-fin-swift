@@ -15,6 +15,7 @@ struct RootView: View {
                     model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
                                               coordinator: environment.coordinator),
                     failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
+                    screens: TransactionScreens(reader: environment.reader, repository: environment.transactions),
                     signIn: { environment.session.needsSignIn = true }
                 )
             } else {

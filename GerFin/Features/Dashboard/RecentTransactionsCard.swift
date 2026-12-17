@@ -3,6 +3,8 @@ import SwiftUI
 struct RecentTransactionsCard: View {
     /// `nil` while setting up (placeholder rows).
     let items: [TransactionItem]?
+    let onSelect: (String) -> Void
+    let onViewAll: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -10,7 +12,7 @@ struct RecentTransactionsCard: View {
                 Text("dashboard.recentTransactions")
                     .font(.headline)
                 Spacer()
-                Button("dashboard.viewAll") {}
+                Button("dashboard.viewAll", action: onViewAll)
                     .font(.subheadline)
                     .foregroundStyle(AppColors.primary)
             }
@@ -24,7 +26,11 @@ struct RecentTransactionsCard: View {
                 } else {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { Divider() }
-                        TransactionRow(item: item)
+                        Button { onSelect(item.id) } label: {
+                            TransactionRow(item: item)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             } else {

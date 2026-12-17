@@ -1,16 +1,23 @@
 import SwiftUI
 
-/// Placeholder actions, matching the Flutter app (no-ops for now).
 struct QuickActionsCard: View {
+    let onSelect: (TransactionSheetMode) -> Void
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("dashboard.quickActions")
                 .font(.headline)
             HStack(alignment: .top) {
-                QuickAction(title: "dashboard.addIncome", systemImage: "plus", color: AppColors.income)
-                QuickAction(title: "dashboard.addExpense", systemImage: "minus", color: AppColors.expense)
-                QuickAction(title: "dashboard.transfer", systemImage: "arrow.left.arrow.right", color: AppColors.savings)
-                QuickAction(title: "dashboard.viewReports", systemImage: "doc.text", color: AppColors.budget)
+                QuickAction(title: "dashboard.addIncome", systemImage: "plus", color: AppColors.income) {
+                    onSelect(.income)
+                }
+                QuickAction(title: "dashboard.addExpense", systemImage: "minus", color: AppColors.expense) {
+                    onSelect(.expense)
+                }
+                QuickAction(title: "dashboard.transfer", systemImage: "arrow.left.arrow.right", color: AppColors.savings) {
+                    onSelect(.transfer)
+                }
+                QuickAction(title: "dashboard.viewReports", systemImage: "doc.text", color: AppColors.budget) {}
             }
         }
         .cardStyle()
@@ -21,9 +28,10 @@ private struct QuickAction: View {
     let title: LocalizedStringKey
     let systemImage: String
     let color: Color
+    let action: () -> Void
 
     var body: some View {
-        Button {} label: {
+        Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: systemImage)
                     .font(.title3)

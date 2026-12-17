@@ -4,12 +4,16 @@ struct DashboardView: View {
     @State private var model: DashboardViewModel
     @State private var showsFailedChanges = false
     @State private var confirmsLogout = false
+    @State var route: TransactionSheetRoute?
     private let failedChanges: FailedChangesModel
+    private let screens: TransactionScreens
     private let signIn: () -> Void
 
-    init(model: DashboardViewModel, failedChanges: FailedChangesModel, signIn: @escaping () -> Void) {
+    init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
+         signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
+        self.screens = screens
         self.signIn = signIn
     }
 
@@ -66,7 +70,7 @@ struct DashboardView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                Button {} label: {
+                Button { route = .new(.expense) } label: {
                     Image(systemName: "plus")
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(.white)
@@ -75,11 +79,13 @@ struct DashboardView: View {
                         .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
                 }
                 .accessibilityLabel(Text("dashboard.add"))
+                .accessibilityIdentifier("dashboard.add")
                 .padding(24)
             }
             .sheet(isPresented: $showsFailedChanges) {
                 FailedChangesView(model: failedChanges)
             }
+            .sheet(item: $route) { screens.sheet($0) }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
             } message: {
@@ -97,7 +103,7 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
             BalanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
             MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency)
-            RecentTransactionsCard(items: nil)
+            RecentTransactionsCard(items: nil, onSelect: { _ in }, onViewAll: {})
         case .unavailableOffline:
             Label("dashboard.unavailableOffline", systemImage: "wifi.slash")
                 .font(.subheadline)
@@ -108,8 +114,8 @@ struct DashboardView: View {
                         currency: content.baseCurrency, pendingCount: content.pendingCount)
             MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency)
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
-            QuickActionsCard()
-            RecentTransactionsCard(items: content.recent)
+            QuickActionsCard { route = .new($0) }
+            RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: {})
         }
     }
 }
@@ -119,5 +125,6 @@ struct DashboardView: View {
     DashboardView(model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
                                             coordinator: environment.coordinator),
                   failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
+                  screens: TransactionScreens(reader: environment.reader, repository: environment.transactions),
                   signIn: {})
 }
