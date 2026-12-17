@@ -63,6 +63,28 @@ final class TransactionFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testAmountFieldShowsOnlyTheKeptCharacters() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+
+        let add = app.buttons["dashboard.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+
+        let amount = app.textFields["transaction.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("45000.5")
+
+        let kept = NSPredicate(format: "value == '45000'")
+        expectation(for: kept, evaluatedWith: amount)
+        waitForExpectations(timeout: 5)
+    }
+
+    @MainActor
     func testViewAllListsRowsForCurrentMonth() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
