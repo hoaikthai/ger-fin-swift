@@ -66,13 +66,16 @@ struct TransactionListModelTests {
     }
 
     @Test func monthBoundsUseCalendarTimeZone() throws {
-        try Fixtures.seed(store, [Fixtures.transaction("late", date: "2026-09-30T16:30:00Z")])
+        try Fixtures.seed(store, [
+            Fixtures.transaction("sep", date: "2026-09-30T16:30:00Z"),
+            Fixtures.transaction("oct", date: "2026-09-30T17:30:00Z"),
+        ])
         let model = model(zone: "Asia/Ho_Chi_Minh")
         model.reload()
-        #expect(model.sections.isEmpty)
+        #expect(model.sections.flatMap(\.items).map(\.id) == ["oct"])
 
         model.previousMonth()
-        #expect(model.sections.flatMap(\.items).map(\.id) == ["late"])
+        #expect(model.sections.flatMap(\.items).map(\.id) == ["sep"])
     }
 
     @Test func deleteRemovesRowAfterReload() throws {
