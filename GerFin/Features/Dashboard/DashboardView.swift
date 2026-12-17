@@ -4,7 +4,7 @@ struct DashboardView: View {
     @State private var model: DashboardViewModel
     @State private var showsFailedChanges = false
     @State private var confirmsLogout = false
-    @State var route: TransactionSheetRoute?
+    @State private var route: TransactionSheetRoute?
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let signIn: () -> Void

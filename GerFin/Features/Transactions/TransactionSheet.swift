@@ -11,6 +11,7 @@ struct TransactionSheet: View {
     @State private var hasLoaded = false
     @State private var hasLoadedTransfer = false
     @State private var shownError: String?
+    @State private var closesOnAlert = false
     @Environment(\.dismiss) private var dismiss
 
     init(route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository) {
@@ -68,9 +69,10 @@ struct TransactionSheet: View {
                                     Text(mode.title).tag(mode)
                                 }
                             } label: {
-                                EmptyView()
+                                Text("transactions.mode")
                             }
                             .pickerStyle(.segmented)
+                            .labelsHidden()
                         }
                         if mode == .transfer {
                             TransferFormView(model: transfer)
@@ -116,22 +118,25 @@ struct TransactionSheet: View {
         hasLoaded = true
         guard case .edit(let id) = route else {
             form.load()
-            shownError = form.errorMessage
+            show(form.errorMessage)
             if mode == .transfer { loadTransfer() }
             return
         }
         do {
             if try reader.transaction(id: id)?.relatedTransactionId != nil {
                 transferDetail = try TransferDetail.load(id: id, reader: reader)
-                if transferDetail == nil { shownError = String(localized: "transactions.error.notFound") }
+                if transferDetail == nil { showAndClose(String(localized: "transactions.error.notFound")) }
                 return
             }
         } catch {
-            shownError = TransactionFormModel.message(for: error)
+            showAndClose(TransactionFormModel.message(for: error))
             return
         }
         form.load()
-        shownError = form.errorMessage
+        if let message = form.errorMessage {
+            showAndClose(message)
+            return
+        }
         if form.type == .income { mode = .income }
     }
 
@@ -139,7 +144,7 @@ struct TransactionSheet: View {
         guard !hasLoadedTransfer else { return }
         hasLoadedTransfer = true
         transfer.load()
-        shownError = transfer.errorMessage
+        show(transfer.errorMessage)
     }
 
     private func save() {
@@ -147,7 +152,7 @@ struct TransactionSheet: View {
         if saved {
             dismiss()
         } else {
-            shownError = mode == .transfer ? transfer.errorMessage : form.errorMessage
+            showWriteError(mode == .transfer ? transfer.errorMessage : form.errorMessage)
         }
     }
 
@@ -155,7 +160,7 @@ struct TransactionSheet: View {
         if form.delete() {
             dismiss()
         } else {
-            shownError = form.errorMessage
+            showWriteError(form.errorMessage)
         }
     }
 
@@ -164,13 +169,32 @@ struct TransactionSheet: View {
             try repository.delete(sourceId)
             dismiss()
         } catch {
-            shownError = TransactionFormModel.message(for: error)
+            showWriteError(TransactionFormModel.message(for: error))
         }
     }
 
+    private func showWriteError(_ message: String?) {
+        guard let message else { return }
+        shownError = message
+        guard case .edit(let id) = route else { return }
+        do {
+            closesOnAlert = try reader.transaction(id: id) == nil
+        } catch {
+            closesOnAlert = true
+        }
+    }
+
+    private func show(_ message: String?) {
+        if let message { shownError = message }
+    }
+
+    private func showAndClose(_ message: String) {
+        shownError = message
+        closesOnAlert = true
+    }
+
     private func closeError() {
-        let closesSheet = shownError == String(localized: "transactions.error.notFound")
         shownError = nil
-        if closesSheet { dismiss() }
+        if closesOnAlert { dismiss() }
     }
 }

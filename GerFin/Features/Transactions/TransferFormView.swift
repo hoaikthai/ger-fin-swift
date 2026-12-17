@@ -34,7 +34,7 @@ struct TransferFormView: View {
     private func accountPicker(_ title: LocalizedStringKey, selection: Binding<String?>) -> some View {
         LabeledContent(title) {
             Picker(title, selection: selection) {
-                Text(verbatim: "—").tag(String?.none)
+                Text("transactions.selectAccount").tag(String?.none)
                 ForEach(model.accounts, id: \.id) { account in
                     Text(account.name).tag(Optional(account.id))
                 }

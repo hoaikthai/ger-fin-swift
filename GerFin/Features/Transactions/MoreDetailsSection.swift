@@ -21,7 +21,7 @@ struct MoreDetailsSection: View {
     private var summary: String {
         let dateText = Formatters.date(date)
         guard let name = accounts.first(where: { $0.id == accountId?.wrappedValue })?.name else { return dateText }
-        return "\(name) · \(dateText)"
+        return String(localized: "transactions.moreDetails.summary \(name) \(dateText)")
     }
 
     var body: some View {

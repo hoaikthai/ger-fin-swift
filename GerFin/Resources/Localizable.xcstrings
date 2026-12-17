@@ -108,6 +108,9 @@
     "transactions.to" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "To" } } } },
     "transactions.received" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Received" } } } },
     "transactions.notAvailable" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Available after the first sync" } } } },
-    "transactions.transferNeedsTwoAccounts" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "You need two active accounts to make a transfer." } } } }
+    "transactions.transferNeedsTwoAccounts" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "You need two active accounts to make a transfer." } } } },
+    "transactions.moreDetails.summary %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$@" } } } },
+    "transactions.selectAccount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose account" } } } },
+    "transactions.mode" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Type" } } } }
   }
 }
