@@ -32,6 +32,14 @@ struct LocalReaderTests {
         #expect(try reader.latestTransactions(limit: 5).map(\.id) == ["new", "old"])
     }
 
+    @Test func transactionByIdSkipsLocallyDeleted() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1"), Fixtures.transaction("t2")])
+        try ChangeWriter(store: store).delete(.transaction, id: "t2")
+        #expect(try reader.transaction(id: "t1")?.id == "t1")
+        #expect(try reader.transaction(id: "t2") == nil)
+        #expect(try reader.transaction(id: "missing") == nil)
+    }
+
     @Test func pendingEffectsCarryCurrentAndBase() throws {
         let synced = Fixtures.transaction("t1", amount: -100)
         try Fixtures.seed(store, [synced])

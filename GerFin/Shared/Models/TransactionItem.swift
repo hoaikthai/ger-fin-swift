@@ -1,0 +1,40 @@
+import Foundation
+
+struct TransactionItem: Identifiable, Equatable, Sendable {
+    let id: String
+    let type: TransactionType
+    let amount: Double
+    let description: String
+    let categoryName: String?
+    let currency: String
+    let date: Date
+    let status: RowSyncStatus?
+    let isTransfer: Bool
+
+    var isIncome: Bool { type == .income }
+
+    init(id: String, type: TransactionType, amount: Double, description: String, categoryName: String?,
+         currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool) {
+        self.id = id
+        self.type = type
+        self.amount = amount
+        self.description = description
+        self.categoryName = categoryName
+        self.currency = currency
+        self.date = date
+        self.status = status
+        self.isTransfer = isTransfer
+    }
+
+    init(_ tx: TransactionDTO, categoryNames: [String: String], currencies: [String: String],
+         fallbackCurrency: String, status: RowSyncStatus?) {
+        self.init(id: tx.id, type: tx.type, amount: tx.amount, description: tx.description,
+                  categoryName: categoryNames[tx.categoryId],
+                  currency: currencies[tx.accountId] ?? fallbackCurrency,
+                  date: tx.transactionDate, status: status, isTransfer: tx.relatedTransactionId != nil)
+    }
+
+    static let placeholder = TransactionItem(id: "placeholder", type: .expense, amount: -100_000,
+                                             description: "Placeholder transaction", categoryName: "Category",
+                                             currency: "VND", date: .now, status: nil, isTransfer: false)
+}

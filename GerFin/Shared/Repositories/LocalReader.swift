@@ -42,6 +42,11 @@ final class LocalReader {
         try store.latestTransactionRecords(limit: limit).map { try $0.decoded(TransactionDTO.self) }
     }
 
+    func transaction(id: String) throws -> TransactionDTO? {
+        guard let record = try store.record(.transaction, id: id), !record.deletedLocally else { return nil }
+        return try record.decoded(TransactionDTO.self)
+    }
+
     func settings() throws -> UserSettingsDTO? {
         try all(UserSettingsDTO.self).first
     }

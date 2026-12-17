@@ -78,11 +78,10 @@ final class DashboardViewModel {
         let budgetLeft = budget.map { figures.budgetLeft($0, transactions: transactions) }
         let budgetInBase = budgetLeft.flatMap { figures.converter.convert($0.total, from: $0.currency, to: baseCurrency) }
 
+        let currencies = figures.accountsById.mapValues(\.currency)
         let recent = try reader.latestTransactions(limit: Self.recentLimit).map { tx in
-            TransactionItem(id: tx.id, type: tx.type, amount: tx.amount, description: tx.description,
-                            categoryName: categoryNames[tx.categoryId],
-                            currency: figures.accountsById[tx.accountId]?.currency ?? baseCurrency,
-                            date: tx.transactionDate, status: statuses[tx.id])
+            TransactionItem(tx, categoryNames: categoryNames, currencies: currencies,
+                            fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
 
         return .ready(DashboardContent(
