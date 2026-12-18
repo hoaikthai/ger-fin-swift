@@ -191,6 +191,7 @@ struct AccountFormModelTests {
         let model = try model(.edit("a"))
 
         model.currency = "USD"
+        #expect(model.currency == "VND")
         model.name = "Wallet"
         #expect(model.save())
 
@@ -266,5 +267,45 @@ struct AccountFormModelTests {
         #expect(model.startingBalanceText == "12")
         model.startingBalanceText = "12.75"
         #expect(model.startingBalanceText == "12.75")
+    }
+
+    @Test func unreadableTransactionsKeepGuardsClosed() throws {
+        try Fixtures.seed(store, [Fixtures.account("a", initialBalance: 0)])
+        store.context.insert(EntityRecord(table: .transaction, stored: try StoredRow(Fixtures.category("bad")),
+                                          confirmed: true))
+        try store.save()
+
+        let model = try model(.edit("a"))
+
+        #expect(model.errorMessage == String(localized: "errors.unexpected"))
+        #expect(!model.canDelete)
+        #expect(model.isCurrencyLocked)
+        #expect(!model.canSave)
+        #expect(!model.delete())
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func storedPaddingDoesNotOpenTheFormDirty() throws {
+        var account = Fixtures.account("a", initialBalance: 0)
+        account.name = "Cash "
+        account.description = " Daily "
+        let model = try model(.edit("a"), [account])
+
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func archiveAndRestoreDoNothingWhenAlreadyInThatState() throws {
+        try Fixtures.seed(store, [Fixtures.account("b", initialBalance: 0, isActive: false)])
+        let active = try model(.edit("a"), [Fixtures.account("a", initialBalance: 0)])
+        let archived = try model(.edit("b"))
+
+        #expect(!active.restore())
+        #expect(!archived.archive())
+
+        #expect(try store.changes().isEmpty)
+        #expect(!active.isArchived)
+        #expect(archived.isArchived)
     }
 }

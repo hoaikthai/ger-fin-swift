@@ -35,6 +35,7 @@ final class AccountFormModel {
     var currency: String {
         get { storedCurrency }
         set {
+            guard !isCurrencyLocked else { return }
             storedCurrency = newValue
             startingBalanceText = storedStartingBalanceText
         }
@@ -47,7 +48,7 @@ final class AccountFormModel {
 
     var isEditing: Bool { editingId != nil }
 
-    var isCurrencyLocked: Bool { isEditing && transactionCount > 0 }
+    var isCurrencyLocked: Bool { isEditing && (original == nil || transactionCount > 0) }
 
     var isStartingBalanceEditable: Bool { !isEditing || original?.initialBalance != nil }
 
@@ -75,7 +76,9 @@ final class AccountFormModel {
                     closesOnError = true
                     return
                 }
-                original = account
+                let transactions = try reader.transactionCount(accountId: editingId)
+                let recurring = try reader.recurringCount(accountId: editingId)
+                let balance = AccountBalances.current(accounts, pending: try reader.pendingEffects())[editingId]
                 codes.insert(account.currency)
                 name = account.name
                 descriptionText = account.description ?? ""
@@ -83,9 +86,10 @@ final class AccountFormModel {
                 storedCurrency = account.currency
                 storedStartingBalanceText = account.initialBalance.map { AmountInput.format($0, wholeOnly: isWholeOnly) } ?? ""
                 loadedStartingBalance = startingBalance
-                transactionCount = try reader.transactionCount(accountId: editingId)
-                recurringCount = try reader.recurringCount(accountId: editingId)
-                currentBalance = AccountBalances.current(accounts, pending: try reader.pendingEffects())[editingId]
+                transactionCount = transactions
+                recurringCount = recurring
+                currentBalance = balance
+                original = account
             } else {
                 currency = baseCurrency
             }
@@ -110,11 +114,13 @@ final class AccountFormModel {
     }
 
     func archive() -> Bool {
-        setActive(false)
+        guard !isArchived else { return false }
+        return setActive(false)
     }
 
     func restore() -> Bool {
-        setActive(true)
+        guard isArchived else { return false }
+        return setActive(true)
     }
 
     func delete() -> Bool {
@@ -131,14 +137,16 @@ final class AccountFormModel {
 
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
-    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedName: String { Self.trimmed(name) }
 
-    private var trimmedDescription: String { descriptionText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedDescription: String { Self.trimmed(descriptionText) }
+
+    private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var startingBalance: Double { AmountInput.parse(startingBalanceText, wholeOnly: isWholeOnly) ?? 0 }
 
     private func setActive(_ isActive: Bool) -> Bool {
-        guard let editingId else { return false }
+        guard original != nil, let editingId else { return false }
         return perform {
             try repository.update(editingId, AccountRepository.Edit(isActive: isActive))
             isArchived = !isActive
@@ -158,10 +166,10 @@ final class AccountFormModel {
 
     private func edit(from original: AccountDTO) -> AccountRepository.Edit? {
         var edit = AccountRepository.Edit()
-        if trimmedName != original.name { edit.name = trimmedName }
+        if trimmedName != Self.trimmed(original.name) { edit.name = trimmedName }
         if !isCurrencyLocked, currency != original.currency { edit.currency = currency }
         if isStartingBalanceEditable, startingBalance != loadedStartingBalance { edit.initialBalance = startingBalance }
-        if trimmedDescription != (original.description ?? "") { edit.description = trimmedDescription }
+        if trimmedDescription != Self.trimmed(original.description ?? "") { edit.description = trimmedDescription }
         let isEmpty = edit.name == nil && edit.currency == nil && edit.initialBalance == nil && edit.description == nil
         return isEmpty ? nil : edit
     }
