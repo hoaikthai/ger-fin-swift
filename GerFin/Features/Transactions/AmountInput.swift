@@ -30,4 +30,12 @@ enum AmountInput {
         guard cleaned.contains(where: \.isNumber), let value = Double(cleaned), value.isFinite, value != 0 else { return nil }
         return value
     }
+
+    static func format(_ magnitude: Double, wholeOnly: Bool) -> String {
+        if wholeOnly { return String(format: "%.0f", magnitude) }
+        var text = String(format: "%.2f", magnitude)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text
+    }
 }

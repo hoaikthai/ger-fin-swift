@@ -96,7 +96,7 @@ final class TransactionFormModel {
                 accounts = Self.sortedByName(allAccounts.filter { $0.isActive || $0.id == row.accountId })
                 isAvailable = true
                 storedAccountId = row.accountId
-                storedAmountText = format(abs(row.amount))
+                storedAmountText = AmountInput.format(abs(row.amount), wholeOnly: isWholeOnly)
                 loadedAmount = AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly)
                 categoryId = row.categoryId
                 description = row.description
@@ -187,14 +187,6 @@ final class TransactionFormModel {
 
     private func signed(_ amount: Double) -> Double {
         type == .expense ? -abs(amount) : abs(amount)
-    }
-
-    private func format(_ magnitude: Double) -> String {
-        if isWholeOnly { return String(format: "%.0f", magnitude) }
-        var text = String(format: "%.2f", magnitude)
-        while text.hasSuffix("0") { text.removeLast() }
-        if text.hasSuffix(".") { text.removeLast() }
-        return text
     }
 
     private func edit(from original: TransactionDTO) -> TransactionRepository.Edit? {

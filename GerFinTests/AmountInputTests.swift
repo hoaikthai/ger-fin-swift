@@ -35,4 +35,11 @@ struct AmountInputTests {
     @Test func rejectsNonFiniteAmounts() {
         #expect(AmountInput.parse(String(repeating: "9", count: 400), wholeOnly: true) == nil)
     }
+
+    @Test func formatsMagnitudeForTheTextField() {
+        #expect(AmountInput.format(45_000, wholeOnly: true) == "45000")
+        #expect(AmountInput.format(12.5, wholeOnly: false) == "12.5")
+        #expect(AmountInput.format(400, wholeOnly: false) == "400")
+        #expect(AmountInput.format(12.34, wholeOnly: false) == "12.34")
+    }
 }
