@@ -6,15 +6,18 @@ struct DashboardView: View {
     @State private var confirmsLogout = false
     @State private var route: TransactionSheetRoute?
     @State private var showsList = false
+    @State private var showsAccounts = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
+    private let accountScreens: AccountScreens
     private let signIn: () -> Void
 
     init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
-         signIn: @escaping () -> Void) {
+         accountScreens: AccountScreens, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
+        self.accountScreens = accountScreens
         self.signIn = signIn
     }
 
@@ -88,6 +91,7 @@ struct DashboardView: View {
             }
             .sheet(item: $route) { screens.sheet($0) }
             .navigationDestination(isPresented: $showsList) { screens.list() }
+            .navigationDestination(isPresented: $showsAccounts) { accountScreens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
             } message: {
@@ -103,7 +107,7 @@ struct DashboardView: View {
             Text("dashboard.settingUp")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            BalanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
+            balanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
             MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency)
             RecentTransactionsCard(items: nil, onSelect: { _ in }, onViewAll: {})
         case .unavailableOffline:
@@ -112,13 +116,20 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
                 .cardStyle()
         case .ready(let content):
-            BalanceCard(netWorth: content.netWorth, monthNet: content.cashFlow.net,
+            balanceCard(netWorth: content.netWorth, monthNet: content.cashFlow.net,
                         currency: content.baseCurrency, pendingCount: content.pendingCount)
             MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency)
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
             QuickActionsCard { route = .new($0) }
             RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: { showsList = true })
         }
+    }
+
+    private func balanceCard(netWorth: Figure?, monthNet: Double?, currency: String, pendingCount: Int) -> some View {
+        Button { showsAccounts = true } label: {
+            BalanceCard(netWorth: netWorth, monthNet: monthNet, currency: currency, pendingCount: pendingCount)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -128,5 +139,6 @@ struct DashboardView: View {
                                             coordinator: environment.coordinator),
                   failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
                   screens: TransactionScreens(reader: environment.reader, repository: environment.transactions),
+                  accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
                   signIn: {})
 }

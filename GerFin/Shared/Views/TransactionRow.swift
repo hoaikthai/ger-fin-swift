@@ -18,16 +18,7 @@ struct TransactionRow: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     Text(item.categoryName ?? "")
-                    switch item.status {
-                    case .pending?:
-                        Label("sync.pending", systemImage: "clock")
-                            .accessibilityIdentifier("transaction.pending")
-                    case .failed?:
-                        Label("sync.notSynced", systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(AppColors.expense)
-                    case nil:
-                        EmptyView()
-                    }
+                    SyncStatusMarker(status: item.status, pendingIdentifier: "transaction.pending")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

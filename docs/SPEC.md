@@ -94,6 +94,8 @@ works offline. Pulling down syncs and refreshes.
 - **This month's change**: income minus expenses for the current month, with an up arrow
   when positive and a down arrow when negative.
 - "Includes N pending changes" appears when local changes haven't synced yet.
+- Tapping the card opens the Accounts screen (§4.7). A chevron on the card shows that it can
+  be tapped, and VoiceOver reads the hint "Shows your accounts".
 
 ### 2.2 This Month
 
@@ -284,6 +286,44 @@ A dashboard card, worked out from on-device data:
    compared with last month and the monthly budget. Hidden for the first 5 days of the
    month ("Too early to project").
 
+### 4.7 Accounts (Live)
+
+#### The account list
+
+- Opened from the Total Balance card on the dashboard (§2.1).
+- Active accounts are sorted by name. Each row shows the name, the currency code and the
+  current balance in the account's currency.
+- The current balance is the synced balance plus the changes that haven't synced yet. It is
+  the same value the dashboard adds into net worth.
+- A row that hasn't synced, or that failed to sync, shows the same marker as a transaction row.
+- Archived accounts are in a collapsed "Archived (N)" section. The section is hidden when there
+  are none.
+- "+" opens the sheet to add an account. Tapping a row opens the sheet to edit it.
+- With no accounts, the screen says "No accounts yet" and shows an "Add Account" button.
+
+#### The account sheet
+
+- Fields: name, currency, starting balance and description. When editing, it also shows the
+  current balance as read-only text. The user cannot set the current balance directly.
+- The name is required. Spaces at the start and end are removed.
+- The currency list holds the codes of the synced exchange rates plus the user's base currency.
+  A new account starts with the base currency.
+- The currency cannot change when the account has transactions. The sheet then says why.
+- The starting balance must be 0 or more. An amount in VND is kept to whole numbers.
+- Changing the starting balance changes the current balance by the same difference.
+- If the device does not know the starting balance yet, the field is disabled until the next
+  sync ("Sync to edit the starting balance.").
+- Save is available when the name is set and, when editing, at least one field changed. An edit
+  sends only the changed fields.
+- **Archive** asks for confirmation, saves at once and closes the sheet. An archived account
+  leaves net worth and the account pickers. Its transactions stay in the history. If recurring
+  transactions still use the account, the confirmation says how many.
+- **Restore** makes an archived account active again. It saves at once and closes the sheet.
+- **Delete** is shown only when the account has no transactions and no recurring transactions
+  on the device. It asks for confirmation first.
+- If the server refuses a delete (409, because of transactions made on another device), the
+  change shows in failed changes. "Discard" there brings the account back from its server copy.
+
 ---
 
 ## 5. Roadmap
@@ -295,7 +335,7 @@ A dashboard card, worked out from on-device data:
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
 | 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
-| 6 | Accounts, budgets, categories, recurring transactions, settings screens | Planned |
+| 6 | Accounts live; budgets, categories, recurring transactions, settings planned | Partly live |
 
 ### Not in scope for now
 

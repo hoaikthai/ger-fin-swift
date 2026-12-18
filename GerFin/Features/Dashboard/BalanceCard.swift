@@ -9,8 +9,14 @@ struct BalanceCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("dashboard.totalBalance")
-                .font(.headline.weight(.medium))
+            HStack {
+                Text("dashboard.totalBalance")
+                    .font(.headline.weight(.medium))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .opacity(0.85)
+            }
 
             Text(Formatters.currency(netWorth?.amount ?? 0, code: currency, approximate: netWorth?.isApproximate ?? false))
                 .font(.largeTitle.bold())
@@ -40,5 +46,9 @@ struct BalanceCard: View {
             in: RoundedRectangle(cornerRadius: 12)
         )
         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("accounts.openHint"))
+        .accessibilityIdentifier("dashboard.balanceCard")
     }
 }
