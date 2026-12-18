@@ -44,13 +44,20 @@ final class AccountRepository {
             throw RepositoryError.notFound
         }
         var row = try record.decoded(AccountDTO.self)
+        let createIsUnsent = try hasUnsentCreate(id)
         var changes: [String: JSONValue] = [:]
+        var activeChange: [String: JSONValue] = [:]
         if let initialBalance = edit.initialBalance {
             guard let stored = row.initialBalance else { throw RepositoryError.startingBalanceUnknown }
             if initialBalance != stored {
-                row.balance += initialBalance - stored
                 row.initialBalance = initialBalance
-                changes["initialBalance"] = .number(initialBalance)
+                if createIsUnsent {
+                    row.balance = initialBalance
+                    changes["balance"] = .number(initialBalance)
+                } else {
+                    row.balance += initialBalance - stored
+                    changes["initialBalance"] = .number(initialBalance)
+                }
             }
         }
         if let name = edit.name, name != row.name { row.name = name; changes["name"] = .string(name) }
@@ -59,9 +66,21 @@ final class AccountRepository {
             row.description = description
             changes["description"] = .string(description)
         }
-        if let isActive = edit.isActive, isActive != row.isActive { row.isActive = isActive; changes["isActive"] = .bool(isActive) }
-        guard !changes.isEmpty else { return }
-        try writer.update(row, changes: .object(changes))
+        if let isActive = edit.isActive, isActive != row.isActive {
+            row.isActive = isActive
+            if createIsUnsent {
+                activeChange["isActive"] = .bool(isActive)
+            } else {
+                changes["isActive"] = .bool(isActive)
+            }
+        }
+        if !changes.isEmpty { try writer.update(row, changes: .object(changes)) }
+        if !activeChange.isEmpty { try writer.update(row, changes: .object(activeChange), mergesIntoCreate: false) }
+    }
+
+    private func hasUnsentCreate(_ id: String) throws -> Bool {
+        guard let last = try store.changes(forRow: id).last else { return false }
+        return last.isUnsent && last.changeKind == .create
     }
 
     func delete(_ id: String) throws {

@@ -93,6 +93,52 @@ struct AccountRepositoryTests {
         #expect(try stored("a").name == "Other")
     }
 
+    @Test func startingBalanceEditOfUnsentAccountMergesAsBalanceIntoCreate() throws {
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+
+        try repository.update("id-1", .init(initialBalance: 150))
+
+        let changes = try store.changes()
+        #expect(changes.count == 1)
+        #expect(changes[0].changeKind == .create)
+        let body = try changes[0].payloadValue()
+        #expect(payloadKeys(body) == ["name", "currency", "balance", "id", "clientModifiedAt"])
+        #expect(body["balance"] == .number(150))
+        let account = try stored("id-1")
+        #expect(account.balance == 150)
+        #expect(account.initialBalance == 150)
+    }
+
+    @Test func archiveOfUnsentAccountQueuesSeparateUpdate() throws {
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+
+        try repository.update("id-1", .init(isActive: false))
+
+        let changes = try store.changes()
+        #expect(changes.map(\.changeKind) == [.create, .update])
+        #expect(try changes[0].payloadValue()["isActive"] == nil)
+        let update = try changes[1].payloadValue()
+        #expect(payloadKeys(update) == ["isActive", "clientModifiedAt"])
+        #expect(update["isActive"] == .bool(false))
+        #expect(try stored("id-1").isActive == false)
+    }
+
+    @Test func startingBalanceEditAfterArchivingUnsentAccountGoesIntoUpdate() throws {
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+        try repository.update("id-1", .init(isActive: false))
+
+        try repository.update("id-1", .init(initialBalance: 150))
+
+        let changes = try store.changes()
+        #expect(changes.map(\.changeKind) == [.create, .update])
+        #expect(try changes[0].payloadValue()["balance"] == .number(100))
+        #expect(try changes[0].payloadValue()["initialBalance"] == nil)
+        #expect(try changes[1].payloadValue()["initialBalance"] == .number(150))
+        let account = try stored("id-1")
+        #expect(account.balance == 150)
+        #expect(account.initialBalance == 150)
+    }
+
     @Test func deleteQueuesDelete() throws {
         try Fixtures.seed(store, [Fixtures.account("a")])
 

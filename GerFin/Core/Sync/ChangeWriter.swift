@@ -32,7 +32,7 @@ final class ChangeWriter {
         try commit()
     }
 
-    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue) throws {
+    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue, mergesIntoCreate: Bool = true) throws {
         guard let record = try store.record(Row.entity, id: row.id), !record.deletedLocally else {
             throw ChangeWriterError.notFound
         }
@@ -45,7 +45,8 @@ final class ChangeWriter {
         let body = changes.merging(.object(["clientModifiedAt": .date(stamp)]))
         let target = ChangeTarget(Row.entity)
         if let open = try store.changes(forRow: row.id).last,
-           open.isUnsent, open.changeKind != .delete, open.changeTarget == target, open.rowId == row.id {
+           open.isUnsent, open.changeKind != .delete, mergesIntoCreate || open.changeKind != .create,
+           open.changeTarget == target, open.rowId == row.id {
             try open.setPayload(try open.payloadValue().merging(body))
         } else {
             try enqueue(target, rowId: row.id, kind: .update, payload: body)

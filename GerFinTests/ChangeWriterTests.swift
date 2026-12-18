@@ -72,6 +72,21 @@ struct ChangeWriterTests {
         #expect(try body(changes.last)["description"] == .string("Dinner"))
     }
 
+    @Test func updateKeptOutOfUnsentCreateQueuesSeparateUpdateThatLaterEditsMergeInto() throws {
+        var row = try createLunch()
+        row.description = "Dinner"
+
+        try writer.update(row, changes: .object(["description": .string("Dinner")]), mergesIntoCreate: false)
+        row.amount = -1
+        try writer.update(row, changes: .object(["amount": .number(-1)]), mergesIntoCreate: false)
+
+        let changes = try store.changes()
+        #expect(changes.map(\.changeKind) == [.create, .update])
+        #expect(try body(changes.first)["description"] == .string("Lunch"))
+        #expect(try body(changes.last) == .object(["description": .string("Dinner"), "amount": .number(-1),
+                                                   "clientModifiedAt": .date(stamp)]))
+    }
+
     @Test func consecutiveUnsentUpdatesMerge() throws {
         let synced = Fixtures.transaction("t1")
         try Fixtures.seed(store, [synced])
