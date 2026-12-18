@@ -53,6 +53,9 @@ final class AccountFlowTests: XCTestCase {
 
         let archivedSection = app.buttons["accounts.archivedSection"].firstMatch
         XCTAssertTrue(archivedSection.waitForExistence(timeout: 5))
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.staticTexts["Travel"])
+        waitForExpectations(timeout: 5)
         archivedSection.tap()
 
         XCTAssertTrue(app.staticTexts["Travel"].waitForExistence(timeout: 5))

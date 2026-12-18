@@ -128,6 +128,11 @@ final class AccountFormModel {
         return perform { try repository.delete(editingId) }
     }
 
+    func dismissError() -> Bool {
+        errorMessage = nil
+        return closesOnError
+    }
+
     static func message(for error: any Error) -> String {
         switch error as? AccountRepository.RepositoryError {
         case .notFound: String(localized: "accounts.error.notFound")

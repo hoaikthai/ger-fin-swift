@@ -253,6 +253,15 @@ struct AccountFormModelTests {
         #expect(!model.archive())
 
         #expect(model.errorMessage == String(localized: "accounts.error.notFound"))
+        #expect(!model.dismissError())
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func dismissingLoadErrorClosesTheSheet() throws {
+        let model = try model(.edit("gone"))
+
+        #expect(model.dismissError())
+        #expect(model.errorMessage == nil)
     }
 
     @Test func currencyChangeOnNewAccountChangesRules() throws {

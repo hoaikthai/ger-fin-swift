@@ -76,7 +76,7 @@ struct AccountSheet: View {
             }
             .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
                 get: { model.errorMessage != nil },
-                set: { if !$0, model.closesOnError { dismiss() } }
+                set: { if !$0 { close(if: model.dismissError()) } }
             )) {
                 Button("common.dismiss", role: .cancel) {}
             }

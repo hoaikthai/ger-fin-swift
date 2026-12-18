@@ -18,7 +18,7 @@ struct AccountListView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppColors.expense)
             }
-            if model.isEmpty {
+            if model.isEmpty, model.errorMessage == nil {
                 VStack(spacing: 12) {
                     Text("accounts.empty")
                         .foregroundStyle(.secondary)
