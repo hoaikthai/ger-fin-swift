@@ -158,7 +158,7 @@ final class TransactionFormModel {
         }
     }
 
-    private static func sortedByName(_ accounts: [AccountDTO]) -> [AccountDTO] {
+    static func sortedByName(_ accounts: [AccountDTO]) -> [AccountDTO] {
         accounts.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
