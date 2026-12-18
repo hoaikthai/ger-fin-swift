@@ -11,8 +11,9 @@ enum Fixtures {
     }
 
     static func account(_ id: String = "acc-1", currency: String = "VND", balance: Double = 1_000_000,
-                        isActive: Bool = true) -> AccountDTO {
-        AccountDTO(id: id, name: "Account \(id)", currency: currency, balance: balance, isActive: isActive)
+                        initialBalance: Double? = nil, isActive: Bool = true) -> AccountDTO {
+        AccountDTO(id: id, name: "Account \(id)", currency: currency, balance: balance,
+                   initialBalance: initialBalance, isActive: isActive)
     }
 
     static func category(_ id: String = "cat-1", name: String = "Food", type: String = "expense",
@@ -27,6 +28,13 @@ enum Fixtures {
         TransactionDTO(id: id, type: type ?? (amount < 0 ? .expense : .income), amount: amount, description: description,
                        categoryId: category, accountId: account, transactionDate: self.date(date),
                        relatedTransactionId: relatedId)
+    }
+
+    static func recurring(_ id: String = "rec-1", amount: Double = -50_000, account: String = "acc-1",
+                          category: String = "cat-1") -> RecurringTransactionDTO {
+        RecurringTransactionDTO(id: id, type: amount < 0 ? .expense : .income, amount: amount, description: "Rent",
+                                categoryId: category, accountId: account, frequency: "monthly",
+                                startDate: date("2026-10-01T00:00:00Z"))
     }
 
     static func budget(_ id: String = "bud-1", amount: Double = 5_000_000, currency: String = "VND",

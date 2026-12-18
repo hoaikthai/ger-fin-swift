@@ -47,6 +47,14 @@ final class LocalReader {
         return try record.decoded(TransactionDTO.self)
     }
 
+    func transactionCount(accountId: String) throws -> Int {
+        try all(TransactionDTO.self).count { $0.accountId == accountId }
+    }
+
+    func recurringCount(accountId: String) throws -> Int {
+        try all(RecurringTransactionDTO.self).count { $0.accountId == accountId }
+    }
+
     func settings() throws -> UserSettingsDTO? {
         try all(UserSettingsDTO.self).first
     }

@@ -79,7 +79,7 @@ extension StubAPIClient {
     static let demoSyncJSON = #"""
     {
       "changes": {
-        "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"isActive":true}],
+        "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"initialBalance":17105000,"isActive":true}],
         "categories": [
           {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null},
           {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null},

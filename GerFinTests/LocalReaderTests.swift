@@ -84,6 +84,23 @@ struct LocalReaderTests {
         #expect(try reader.failedChanges() == [FailedChange(id: change.seq, title: "Coffee", message: "Category not found")])
     }
 
+    @Test func accountCountsIncludePendingCreates() throws {
+        try Fixtures.seed(store, [Fixtures.account("a"), Fixtures.transaction("t1", account: "a"),
+                                  Fixtures.recurring("r1", account: "a")])
+        let repository = TransactionRepository(store: store, writer: writer)
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+        try repository.create(type: .expense, amount: -1, description: "x", categoryId: "cat-1",
+                              accountId: "a", date: date)
+        try repository.create(type: .expense, amount: -1, description: "y", categoryId: "cat-1",
+                              accountId: "b", date: date)
+
+        #expect(try reader.transactionCount(accountId: "a") == 2)
+        #expect(try reader.recurringCount(accountId: "a") == 1)
+
+        try repository.delete("t1")
+        #expect(try reader.transactionCount(accountId: "a") == 1)
+    }
+
     @Test func lastSyncedAtAndRates() throws {
         #expect(try reader.lastSyncedAt() == nil)
         try store.state().lastSyncedAt = Fixtures.date("2026-10-09T08:00:00Z")

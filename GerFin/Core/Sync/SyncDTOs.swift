@@ -20,6 +20,7 @@ struct AccountDTO: SyncDTO {
     var name: String
     var currency: String
     var balance: Double
+    var initialBalance: Double? = nil
     var description: String? = nil
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil

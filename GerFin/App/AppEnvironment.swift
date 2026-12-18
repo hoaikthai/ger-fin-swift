@@ -13,6 +13,7 @@ struct AppEnvironment {
     let reader: LocalReader
     let writer: ChangeWriter
     let transactions: TransactionRepository
+    let accounts: AccountRepository
     let engine: SyncEngine
     let network: any NetworkMonitoring
     let coordinator: SessionCoordinator
@@ -71,6 +72,7 @@ struct AppEnvironment {
         network.onChange = { online in if online, session.isAuthenticated { engine.requestSync() } }
         return AppEnvironment(session: session, api: api, store: store, reader: LocalReader(store: store),
                               writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+                              accounts: AccountRepository(store: store, writer: writer),
                               engine: engine, network: network, coordinator: coordinator)
     }
 
