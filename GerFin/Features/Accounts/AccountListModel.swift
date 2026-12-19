@@ -20,16 +20,15 @@ final class AccountListModel {
 
     func reload() {
         do {
-            let accounts = TransactionFormModel.sortedByName(try reader.all(AccountDTO.self))
+            let accounts = try reader.all(AccountDTO.self).sortedByName()
             let balances = AccountBalances.current(accounts, pending: try reader.pendingEffects())
             let statuses = try reader.rowStatuses()
-            let items = accounts.map { account in
-                (account.isActive, AccountRowItem(id: account.id, name: account.name, currency: account.currency,
-                                                  balance: balances[account.id] ?? account.balance,
-                                                  status: statuses[account.id]))
+            func item(_ account: AccountDTO) -> AccountRowItem {
+                AccountRowItem(id: account.id, name: account.name, currency: account.currency,
+                               balance: balances[account.id, default: 0], status: statuses[account.id])
             }
-            active = items.filter(\.0).map(\.1)
-            archived = items.filter { !$0.0 }.map(\.1)
+            active = accounts.filter(\.isActive).map(item)
+            archived = accounts.filter { !$0.isActive }.map(item)
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")

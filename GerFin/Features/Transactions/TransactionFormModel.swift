@@ -93,7 +93,7 @@ final class TransactionFormModel {
                 }
                 original = row
                 storedType = row.type
-                accounts = Self.sortedByName(allAccounts.filter { $0.isActive || $0.id == row.accountId })
+                accounts = allAccounts.filter { $0.isActive || $0.id == row.accountId }.sortedByName()
                 isAvailable = true
                 storedAccountId = row.accountId
                 storedAmountText = AmountInput.format(abs(row.amount), wholeOnly: isWholeOnly)
@@ -102,7 +102,7 @@ final class TransactionFormModel {
                 description = row.description
                 date = row.transactionDate
             } else {
-                accounts = Self.sortedByName(allAccounts.filter(\.isActive))
+                accounts = allAccounts.filter(\.isActive).sortedByName()
                 isAvailable = !accounts.isEmpty
                 accountId = try Self.defaultAccountId(among: accounts, reader: reader)
             }
@@ -156,10 +156,6 @@ final class TransactionFormModel {
         case .missingTransferCategories: String(localized: "transactions.error.transferUnavailable")
         case nil: String(localized: "errors.unexpected")
         }
-    }
-
-    static func sortedByName(_ accounts: [AccountDTO]) -> [AccountDTO] {
-        accounts.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private static func isTransferCategory(_ category: CategoryDTO) -> Bool {
