@@ -278,6 +278,22 @@ struct AccountFormModelTests {
         #expect(model.startingBalanceText == "12.75")
     }
 
+    @Test func editSwitchToWholeOnlyCurrencyDropsDecimals() throws {
+        let model = try model(.edit("a"), [Fixtures.account("a", currency: "USD", balance: 20.5, initialBalance: 12.5)])
+        #expect(!model.isCurrencyLocked)
+
+        model.currency = "VND"
+        #expect(model.startingBalanceText == "12")
+        #expect(model.save())
+
+        let body = try payload()
+        #expect(body["currency"] == .string("VND"))
+        #expect(body["initialBalance"] == .number(12))
+        let account = try stored("a")
+        #expect(account.initialBalance == 12)
+        #expect(account.balance == 20)
+    }
+
     @Test func unreadableTransactionsKeepGuardsClosed() throws {
         try Fixtures.seed(store, [Fixtures.account("a", initialBalance: 0)])
         store.context.insert(EntityRecord(table: .transaction, stored: try StoredRow(Fixtures.category("bad")),
