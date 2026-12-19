@@ -197,7 +197,7 @@ struct SyncEnginePullTests {
         #expect(try shownBalance("acc-1") == 1_099_900)
     }
 
-    @Test func pullRebaseTreatsMissingStartingBalanceAsZero() async throws {
+    @Test func pullRebaseUsesServerBalanceWhenBothStartingBalancesAreUnknown() async throws {
         try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000)])
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
@@ -210,5 +210,35 @@ struct SyncEnginePullTests {
         let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
         #expect(account.balance == 999_900)
         #expect(account.initialBalance == nil)
+    }
+
+    @Test func pullRebaseIgnoresUnknownLocalStartingBalance() async throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000)])
+        try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
+        api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
+        try confirmTransaction(amount: -100)
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                                   cursor: 2), for: "sync/changes")
+
+        await engine.syncNow()
+
+        let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
+        #expect(account.balance == 999_900)
+        #expect(account.initialBalance == nil)
+    }
+
+    @Test func pullRebaseIgnoresUnknownServerStartingBalance() async throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000, initialBalance: 500_000)])
+        try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
+        api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
+        try confirmTransaction(amount: -100)
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
+                     for: "sync/changes")
+
+        await engine.syncNow()
+
+        let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
+        #expect(account.balance == 999_900)
+        #expect(account.initialBalance == 500_000)
     }
 }
