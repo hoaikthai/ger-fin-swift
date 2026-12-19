@@ -286,7 +286,10 @@ final class SyncEngine {
             if let record = try store.record(entity, id: row.id) {
                 record.serverJSON = row.json
                 // Local intent wins until its push resolves.
-                guard try !store.hasChanges(forRow: row.id) else { continue }
+                guard try !store.hasChanges(forRow: row.id) else {
+                    if entity == .account { try rebaseBalance(of: record, onto: row) }
+                    continue
+                }
                 record.apply(row)
                 record.deletedLocally = false
             } else {
@@ -299,6 +302,13 @@ final class SyncEngine {
                   try !store.hasChanges(forRow: ref.id) else { continue }
             store.context.delete(record)
         }
+    }
+
+    private func rebaseBalance(of record: EntityRecord, onto row: StoredRow) throws {
+        let server = try JSONCoding.makeDecoder().decode(AccountDTO.self, from: row.json)
+        var local = try record.decoded(AccountDTO.self)
+        local.balance = server.balance + ((local.initialBalance ?? 0) - (server.initialBalance ?? 0))
+        record.json = try StoredRow(local).json
     }
 
     /// After a complete pull that started at `start`, the pulled account balances include every

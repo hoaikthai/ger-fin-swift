@@ -150,4 +150,65 @@ struct SyncEnginePullTests {
 
         #expect(try #require(try store.record(.account, id: "a1")).deletedLocally == false)
     }
+
+    private func confirmTransaction(amount: Double) throws {
+        let transaction = Fixtures.transaction("t1", amount: amount)
+        try writer.create(transaction, body: .object([:]))
+        api.setReply(.json(String(decoding: try JSONCoding.makeEncoder().encode(transaction), as: UTF8.self)),
+                     for: "POST transactions")
+    }
+
+    private func shownBalance(_ id: String) throws -> Double? {
+        let reader = LocalReader(store: store)
+        return AccountBalances.current(try reader.all(AccountDTO.self), pending: try reader.pendingEffects())[id]
+    }
+
+    @Test func pullRebasesBalanceOfAccountWithFailedEdit() async throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000, initialBalance: 500_000)])
+        try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
+        api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
+        try confirmTransaction(amount: -100)
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                                   cursor: 2), for: "sync/changes")
+
+        await engine.syncNow()
+
+        let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
+        #expect(account.name == "Mine")
+        #expect(account.balance == 999_900)
+        #expect(account.initialBalance == 500_000)
+        #expect(try shownBalance("acc-1") == 999_900)
+        #expect(try store.changes().map(\.changeStatus) == [.failed])
+    }
+
+    @Test func pullRebaseKeepsPendingStartingBalanceDelta() async throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000, initialBalance: 500_000)])
+        try AccountRepository(store: store, writer: writer).update("acc-1", .init(initialBalance: 600_000))
+        api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
+        try confirmTransaction(amount: -100)
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                                   cursor: 2), for: "sync/changes")
+
+        await engine.syncNow()
+
+        let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
+        #expect(account.balance == 1_099_900)
+        #expect(account.initialBalance == 600_000)
+        #expect(try shownBalance("acc-1") == 1_099_900)
+    }
+
+    @Test func pullRebaseTreatsMissingStartingBalanceAsZero() async throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1", balance: 1_000_000)])
+        try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
+        api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
+        try confirmTransaction(amount: -100)
+        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
+                     for: "sync/changes")
+
+        await engine.syncNow()
+
+        let account = try #require(try store.record(.account, id: "acc-1")).decoded(AccountDTO.self)
+        #expect(account.balance == 999_900)
+        #expect(account.initialBalance == nil)
+    }
 }
