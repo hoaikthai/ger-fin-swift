@@ -32,7 +32,8 @@ final class ChangeWriter {
         try commit()
     }
 
-    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue, mergesIntoCreate: Bool = true) throws {
+    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue, mergesIntoCreate: Bool = true,
+                              requeuesAtEnd: Bool = false) throws {
         guard let record = try store.record(Row.entity, id: row.id), !record.deletedLocally else {
             throw ChangeWriterError.notFound
         }
@@ -47,7 +48,13 @@ final class ChangeWriter {
         if let open = try store.changes(forRow: row.id).last,
            open.isUnsent, open.changeKind != .delete, mergesIntoCreate || open.changeKind != .create,
            open.changeTarget == target, open.rowId == row.id {
-            try open.setPayload(try open.payloadValue().merging(body))
+            let merged = try open.payloadValue().merging(body)
+            if requeuesAtEnd && open.changeKind == .update {
+                store.context.delete(open)
+                try enqueue(target, rowId: row.id, kind: .update, payload: merged)
+            } else {
+                try open.setPayload(merged)
+            }
         } else {
             try enqueue(target, rowId: row.id, kind: .update, payload: body)
         }

@@ -86,4 +86,21 @@ struct SettingsRepositoryTests {
         let settings = try #require(changes.first { $0.changeTarget.entity == .userSettings })
         #expect(create.seq < settings.seq)
     }
+
+    @Test func hideAfterCreateMovesMergedSettingsChangeAfterCreate() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        let categories = CategoryRepository(store: store, writer: ChangeWriter(store: store))
+        try repository.setCategoryHidden("d1", hidden: true)
+        let created = try categories.create(name: "Pets", type: .expense, parentId: nil)
+
+        try repository.setCategoryHidden(created.id, hidden: true)
+
+        let changes = try store.changes()
+        let settings = changes.filter { $0.changeTarget.entity == .userSettings }
+        #expect(settings.count == 1)
+        let create = try #require(changes.first { $0.changeTarget.entity == .category })
+        let merged = try #require(settings.first)
+        #expect(create.seq < merged.seq)
+        #expect(try merged.payloadValue()["hiddenCategoryIds"] == .array([.string("d1"), .string(created.id)]))
+    }
 }

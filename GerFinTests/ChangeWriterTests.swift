@@ -102,6 +102,40 @@ struct ChangeWriterTests {
                                                     "clientModifiedAt": .date(stamp)]))
     }
 
+    @Test func requeuedUpdateMovesMergedChangeToEndOfQueue() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        var settings = Fixtures.settings(hiddenCategoryIds: ["c1"])
+        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
+                          requeuesAtEnd: true)
+        _ = try createLunch()
+        settings.hiddenCategoryIds = ["c1", "c2"]
+
+        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1"), .string("c2")])]),
+                          requeuesAtEnd: true)
+
+        let changes = try store.changes()
+        #expect(changes.map(\.changeTarget) == [.transaction, .userSettings])
+        #expect(changes[0].seq < changes[1].seq)
+        #expect(try body(changes.last) == .object(["hiddenCategoryIds": .array([.string("c1"), .string("c2")]),
+                                                   "clientModifiedAt": .date(stamp)]))
+    }
+
+    @Test func requeuedUpdateDoesNotMergeIntoSentChange() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        let settings = Fixtures.settings(hiddenCategoryIds: ["c1"])
+        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
+                          requeuesAtEnd: true)
+        try #require(try store.changes().first).attempts = 1
+        try store.save()
+
+        try writer.update(settings, changes: .object(["baseCurrency": .string("USD")]), requeuesAtEnd: true)
+
+        let changes = try store.changes()
+        #expect(changes.count == 2)
+        #expect(try body(changes.first)["hiddenCategoryIds"] == .array([.string("c1")]))
+        #expect(try body(changes.last) == .object(["baseCurrency": .string("USD"), "clientModifiedAt": .date(stamp)]))
+    }
+
     @Test func updateOfSyncedRecordCapturesBalanceBaseOnce() throws {
         let synced = Fixtures.transaction("t1")
         try Fixtures.seed(store, [synced])

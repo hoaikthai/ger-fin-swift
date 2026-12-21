@@ -28,6 +28,7 @@ final class SettingsRepository {
             ids.removeAll { $0 == categoryId }
         }
         row.hiddenCategoryIds = ids
-        try writer.update(row, changes: .object(["hiddenCategoryIds": .array(ids.map { .string($0) })]))
+        try writer.update(row, changes: .object(["hiddenCategoryIds": .array(ids.map { .string($0) })]),
+                          requeuesAtEnd: true)
     }
 }
