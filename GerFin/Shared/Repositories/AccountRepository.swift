@@ -17,11 +17,13 @@ final class AccountRepository {
 
     private let store: LocalStore
     private let writer: ChangeWriter
+    private let settings: SettingsRepository
     private let makeId: () -> String
 
     init(store: LocalStore, writer: ChangeWriter, makeId: @escaping () -> String = TransactionRepository.newId) {
         self.store = store
         self.writer = writer
+        self.settings = SettingsRepository(store: store, writer: writer)
         self.makeId = makeId
     }
 
@@ -85,5 +87,8 @@ final class AccountRepository {
 
     func delete(_ id: String) throws {
         try writer.delete(.account, id: id)
+        if try store.records(.userSettings).first?.decoded(UserSettingsDTO.self).defaultAccountId == id {
+            try settings.setDefaultAccount(nil)
+        }
     }
 }

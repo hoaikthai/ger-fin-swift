@@ -155,4 +155,50 @@ struct AccountRepositoryTests {
             try repository.update("missing", .init(name: "X"))
         }
     }
+
+    private func payloads() throws -> [String] {
+        try store.changes().map { String(decoding: $0.payload, as: UTF8.self) }
+    }
+
+    @Test func deletingUnsentDefaultAccountClearsDefault() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        let settings = SettingsRepository(store: store, writer: ChangeWriter(store: store))
+        let created = try repository.create(name: "Cash", currency: "USD", initialBalance: 0, description: nil)
+        try settings.setDefaultAccount(created.id)
+
+        try repository.delete(created.id)
+
+        #expect(try payloads().allSatisfy { !$0.contains(created.id) })
+        let row = try #require(try store.record(.userSettings, id: "settings-1")).decoded(UserSettingsDTO.self)
+        #expect(row.defaultAccountId == nil)
+    }
+
+    @Test func deletingSyncedDefaultAccountClearsDefault() throws {
+        try Fixtures.seed(store, [Fixtures.settings(), Fixtures.account("acc-1")])
+        let settings = SettingsRepository(store: store, writer: ChangeWriter(store: store))
+        try settings.setDefaultAccount("acc-1")
+
+        try repository.delete("acc-1")
+        try settings.setBaseCurrency("USD")
+
+        #expect(try payloads().allSatisfy { !$0.contains("\"defaultAccountId\":\"acc-1\"") })
+        let changes = try store.changes()
+        let delete = try #require(changes.first { $0.changeKind == .delete })
+        let merged = try #require(changes.first { $0.changeTarget.entity == .userSettings })
+        #expect(delete.seq < merged.seq)
+        let body = try merged.payloadValue()
+        #expect(body["defaultAccountId"] == .string(""))
+        #expect(body["baseCurrency"] == .string("USD"))
+    }
+
+    @Test func deletingOtherAccountKeepsDefault() throws {
+        try Fixtures.seed(store, [Fixtures.settings(defaultAccountId: "acc-1"), Fixtures.account("acc-1"),
+                                  Fixtures.account("acc-2")])
+
+        try repository.delete("acc-2")
+
+        let row = try #require(try store.record(.userSettings, id: "settings-1")).decoded(UserSettingsDTO.self)
+        #expect(row.defaultAccountId == "acc-1")
+        #expect(try store.changes().allSatisfy { $0.changeTarget.entity != .userSettings })
+    }
 }
