@@ -297,4 +297,28 @@ struct TransactionFormModelTests {
         let body = try payload()
         #expect(body["amount"] == nil)
     }
+
+    @Test func hiddenCategoryNotOffered() throws {
+        let model = try model(Self.accounts + Self.categories + [Fixtures.settings(hiddenCategoryIds: ["coffee"])])
+
+        #expect(Set(model.categories.map(\.name)) == ["Food", "Taxi"])
+    }
+
+    @Test func hiddenParentHidesChildren() throws {
+        let model = try model(Self.accounts + Self.categories + [
+            Fixtures.category("pizza", name: "Pizza", parentId: "food"),
+            Fixtures.settings(hiddenCategoryIds: ["food"]),
+        ])
+
+        #expect(Set(model.categories.map(\.name)) == ["Coffee", "Taxi"])
+    }
+
+    @Test func editingTransactionKeepsItsHiddenCategory() throws {
+        let model = try model(Self.accounts + Self.categories + [
+            Fixtures.transaction("tx-1", category: "food"),
+            Fixtures.settings(hiddenCategoryIds: ["food", "coffee"]),
+        ], editingId: "tx-1")
+
+        #expect(Set(model.categories.map(\.name)) == ["Taxi", "Food"])
+    }
 }

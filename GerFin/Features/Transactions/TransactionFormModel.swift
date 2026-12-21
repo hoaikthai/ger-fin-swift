@@ -27,6 +27,7 @@ final class TransactionFormModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var allCategories: [CategoryDTO] = []
     @ObservationIgnored private var usage: [String: Int] = [:]
+    @ObservationIgnored private var hiddenIds: Set<String> = []
 
     init(reader: LocalReader, repository: TransactionRepository, editingId: String? = nil,
          type: TransactionType = .expense, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
@@ -82,6 +83,7 @@ final class TransactionFormModel {
     func load() {
         do {
             allCategories = try reader.all(CategoryDTO.self)
+            hiddenIds = try reader.hiddenCategoryIds()
             let allAccounts = try reader.all(AccountDTO.self)
             let start = calendar.date(byAdding: .day, value: -Self.usageWindowDays, to: now()) ?? now()
             usage = Dictionary(grouping: try reader.transactions(from: start, to: .distantFuture), by: \.categoryId)
@@ -202,6 +204,7 @@ final class TransactionFormModel {
     private func refreshCategories() {
         var options = allCategories
             .filter { $0.type == type.rawValue && !$0.isTransferCategory }
+            .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
             .sorted { lhs, rhs in
                 let left = usage[lhs.id, default: 0]
                 let right = usage[rhs.id, default: 0]
