@@ -158,11 +158,6 @@ final class TransactionFormModel {
         }
     }
 
-    private static func isTransferCategory(_ category: CategoryDTO) -> Bool {
-        category.isDefault && [TransactionRepository.outgoingTransferCategory,
-                               TransactionRepository.incomingTransferCategory].contains(category.name)
-    }
-
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
     private var savedDescription: String {
@@ -206,7 +201,7 @@ final class TransactionFormModel {
 
     private func refreshCategories() {
         var options = allCategories
-            .filter { $0.type == type.rawValue && !Self.isTransferCategory($0) }
+            .filter { $0.type == type.rawValue && !$0.isTransferCategory }
             .sorted { lhs, rhs in
                 let left = usage[lhs.id, default: 0]
                 let right = usage[rhs.id, default: 0]
