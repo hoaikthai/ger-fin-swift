@@ -95,7 +95,34 @@ struct UserSettingsDTO: SyncDTO {
     var yearOverYearYears: Int = 2
     var baseCurrency: String
     var defaultAccountId: String? = nil
+    var hiddenCategoryIds: [String] = []
     var clientModifiedAt: Date? = nil
+
+    init(id: String, cashFlowMonths: Int = 3, yearOverYearYears: Int = 2, baseCurrency: String,
+         defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], clientModifiedAt: Date? = nil) {
+        self.id = id
+        self.cashFlowMonths = cashFlowMonths
+        self.yearOverYearYears = yearOverYearYears
+        self.baseCurrency = baseCurrency
+        self.defaultAccountId = defaultAccountId
+        self.hiddenCategoryIds = hiddenCategoryIds
+        self.clientModifiedAt = clientModifiedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, cashFlowMonths, yearOverYearYears, baseCurrency, defaultAccountId, hiddenCategoryIds, clientModifiedAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        cashFlowMonths = try container.decodeIfPresent(Int.self, forKey: .cashFlowMonths) ?? 3
+        yearOverYearYears = try container.decodeIfPresent(Int.self, forKey: .yearOverYearYears) ?? 2
+        baseCurrency = try container.decode(String.self, forKey: .baseCurrency)
+        defaultAccountId = try container.decodeIfPresent(String.self, forKey: .defaultAccountId)
+        hiddenCategoryIds = try container.decodeIfPresent([String].self, forKey: .hiddenCategoryIds) ?? []
+        clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
+    }
 }
 
 /// `GET /currencies/rates` row; rates are USD-based (`baseCurrency == "USD"`).

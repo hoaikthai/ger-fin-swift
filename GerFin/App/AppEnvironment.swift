@@ -14,6 +14,8 @@ struct AppEnvironment {
     let writer: ChangeWriter
     let transactions: TransactionRepository
     let accounts: AccountRepository
+    let categories: CategoryRepository
+    let settings: SettingsRepository
     let engine: SyncEngine
     let network: any NetworkMonitoring
     let coordinator: SessionCoordinator
@@ -73,6 +75,8 @@ struct AppEnvironment {
         return AppEnvironment(session: session, api: api, store: store, reader: LocalReader(store: store),
                               writer: writer, transactions: TransactionRepository(store: store, writer: writer),
                               accounts: AccountRepository(store: store, writer: writer),
+                              categories: CategoryRepository(store: store, writer: writer),
+                              settings: SettingsRepository(store: store, writer: writer),
                               engine: engine, network: network, coordinator: coordinator)
     }
 

@@ -22,6 +22,38 @@ struct LocalReaderTests {
         #expect(try reader.settings()?.baseCurrency == "USD")
     }
 
+    @Test func categoryUsageCountsEveryKind() throws {
+        try Fixtures.seed(store, [
+            Fixtures.category("c"), Fixtures.category("child", parentId: "c"),
+            Fixtures.transaction("t", category: "c"), Fixtures.recurring("r", category: "c"),
+            Fixtures.budget("b", categoryId: "c"),
+        ])
+
+        let usage = try reader.categoryUsage(categoryId: "c")
+
+        #expect(usage == CategoryUsage(transactions: 1, recurring: 1, budgets: 1, children: 1))
+        #expect(usage.isInUse)
+    }
+
+    @Test func categoryUsageIgnoresOtherCategories() throws {
+        try Fixtures.seed(store, [
+            Fixtures.category("c"), Fixtures.category("other"),
+            Fixtures.transaction("t", category: "other"), Fixtures.recurring("r", category: "other"),
+            Fixtures.budget("b", categoryId: "other"), Fixtures.category("child", parentId: "other"),
+        ])
+
+        let usage = try reader.categoryUsage(categoryId: "c")
+
+        #expect(usage == CategoryUsage())
+        #expect(!usage.isInUse)
+    }
+
+    @Test func hiddenCategoryIdsEmptyWithoutSettings() throws {
+        #expect(try reader.hiddenCategoryIds().isEmpty)
+        try Fixtures.seed(store, [Fixtures.settings(hiddenCategoryIds: ["c1"])])
+        #expect(try reader.hiddenCategoryIds() == ["c1"])
+    }
+
     @Test func transactionsInRangeAndLatest() throws {
         try Fixtures.seed(store, [
             Fixtures.transaction("old", date: "2026-08-01T00:00:00Z"),

@@ -46,6 +46,22 @@ struct SyncDTOsTests {
         #expect(page.changes.accounts.first?.clientModifiedAt == nil)
     }
 
+    @Test func settingsDecodeMissingHiddenListAsEmpty() throws {
+        let json = #"{"id":"s1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND"}"#
+        let settings = try JSONCoding.makeDecoder().decode(UserSettingsDTO.self, from: Data(json.utf8))
+
+        #expect(settings.hiddenCategoryIds == [])
+    }
+
+    @Test func settingsRoundTripHiddenList() throws {
+        let settings = UserSettingsDTO(id: "s1", baseCurrency: "VND", hiddenCategoryIds: ["c1", "c2"])
+        let data = try JSONCoding.makeEncoder().encode(settings)
+
+        let decoded = try JSONCoding.makeDecoder().decode(UserSettingsDTO.self, from: data)
+        #expect(decoded.hiddenCategoryIds == ["c1", "c2"])
+        #expect(try JSONValue.decode(from: data)["hiddenCategoryIds"] == .array([.string("c1"), .string("c2")]))
+    }
+
     @Test func storedRowsKeepEntityIdAndTransactionDate() throws {
         let page = try JSONCoding.makeDecoder().decode(SyncChanges.self, from: Data(Self.feedJSON.utf8))
         let rows = try page.storedRows()

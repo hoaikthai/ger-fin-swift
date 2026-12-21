@@ -55,6 +55,19 @@ final class LocalReader {
         try all(RecurringTransactionDTO.self).count { $0.accountId == accountId }
     }
 
+    func categoryUsage(categoryId: String) throws -> CategoryUsage {
+        CategoryUsage(
+            transactions: try all(TransactionDTO.self).count { $0.categoryId == categoryId },
+            recurring: try all(RecurringTransactionDTO.self).count { $0.categoryId == categoryId },
+            budgets: try all(BudgetDTO.self).count { $0.categoryId == categoryId },
+            children: try all(CategoryDTO.self).count { $0.parentId == categoryId }
+        )
+    }
+
+    func hiddenCategoryIds() throws -> Set<String> {
+        Set(try settings()?.hiddenCategoryIds ?? [])
+    }
+
     func settings() throws -> UserSettingsDTO? {
         try all(UserSettingsDTO.self).first
     }

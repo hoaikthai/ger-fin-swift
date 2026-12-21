@@ -45,8 +45,10 @@ enum Fixtures {
                   carriedOver: carriedOver)
     }
 
-    static func settings(baseCurrency: String = "VND", defaultAccountId: String? = nil) -> UserSettingsDTO {
-        UserSettingsDTO(id: "settings-1", baseCurrency: baseCurrency, defaultAccountId: defaultAccountId)
+    static func settings(baseCurrency: String = "VND", defaultAccountId: String? = nil,
+                         hiddenCategoryIds: [String] = []) -> UserSettingsDTO {
+        UserSettingsDTO(id: "settings-1", baseCurrency: baseCurrency, defaultAccountId: defaultAccountId,
+                        hiddenCategoryIds: hiddenCategoryIds)
     }
 
     /// Inserts rows as already-synced server records.

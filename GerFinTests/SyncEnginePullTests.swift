@@ -64,6 +64,21 @@ struct SyncEnginePullTests {
         #expect(try JSONCoding.makeDecoder().decode(AccountDTO.self, from: try #require(record.serverJSON)).name == "Theirs")
     }
 
+    @Test func pullKeepsQueuedHiddenList() async throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        let repository = SettingsRepository(store: store, writer: writer)
+        try repository.setCategoryHidden("c1", hidden: true)
+        api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH users/settings")
+        let server = String(decoding: try JSONCoding.makeEncoder().encode(Fixtures.settings()), as: UTF8.self)
+        api.setReply(.json(#"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[\#(server)]},"deleted":[],"cursor":3,"hasMore":false}"#),
+                     for: "sync/changes")
+
+        await engine.syncNow()
+
+        let reader = LocalReader(store: store)
+        #expect(try reader.hiddenCategoryIds() == ["c1"])
+    }
+
     @Test func deletedRefsRemoveUnchangedRecords() async throws {
         try Fixtures.seed(store, [Fixtures.account("a1"), Fixtures.account("a2")])
         var edited = Fixtures.account("a2")
