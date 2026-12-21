@@ -8,19 +8,23 @@ struct DashboardView: View {
     @State private var showsList = false
     @State private var showsAccounts = false
     @State private var showsCategories = false
+    @State private var showsSettings = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
+    private let settingsScreens: SettingsScreens
     private let signIn: () -> Void
 
     init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
-         accountScreens: AccountScreens, categoryScreens: CategoryScreens, signIn: @escaping () -> Void) {
+         accountScreens: AccountScreens, categoryScreens: CategoryScreens,
+         settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
+        self.settingsScreens = settingsScreens
         self.signIn = signIn
     }
 
@@ -64,6 +68,8 @@ struct DashboardView: View {
                     Menu {
                         Button("dashboard.categories") { showsCategories = true }
                             .accessibilityIdentifier("dashboard.categories")
+                        Button("dashboard.settings") { showsSettings = true }
+                            .accessibilityIdentifier("dashboard.settings")
                         Button("auth.logout", role: .destructive) {
                             if model.hasUnsyncedChanges {
                                 confirmsLogout = true
@@ -98,6 +104,7 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showsList) { screens.list() }
             .navigationDestination(isPresented: $showsAccounts) { accountScreens.list() }
             .navigationDestination(isPresented: $showsCategories) { categoryScreens.list() }
+            .navigationDestination(isPresented: $showsSettings) { settingsScreens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
             } message: {
@@ -148,5 +155,6 @@ struct DashboardView: View {
                   accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
                   categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
                                                    settings: environment.settings),
+                  settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
                   signIn: {})
 }

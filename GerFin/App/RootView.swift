@@ -7,10 +7,16 @@ struct RootView: View {
     let environment: AppEnvironment
     @Environment(\.scenePhase) private var scenePhase
 
+    private func appCalendar() -> Calendar {
+        _ = environment.reader.revision
+        return environment.reader.appCalendar()
+    }
+
     var body: some View {
         @Bindable var session = environment.session
         Group {
             if session.isAuthenticated {
+                let calendar = appCalendar()
                 DashboardView(
                     model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
                                               coordinator: environment.coordinator),
@@ -19,8 +25,10 @@ struct RootView: View {
                     accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
                     categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
                                                      settings: environment.settings),
+                    settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
                     signIn: { environment.session.needsSignIn = true }
                 )
+                .environment(\.calendar, calendar)
             } else {
                 AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
             }

@@ -359,6 +359,22 @@ A dashboard card, worked out from on-device data:
   the category instead.
 - If the server refuses a delete (409), the change shows in failed changes.
 
+### 4.9 Settings (Live)
+
+- Opened from the profile menu on the dashboard ("Settings", below "Categories").
+- **Base currency**: the currency of the dashboard totals. The choices are the currencies of
+  the known exchange rates, USD and the current base currency.
+- **Default account**: "Last used" (the default) or one of the active accounts. "Last used"
+  means no default account is stored.
+- **First day of week**: "Phone" (the day set on the phone, shown in the row) or one of the
+  seven days, starting from the phone's first day. The choice sets the first column of every
+  calendar in the app, such as the date picker of the transaction sheet. It is kept on the
+  server with the other settings, so it applies on every device.
+- Each change is saved at once. A change to the value already stored sends nothing.
+- If the device has no settings yet, the rows are disabled and the screen says "Settings are
+  available after the first sync."
+- There is no language setting, no report setting and no profile editing.
+
 ---
 
 ## 5. Roadmap
@@ -370,7 +386,7 @@ A dashboard card, worked out from on-device data:
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
 | 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
-| 6 | Accounts and categories live; budgets, recurring transactions, settings planned | Partly live |
+| 6 | Accounts, categories and settings live; budgets and recurring transactions planned | Partly live |
 
 ### Not in scope for now
 

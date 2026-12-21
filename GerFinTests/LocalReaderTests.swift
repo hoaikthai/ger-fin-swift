@@ -22,6 +22,15 @@ struct LocalReaderTests {
         #expect(try reader.settings()?.baseCurrency == "USD")
     }
 
+    @Test func appCalendarUsesStoredFirstWeekday() throws {
+        var phone = Calendar(identifier: .gregorian)
+        phone.firstWeekday = 3
+        #expect(reader.appCalendar(phone: phone).firstWeekday == 3)
+
+        try Fixtures.seed(store, [Fixtures.settings(firstWeekday: 2)])
+        #expect(reader.appCalendar(phone: phone).firstWeekday == 2)
+    }
+
     @Test func categoryUsageCountsEveryKind() throws {
         try Fixtures.seed(store, [
             Fixtures.category("c"), Fixtures.category("child", parentId: "c"),

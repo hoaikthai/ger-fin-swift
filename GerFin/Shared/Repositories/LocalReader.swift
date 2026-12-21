@@ -72,6 +72,10 @@ final class LocalReader {
         try all(UserSettingsDTO.self).first
     }
 
+    func appCalendar(phone: Calendar = .autoupdatingCurrent) -> Calendar {
+        AppCalendar.make(firstWeekday: (try? settings()?.firstWeekday) ?? 0, phone: phone)
+    }
+
     func rates() throws -> [String: Double] {
         try store.rates()
     }
