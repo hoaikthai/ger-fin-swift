@@ -324,6 +324,41 @@ A dashboard card, worked out from on-device data:
 - If the server refuses a delete (409, because of transactions made on another device), the
   change shows in failed changes. "Discard" there brings the account back from its server copy.
 
+### 4.8 Categories (Live)
+
+#### The category list
+
+- Opened from the profile menu on the dashboard ("Categories", above "Log out").
+- A segmented control picks Expense or Income. It starts on Expense.
+- Top-level categories are sorted by name. Each is followed by its subcategories, sorted by
+  name and indented. Each row shows an icon and the name. Default categories show "Default".
+- The two default transfer categories are never listed.
+- A row that hasn't synced, or that failed to sync, shows the same marker as a transaction row.
+- Hidden categories are in a "Hidden" section. A visible subcategory of a hidden parent stays
+  under its parent, and the parent row shows in grey.
+- "+" opens the sheet to add a category of the selected type. Tapping a row opens the sheet to
+  edit it.
+
+#### The category sheet
+
+- A default category shows its name as read-only text and the Active switch. It cannot be
+  deleted.
+- An own category has a name, a type (Expense or Income), a parent and the Active switch.
+- The name is required. Spaces at the start and end are removed.
+- The parent is "None" or a top-level category of the same type. It cannot be itself.
+- The type cannot change when the category is in use or has subcategories. The parent cannot
+  change when the category has subcategories. The sheet says why.
+- Active off adds the category to the hidden list of the user settings. Hidden categories stay
+  in lists, rows and dashboard figures, but the transaction form does not offer them, nor
+  subcategories of a hidden parent. A transaction being edited keeps its own hidden category.
+- If the device has no settings yet, the Active switch is disabled until the next sync.
+- Save is available when the form is valid and, when editing, something changed. An edit sends
+  only the changed fields.
+- **Delete** is shown only when no transaction, recurring transaction, budget or subcategory
+  uses the category on the device. It asks for confirmation. Otherwise the sheet says to hide
+  the category instead.
+- If the server refuses a delete (409), the change shows in failed changes.
+
 ---
 
 ## 5. Roadmap
@@ -335,7 +370,7 @@ A dashboard card, worked out from on-device data:
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
 | 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
-| 6 | Accounts live; budgets, categories, recurring transactions, settings planned | Partly live |
+| 6 | Accounts and categories live; budgets, recurring transactions, settings planned | Partly live |
 
 ### Not in scope for now
 

@@ -17,6 +17,8 @@ struct RootView: View {
                     failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
                     screens: TransactionScreens(reader: environment.reader, repository: environment.transactions),
                     accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
+                    categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
+                                                     settings: environment.settings),
                     signIn: { environment.session.needsSignIn = true }
                 )
             } else {

@@ -7,17 +7,20 @@ struct DashboardView: View {
     @State private var route: TransactionSheetRoute?
     @State private var showsList = false
     @State private var showsAccounts = false
+    @State private var showsCategories = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let accountScreens: AccountScreens
+    private let categoryScreens: CategoryScreens
     private let signIn: () -> Void
 
     init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
-         accountScreens: AccountScreens, signIn: @escaping () -> Void) {
+         accountScreens: AccountScreens, categoryScreens: CategoryScreens, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
         self.accountScreens = accountScreens
+        self.categoryScreens = categoryScreens
         self.signIn = signIn
     }
 
@@ -59,6 +62,8 @@ struct DashboardView: View {
                     Button {} label: { Image(systemName: "bell") }
                         .accessibilityLabel(Text("dashboard.notifications"))
                     Menu {
+                        Button("dashboard.categories") { showsCategories = true }
+                            .accessibilityIdentifier("dashboard.categories")
                         Button("auth.logout", role: .destructive) {
                             if model.hasUnsyncedChanges {
                                 confirmsLogout = true
@@ -92,6 +97,7 @@ struct DashboardView: View {
             .sheet(item: $route) { screens.sheet($0) }
             .navigationDestination(isPresented: $showsList) { screens.list() }
             .navigationDestination(isPresented: $showsAccounts) { accountScreens.list() }
+            .navigationDestination(isPresented: $showsCategories) { categoryScreens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
             } message: {
@@ -140,5 +146,7 @@ struct DashboardView: View {
                   failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
                   screens: TransactionScreens(reader: environment.reader, repository: environment.transactions),
                   accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
+                  categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
+                                                   settings: environment.settings),
                   signIn: {})
 }

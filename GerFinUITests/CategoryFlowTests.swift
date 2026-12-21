@@ -1,0 +1,71 @@
+import XCTest
+
+final class CategoryFlowTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testAddAndHideCategory() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+
+        let menu = app.buttons["dashboard.accountMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        let categories = app.buttons["Categories"].firstMatch
+        XCTAssertTrue(categories.waitForExistence(timeout: 5))
+        categories.tap()
+
+        XCTAssertTrue(app.navigationBars["Categories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Food & Dining"].waitForExistence(timeout: 5))
+
+        let add = app.buttons["categories.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+
+        let name = app.textFields["category.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Pets")
+
+        let save = app.buttons["category.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        let row = app.staticTexts["Pets"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let active = app.switches["category.active"]
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+        active.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(active.value as? String, "0")
+
+        let saveHidden = app.buttons["category.save"]
+        XCTAssertTrue(saveHidden.isEnabled)
+        saveHidden.tap()
+
+        let hiddenHeader = app.staticTexts["Hidden"].firstMatch
+        XCTAssertTrue(hiddenHeader.waitForExistence(timeout: 5))
+        let pets = app.staticTexts["Pets"]
+        XCTAssertTrue(pets.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(pets.frame.minY, hiddenHeader.frame.minY)
+
+        app.navigationBars["Categories"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
+
+        let addTransaction = app.buttons["dashboard.add"]
+        XCTAssertTrue(addTransaction.waitForExistence(timeout: 5))
+        addTransaction.tap()
+
+        let food = app.buttons["transaction.category.cat-food"]
+        XCTAssertTrue(food.waitForExistence(timeout: 5))
+        let petsOption = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pets'"))
+        XCTAssertEqual(petsOption.count, 0)
+    }
+}
