@@ -39,6 +39,25 @@ final class CategoryFlowTests: XCTestCase {
 
         let row = app.staticTexts["Pets"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        app.navigationBars["Categories"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
+        let addVisible = app.buttons["dashboard.add"]
+        XCTAssertTrue(addVisible.waitForExistence(timeout: 5))
+        addVisible.tap()
+        XCTAssertTrue(app.buttons["transaction.category.cat-food"].waitForExistence(timeout: 5))
+        let visiblePets = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pets'")).firstMatch
+        XCTAssertTrue(visiblePets.waitForExistence(timeout: 5))
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
+
+        menu.tap()
+        XCTAssertTrue(categories.waitForExistence(timeout: 5))
+        categories.tap()
+        XCTAssertTrue(app.navigationBars["Categories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
         let active = app.switches["category.active"]
