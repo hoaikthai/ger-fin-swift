@@ -46,9 +46,9 @@ enum Fixtures {
     }
 
     static func settings(baseCurrency: String = "VND", defaultAccountId: String? = nil,
-                         hiddenCategoryIds: [String] = []) -> UserSettingsDTO {
+                         hiddenCategoryIds: [String] = [], firstWeekday: Int = 0) -> UserSettingsDTO {
         UserSettingsDTO(id: "settings-1", baseCurrency: baseCurrency, defaultAccountId: defaultAccountId,
-                        hiddenCategoryIds: hiddenCategoryIds)
+                        hiddenCategoryIds: hiddenCategoryIds, firstWeekday: firstWeekday)
     }
 
     /// Inserts rows as already-synced server records.

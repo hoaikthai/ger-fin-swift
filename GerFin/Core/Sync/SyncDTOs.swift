@@ -96,21 +96,25 @@ struct UserSettingsDTO: SyncDTO {
     var baseCurrency: String
     var defaultAccountId: String? = nil
     var hiddenCategoryIds: [String] = []
+    var firstWeekday: Int = 0
     var clientModifiedAt: Date? = nil
 
     init(id: String, cashFlowMonths: Int = 3, yearOverYearYears: Int = 2, baseCurrency: String,
-         defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], clientModifiedAt: Date? = nil) {
+         defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], firstWeekday: Int = 0,
+         clientModifiedAt: Date? = nil) {
         self.id = id
         self.cashFlowMonths = cashFlowMonths
         self.yearOverYearYears = yearOverYearYears
         self.baseCurrency = baseCurrency
         self.defaultAccountId = defaultAccountId
         self.hiddenCategoryIds = hiddenCategoryIds
+        self.firstWeekday = firstWeekday
         self.clientModifiedAt = clientModifiedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, cashFlowMonths, yearOverYearYears, baseCurrency, defaultAccountId, hiddenCategoryIds, clientModifiedAt
+        case id, cashFlowMonths, yearOverYearYears, baseCurrency, defaultAccountId, hiddenCategoryIds, firstWeekday,
+             clientModifiedAt
     }
 
     init(from decoder: any Decoder) throws {
@@ -121,6 +125,7 @@ struct UserSettingsDTO: SyncDTO {
         baseCurrency = try container.decode(String.self, forKey: .baseCurrency)
         defaultAccountId = try container.decodeIfPresent(String.self, forKey: .defaultAccountId)
         hiddenCategoryIds = try container.decodeIfPresent([String].self, forKey: .hiddenCategoryIds) ?? []
+        firstWeekday = try container.decodeIfPresent(Int.self, forKey: .firstWeekday) ?? 0
         clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
     }
 }

@@ -103,4 +103,97 @@ struct SettingsRepositoryTests {
         #expect(create.seq < merged.seq)
         #expect(try merged.payloadValue()["hiddenCategoryIds"] == .array([.string("d1"), .string(created.id)]))
     }
+
+    private func row() throws -> UserSettingsDTO {
+        try #require(try store.record(.userSettings, id: "settings-1")).decoded(UserSettingsDTO.self)
+    }
+
+    @Test func setBaseCurrencyWritesRowAndPayload() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setBaseCurrency("USD")
+
+        #expect(try row().baseCurrency == "USD")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(body["baseCurrency"] == .string("USD"))
+        guard case .object(let object) = body else { Issue.record("not an object"); return }
+        #expect(Set(object.keys) == ["baseCurrency", "clientModifiedAt"])
+    }
+
+    @Test func setDefaultAccountSendsId() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setDefaultAccount("a1")
+
+        #expect(try row().defaultAccountId == "a1")
+        #expect(try #require(try store.changes().first).payloadValue()["defaultAccountId"] == .string("a1"))
+    }
+
+    @Test func clearDefaultAccountSendsEmptyString() throws {
+        try Fixtures.seed(store, [Fixtures.settings(defaultAccountId: "a1")])
+
+        try repository.setDefaultAccount(nil)
+
+        #expect(try row().defaultAccountId == nil)
+        #expect(try #require(try store.changes().first).payloadValue()["defaultAccountId"] == .string(""))
+    }
+
+    @Test func setFirstWeekdayWritesNumber() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setFirstWeekday(2)
+
+        #expect(try row().firstWeekday == 2)
+        #expect(try #require(try store.changes().first).payloadValue()["firstWeekday"] == .number(2))
+    }
+
+    @Test func sameValueWritesNothing() throws {
+        try Fixtures.seed(store, [Fixtures.settings(baseCurrency: "VND", defaultAccountId: "a1", firstWeekday: 3)])
+
+        try repository.setBaseCurrency("VND")
+        try repository.setDefaultAccount("a1")
+        try repository.setFirstWeekday(3)
+
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func sameValueWritesNothingForNilDefault() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setDefaultAccount(nil)
+
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func writersWithoutSettingsThrow() throws {
+        #expect(throws: SettingsRepository.RepositoryError.settingsUnavailable) {
+            try repository.setBaseCurrency("USD")
+        }
+        #expect(throws: SettingsRepository.RepositoryError.settingsUnavailable) {
+            try repository.setDefaultAccount("a1")
+        }
+        #expect(throws: SettingsRepository.RepositoryError.settingsUnavailable) {
+            try repository.setFirstWeekday(2)
+        }
+    }
+
+    @Test func defaultAccountQueuesAfterUnsentAccountCreate() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        let accounts = AccountRepository(store: store, writer: ChangeWriter(store: store))
+        try repository.setBaseCurrency("USD")
+        let created = try accounts.create(name: "Cash", currency: "USD", initialBalance: 0, description: nil)
+
+        try repository.setDefaultAccount(created.id)
+
+        let changes = try store.changes()
+        let settings = changes.filter { $0.changeTarget.entity == .userSettings }
+        #expect(settings.count == 1)
+        let create = try #require(changes.first { $0.changeTarget.entity == .account })
+        let merged = try #require(settings.first)
+        #expect(create.seq < merged.seq)
+        #expect(merged.seq == changes.map(\.seq).max())
+        let body = try merged.payloadValue()
+        #expect(body["baseCurrency"] == .string("USD"))
+        #expect(body["defaultAccountId"] == .string(created.id))
+    }
 }

@@ -69,7 +69,7 @@ final class AccountFormModel {
         do {
             let accounts = try reader.all(AccountDTO.self)
             let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
-            var codes = Set(try reader.rates().keys).union([DashboardViewModel.fallbackCurrency, baseCurrency])
+            var codes = Set(CurrencyChoices.codes(rates: try reader.rates(), baseCurrency: baseCurrency))
             if let editingId {
                 guard let account = accounts.first(where: { $0.id == editingId }) else {
                     errorMessage = String(localized: "accounts.error.notFound")

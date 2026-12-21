@@ -53,6 +53,20 @@ struct SyncDTOsTests {
         #expect(settings.hiddenCategoryIds == [])
     }
 
+    @Test func decodesMissingFirstWeekdayAsZero() throws {
+        let json = #"{"id":"s1","baseCurrency":"VND"}"#
+        let settings = try JSONCoding.makeDecoder().decode(UserSettingsDTO.self, from: Data(json.utf8))
+
+        #expect(settings.firstWeekday == 0)
+    }
+
+    @Test func decodesFirstWeekday() throws {
+        let json = #"{"id":"s1","baseCurrency":"VND","firstWeekday":2}"#
+        let settings = try JSONCoding.makeDecoder().decode(UserSettingsDTO.self, from: Data(json.utf8))
+
+        #expect(settings.firstWeekday == 2)
+    }
+
     @Test func settingsRoundTripHiddenList() throws {
         let settings = UserSettingsDTO(id: "s1", baseCurrency: "VND", hiddenCategoryIds: ["c1", "c2"])
         let data = try JSONCoding.makeEncoder().encode(settings)
