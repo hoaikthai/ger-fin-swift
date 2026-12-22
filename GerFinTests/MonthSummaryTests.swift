@@ -14,4 +14,30 @@ struct MonthSummaryTests {
         #expect(summary.expenses == "≈ ₫300")
         #expect(summary.savings == "≈ −₫200")
     }
+
+    private func progress(left: Double, perDay: Double?, daysLeft: Int, over: Bool = false) -> BudgetProgress {
+        BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, perDay: perDay,
+                       isOverBudget: over, isApproximate: false)
+    }
+
+    @Test func budgetLineShowsPerDay() {
+        #expect(MonthSummary.budgetLine(progress(left: 600_000, perDay: 200_000, daysLeft: 3)) == "≈ ₫200,000/day · 3 days")
+        #expect(MonthSummary.budgetLine(progress(left: 200_000, perDay: 200_000, daysLeft: 1)) == "≈ ₫200,000/day · 1 day")
+    }
+
+    @Test func budgetLineShowsOver() {
+        #expect(MonthSummary.budgetLine(progress(left: -5, perDay: nil, daysLeft: 3, over: true)) == "Over budget")
+    }
+
+    @Test func noBudgetNoLine() {
+        #expect(MonthSummary.budgetLine(nil) == nil)
+        #expect(MonthSummary.budgetLine(progress(left: 0, perDay: nil, daysLeft: 3)) == nil)
+    }
+
+    @Test func listPerDayLineUsesSingularForOneDay() {
+        let one = String(localized: "budgets.perDay \("₫1") \(1)")
+        let two = String(localized: "budgets.perDay \("₫1") \(2)")
+        #expect(one == "≈ ₫1/day · 1 day left")
+        #expect(two == "≈ ₫1/day · 2 days left")
+    }
 }

@@ -106,10 +106,13 @@ Four tiles for the period from the 1st of the current month to today:
 | Income | Total money received |
 | Expenses | Total money spent (shown as a positive amount) |
 | Savings | Income minus expenses |
-| Budget Left | What remains of the overall monthly budget. Shows "—" if the user has no overall monthly budget. |
+| Budget Left | What remains of the overall budget of the current period. Shows "—" if the user has none. Tapping the tile opens the Budgets screen (§4.10). |
 
-The "overall monthly budget" is an active monthly budget that covers all spending, not a
-single category. Budget left = budget amount + amount carried over − spending so far.
+The "overall budget" is an active budget that covers all spending, not a single category.
+A monthly one is used first. Budget left = budget amount + amount carried over − spending so
+far. Under the value, a line shows "≈ amount/day · N days" (what can be spent each day until
+the period ends), or "Over budget" when spending is above the budget. No line shows when
+nothing is left to spend.
 
 ### 2.3 Spending
 
@@ -375,6 +378,25 @@ A dashboard card, worked out from on-device data:
   available after the first sync."
 - There is no language setting, no report setting and no profile editing.
 
+### 4.10 Budgets (Live)
+
+- Opened from the profile menu on the dashboard ("Budgets", between "Categories" and
+  "Settings") or by tapping the Budget Left tile.
+- The list has the sections Overall, Monthly, Yearly, Custom and Ended. A row shows the name
+  ("Overall" or the category), a progress bar, "X left of Y", then "≈ amount/day · N days
+  left", "Over budget by X" or "Nothing left", and the end date. A budget that is waiting
+  for its next period shows "New period soon". An ended budget shows "Ended" with its date.
+- **Add** (+): choose what the budget applies to (Overall or an expense category), the period
+  (Monthly, Yearly or Custom) and the amount in the base currency. A custom budget also has
+  an end date that is today or later. Monthly and yearly budgets have a Repeat switch: when
+  on, a new period starts when the current one ends. Roll over unspent money is available
+  only when Repeat is on. A custom budget does not repeat.
+- A budget cannot be added twice for the same category and period.
+- **Edit**: the amount, Repeat and Roll over can change. The target and the period cannot.
+- **Ended**: a budget that has passed its end date and does not repeat. Its fields are
+  disabled and it can only be deleted.
+- **Delete** removes the budget and all its periods after a confirmation.
+
 ---
 
 ## 5. Roadmap
@@ -386,7 +408,7 @@ A dashboard card, worked out from on-device data:
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
 | 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
-| 6 | Accounts, categories and settings live; budgets and recurring transactions planned | Partly live |
+| 6 | Accounts, categories, settings and budgets live; recurring transactions planned | Partly live |
 
 ### Not in scope for now
 

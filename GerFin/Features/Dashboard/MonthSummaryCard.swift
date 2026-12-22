@@ -5,6 +5,7 @@ struct MonthSummaryCard: View {
     let cashFlow: CashFlowFigure?
     let budgetLeft: BudgetProgress?
     let currency: String
+    var onBudgetTap: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -21,8 +22,12 @@ struct MonthSummaryCard: View {
                 GridRow {
                     SummaryItem(title: "dashboard.savings", systemImage: "banknote", color: AppColors.savings,
                                 value: summary?.savings, isPlaceholder: cashFlow == nil)
-                    SummaryItem(title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
-                                value: budgetText, isPlaceholder: cashFlow == nil)
+                    Button(action: onBudgetTap) {
+                        SummaryItem(title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
+                                    value: budgetText, detail: MonthSummary.budgetLine(budgetLeft),
+                                    isPlaceholder: cashFlow == nil)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -46,6 +51,14 @@ struct MonthSummary: Equatable {
     let expenses: String
     let savings: String
 
+    static func budgetLine(_ progress: BudgetProgress?) -> String? {
+        guard let progress else { return nil }
+        if progress.isOverBudget { return String(localized: "dashboard.budgetLeft.over") }
+        guard let perDay = progress.perDay else { return nil }
+        let amount = Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)
+        return String(localized: "dashboard.budgetLeft.perDay \(amount) \(progress.daysLeft)")
+    }
+
     init(cashFlow: CashFlowFigure, currency: String) {
         let approximate = cashFlow.isApproximate
         income = Formatters.currency(cashFlow.income, code: currency, approximate: approximate)
@@ -59,6 +72,7 @@ private struct SummaryItem: View {
     let systemImage: String
     let color: Color
     let value: String?
+    var detail: String?
     let isPlaceholder: Bool
 
     var body: some View {
@@ -74,6 +88,12 @@ private struct SummaryItem: View {
             Text(value ?? "₫0,000,000")
                 .font(.subheadline.bold())
                 .redacted(reason: isPlaceholder ? .placeholder : [])
+            if let detail {
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
     }

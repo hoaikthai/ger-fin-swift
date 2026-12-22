@@ -1,0 +1,123 @@
+import SwiftUI
+
+struct BudgetFormView: View {
+    @State private var model: BudgetFormModel
+    @State private var confirmsDelete = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(model: BudgetFormModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("budgets.form.target", selection: $model.categoryId) {
+                        Text("budgets.overall").tag(String?.none)
+                        ForEach(model.targets, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
+                    }
+                    .disabled(model.isEditing || model.isReadOnly)
+                    .accessibilityIdentifier("budgets.form.target")
+                    if !model.isEditing {
+                        Picker("budgets.form.type", selection: $model.periodType) {
+                            ForEach(BudgetPeriodType.allCases, id: \.self) { type in
+                                Text(type.title).tag(type)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("budgets.form.type")
+                    }
+                }
+                Section {
+                    HStack {
+                        AmountField(text: $model.amountText, currency: model.currency,
+                                    identifier: "budgets.form.amount", focusOnAppear: false)
+                        Text(model.currency)
+                            .foregroundStyle(.secondary)
+                    }
+                    .disabled(model.isReadOnly)
+                } footer: {
+                    if !model.isReadOnly, let message = model.validationMessage, !model.amountText.isEmpty {
+                        Text(message)
+                            .foregroundStyle(AppColors.expense)
+                    }
+                }
+                if model.periodType == .custom {
+                    Section {
+                        DatePicker("budgets.form.endDate", selection: $model.endDate,
+                                   in: model.minimumEndDate..., displayedComponents: .date)
+                            .disabled(model.isEditing)
+                    }
+                }
+                if model.showsRepeat {
+                    Section {
+                        Toggle("budgets.form.repeat", isOn: $model.isRepeating)
+                            .disabled(model.isReadOnly)
+                            .accessibilityIdentifier("budgets.form.repeat")
+                    } footer: {
+                        Text("budgets.form.repeat.footer")
+                    }
+                }
+                if model.showsRollover {
+                    Section {
+                        Toggle("budgets.form.rollover", isOn: $model.rollover)
+                            .disabled(model.isReadOnly)
+                            .accessibilityIdentifier("budgets.form.rollover")
+                    }
+                }
+                if model.isReadOnly {
+                    Section {
+                        Text("budgets.form.ended")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if model.isEditing {
+                    Section {
+                        Button("budgets.delete", role: .destructive) { confirmsDelete = true }
+                            .accessibilityIdentifier("budgets.form.delete")
+                            .confirmationDialog("budgets.delete.confirm", isPresented: $confirmsDelete,
+                                                titleVisibility: .visible) {
+                                Button("budgets.delete", role: .destructive) { close(if: model.delete()) }
+                                    .accessibilityIdentifier("budgets.form.deleteConfirm")
+                            }
+                    }
+                }
+            }
+            .navigationTitle(model.isEditing ? "budgets.form.edit" : "budgets.form.new")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("transactions.cancel") { dismiss() }
+                }
+                if !model.isReadOnly {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("transactions.save") { close(if: model.save()) }
+                            .disabled(!model.canSave)
+                            .accessibilityIdentifier("budgets.form.save")
+                    }
+                }
+            }
+            .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
+                get: { model.errorMessage != nil },
+                set: { if !$0 { model.dismissError() } }
+            )) {
+                Button("common.dismiss", role: .cancel) {}
+            }
+        }
+    }
+
+    private func close(if closes: Bool) {
+        if closes { dismiss() }
+    }
+}
+
+private extension BudgetPeriodType {
+    var title: LocalizedStringKey {
+        switch self {
+        case .monthly: "budgets.type.monthly"
+        case .yearly: "budgets.type.yearly"
+        case .custom: "budgets.type.custom"
+        }
+    }
+}

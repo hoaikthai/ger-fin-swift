@@ -8,22 +8,25 @@ struct DashboardView: View {
     @State private var showsList = false
     @State private var showsAccounts = false
     @State private var showsCategories = false
+    @State private var showsBudgets = false
     @State private var showsSettings = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
+    private let budgetScreens: BudgetScreens
     private let settingsScreens: SettingsScreens
     private let signIn: () -> Void
 
     init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
          accountScreens: AccountScreens, categoryScreens: CategoryScreens,
-         settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
+         budgetScreens: BudgetScreens, settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
+        self.budgetScreens = budgetScreens
         self.settingsScreens = settingsScreens
         self.signIn = signIn
     }
@@ -68,6 +71,8 @@ struct DashboardView: View {
                     Menu {
                         Button("dashboard.categories") { showsCategories = true }
                             .accessibilityIdentifier("dashboard.categories")
+                        Button("dashboard.budgets") { showsBudgets = true }
+                            .accessibilityIdentifier("dashboard.budgets")
                         Button("dashboard.settings") { showsSettings = true }
                             .accessibilityIdentifier("dashboard.settings")
                         Button("auth.logout", role: .destructive) {
@@ -104,6 +109,7 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showsList) { screens.list() }
             .navigationDestination(isPresented: $showsAccounts) { accountScreens.list() }
             .navigationDestination(isPresented: $showsCategories) { categoryScreens.list() }
+            .navigationDestination(isPresented: $showsBudgets) { budgetScreens.list() }
             .navigationDestination(isPresented: $showsSettings) { settingsScreens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
@@ -121,7 +127,8 @@ struct DashboardView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             balanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
-            MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency)
+            MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency,
+                             onBudgetTap: { showsBudgets = true })
             RecentTransactionsCard(items: nil, onSelect: { _ in }, onViewAll: {})
         case .unavailableOffline:
             Label("dashboard.unavailableOffline", systemImage: "wifi.slash")
@@ -131,7 +138,8 @@ struct DashboardView: View {
         case .ready(let content):
             balanceCard(netWorth: content.netWorth, monthNet: content.cashFlow.net,
                         currency: content.baseCurrency, pendingCount: content.pendingCount)
-            MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency)
+            MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency,
+                             onBudgetTap: { showsBudgets = true })
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
             QuickActionsCard { route = .new($0) }
             RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: { showsList = true })
@@ -155,6 +163,7 @@ struct DashboardView: View {
                   accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
                   categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
                                                    settings: environment.settings),
+                  budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
                   settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
                   signIn: {})
 }
