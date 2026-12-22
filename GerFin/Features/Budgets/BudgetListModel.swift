@@ -1,0 +1,86 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class BudgetListModel {
+    private(set) var sections: [BudgetSection] = []
+    private(set) var errorMessage: String?
+
+    @ObservationIgnored private let reader: LocalReader
+    @ObservationIgnored private let now: () -> Date
+
+    init(reader: LocalReader, now: @escaping () -> Date = Date.init) {
+        self.reader = reader
+        self.now = now
+    }
+
+    var revision: Int { reader.revision }
+    var isEmpty: Bool { sections.isEmpty }
+
+    func load() {
+        do {
+            sections = try makeSections()
+            errorMessage = nil
+        } catch {
+            errorMessage = String(localized: "errors.unexpected")
+        }
+    }
+
+    func dismissError() {
+        errorMessage = nil
+    }
+
+    private func makeSections() throws -> [BudgetSection] {
+        let now = now()
+        let series = BudgetSeries.make(from: try reader.all(BudgetDTO.self), now: now)
+        let categories = try reader.all(CategoryDTO.self)
+        let categoryNames = Dictionary(categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let current = series.filter { $0.status == .current }
+
+        var progressById: [String: BudgetProgress] = [:]
+        if let earliest = current.map(\.latest.periodStart).min() {
+            let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
+            let figures = DashboardFigures(accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
+                                           rates: try reader.rates())
+            let transactions = try reader.transactions(from: earliest, to: .distantFuture)
+            for item in current {
+                progressById[item.id] = figures.progress(item.latest, transactions: transactions,
+                                                         categories: categories, now: now)
+            }
+        }
+
+        func row(_ item: BudgetSeries) -> BudgetRowItem {
+            let name: String
+            if let categoryId = item.latest.categoryId {
+                name = categoryNames[categoryId] ?? String(localized: "dashboard.spending.uncategorized")
+            } else {
+                name = String(localized: "budgets.overall")
+            }
+            return BudgetRowItem(series: item, name: name, progress: progressById[item.id])
+        }
+
+        let typeOrder = BudgetPeriodType.allCases.map(\.rawValue)
+        func typeRank(_ item: BudgetSeries) -> Int {
+            typeOrder.firstIndex(of: item.latest.periodType) ?? typeOrder.count
+        }
+
+        let ended = series.filter { $0.status == .ended }
+            .sorted { $0.latest.periodEnd > $1.latest.periodEnd }
+        let open = series.filter { $0.status != .ended }
+        let overall = open.filter { $0.latest.categoryId == nil }
+            .sorted { typeRank($0) < typeRank($1) }
+        let byName: (BudgetSeries, BudgetSeries) -> Bool = {
+            row($0).name.localizedStandardCompare(row($1).name) == .orderedAscending
+        }
+
+        let all: [(BudgetSectionKind, [BudgetSeries])] = [
+            (.overall, overall),
+            (.monthly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "monthly" }.sorted(by: byName)),
+            (.yearly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "yearly" }.sorted(by: byName)),
+            (.custom, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "custom" }.sorted(by: byName)),
+            (.ended, ended),
+        ]
+        return all.filter { !$0.1.isEmpty }.map { BudgetSection(kind: $0.0, rows: $0.1.map(row)) }
+    }
+}
