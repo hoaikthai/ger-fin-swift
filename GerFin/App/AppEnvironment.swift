@@ -15,6 +15,7 @@ struct AppEnvironment {
     let transactions: TransactionRepository
     let accounts: AccountRepository
     let categories: CategoryRepository
+    let budgets: BudgetRepository
     let settings: SettingsRepository
     let engine: SyncEngine
     let network: any NetworkMonitoring
@@ -76,6 +77,7 @@ struct AppEnvironment {
                               writer: writer, transactions: TransactionRepository(store: store, writer: writer),
                               accounts: AccountRepository(store: store, writer: writer),
                               categories: CategoryRepository(store: store, writer: writer),
+                              budgets: BudgetRepository(store: store, writer: writer),
                               settings: SettingsRepository(store: store, writer: writer),
                               engine: engine, network: network, coordinator: coordinator)
     }

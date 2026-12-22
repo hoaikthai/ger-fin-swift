@@ -96,7 +96,7 @@ extension StubAPIClient {
           {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z"},
           {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
         ],
-        "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isActive":true}],
+        "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
         "recurringTransactions": [],
         "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
       },

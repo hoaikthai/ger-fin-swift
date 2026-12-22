@@ -68,8 +68,49 @@ struct BudgetDTO: SyncDTO {
     var currency: String
     var carriedOver: Double = 0
     var rollover: Bool = false
+    var isRepeating: Bool = true
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil
+
+    init(id: String, seriesId: String, categoryId: String? = nil, periodType: String, periodStart: Date,
+         periodEnd: Date, amount: Double, currency: String, carriedOver: Double = 0, rollover: Bool = false,
+         isRepeating: Bool = true, isActive: Bool = true, clientModifiedAt: Date? = nil) {
+        self.id = id
+        self.seriesId = seriesId
+        self.categoryId = categoryId
+        self.periodType = periodType
+        self.periodStart = periodStart
+        self.periodEnd = periodEnd
+        self.amount = amount
+        self.currency = currency
+        self.carriedOver = carriedOver
+        self.rollover = rollover
+        self.isRepeating = isRepeating
+        self.isActive = isActive
+        self.clientModifiedAt = clientModifiedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, seriesId, categoryId, periodType, periodStart, periodEnd, amount, currency, carriedOver, rollover,
+             isRepeating, isActive, clientModifiedAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        seriesId = try container.decode(String.self, forKey: .seriesId)
+        categoryId = try container.decodeIfPresent(String.self, forKey: .categoryId)
+        periodType = try container.decode(String.self, forKey: .periodType)
+        periodStart = try container.decode(Date.self, forKey: .periodStart)
+        periodEnd = try container.decode(Date.self, forKey: .periodEnd)
+        amount = try container.decode(Double.self, forKey: .amount)
+        currency = try container.decode(String.self, forKey: .currency)
+        carriedOver = try container.decodeIfPresent(Double.self, forKey: .carriedOver) ?? 0
+        rollover = try container.decodeIfPresent(Bool.self, forKey: .rollover) ?? false
+        isRepeating = try container.decodeIfPresent(Bool.self, forKey: .isRepeating) ?? true
+        isActive = try container.decodeIfPresent(Bool.self, forKey: .isActive) ?? true
+        clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
+    }
 }
 
 struct RecurringTransactionDTO: SyncDTO {

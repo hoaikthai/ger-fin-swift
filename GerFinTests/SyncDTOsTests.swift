@@ -53,6 +53,20 @@ struct SyncDTOsTests {
         #expect(settings.hiddenCategoryIds == [])
     }
 
+    @Test func decodesMissingIsRepeatingAsTrue() throws {
+        let json = #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND"}"#
+        let budget = try JSONCoding.makeDecoder().decode(BudgetDTO.self, from: Data(json.utf8))
+
+        #expect(budget.isRepeating)
+    }
+
+    @Test func decodesIsRepeatingFalse() throws {
+        let json = #"{"id":"b","seriesId":"s","periodType":"custom","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND","isRepeating":false}"#
+        let budget = try JSONCoding.makeDecoder().decode(BudgetDTO.self, from: Data(json.utf8))
+
+        #expect(budget.isRepeating == false)
+    }
+
     @Test func decodesMissingFirstWeekdayAsZero() throws {
         let json = #"{"id":"s1","baseCurrency":"VND"}"#
         let settings = try JSONCoding.makeDecoder().decode(UserSettingsDTO.self, from: Data(json.utf8))

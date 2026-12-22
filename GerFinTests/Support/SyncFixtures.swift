@@ -38,11 +38,12 @@ enum Fixtures {
     }
 
     static func budget(_ id: String = "bud-1", amount: Double = 5_000_000, currency: String = "VND",
-                       start: String = "2026-10-01T00:00:00Z", end: String = "2026-10-31T00:00:00Z",
-                       carriedOver: Double = 0, categoryId: String? = nil) -> BudgetDTO {
-        BudgetDTO(id: id, seriesId: "series-\(id)", categoryId: categoryId, periodType: "monthly",
+                       periodType: String = "monthly", start: String = "2026-10-01T00:00:00Z",
+                       end: String = "2026-10-31T00:00:00Z", carriedOver: Double = 0, categoryId: String? = nil,
+                       isRepeating: Bool = true, isActive: Bool = true, seriesId: String? = nil) -> BudgetDTO {
+        BudgetDTO(id: id, seriesId: seriesId ?? "series-\(id)", categoryId: categoryId, periodType: periodType,
                   periodStart: date(start), periodEnd: date(end), amount: amount, currency: currency,
-                  carriedOver: carriedOver)
+                  carriedOver: carriedOver, isRepeating: isRepeating, isActive: isActive)
     }
 
     static func settings(baseCurrency: String = "VND", defaultAccountId: String? = nil,
