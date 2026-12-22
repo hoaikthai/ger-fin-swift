@@ -70,13 +70,18 @@ final class DashboardViewModel {
                                        rates: try reader.rates())
         let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
         let windowStart = calendar.date(byAdding: .month, value: -(SpendingInsights.monthsShown - 1), to: monthStart) ?? monthStart
-        let budget = DashboardFigures.overallBudget(in: try reader.all(BudgetDTO.self), now: now)
-        let transactions = try reader.transactions(from: min(windowStart, budget?.periodStart ?? windowStart), to: .distantFuture)
-        let categoryNames = Dictionary(try reader.all(CategoryDTO.self).map { ($0.id, $0.name) },
-                                       uniquingKeysWith: { first, _ in first })
+        let budgets = try reader.all(BudgetDTO.self)
+        let leftBudget = DashboardFigures.overallBudget(in: budgets, now: now)
+        let insightsBudget = DashboardFigures.overallMonthlyBudget(in: budgets, now: now)
+        let earliestStart = [windowStart, leftBudget?.periodStart, insightsBudget?.periodStart].compactMap { $0 }.min() ?? windowStart
+        let transactions = try reader.transactions(from: earliestStart, to: .distantFuture)
+        let categories = try reader.all(CategoryDTO.self)
+        let categoryNames = Dictionary(categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let statuses = try reader.rowStatuses()
-        let budgetLeft = budget.map { figures.budgetLeft($0, transactions: transactions) }
-        let budgetInBase = budgetLeft.flatMap { figures.converter.convert($0.total, from: $0.currency, to: baseCurrency) }
+        let budgetLeft = leftBudget.map { figures.progress($0, transactions: transactions, categories: categories, now: now) }
+        let budgetInBase = insightsBudget.flatMap {
+            figures.converter.convert($0.amount + $0.carriedOver, from: $0.currency, to: baseCurrency)
+        }
 
         let currencies = figures.accountsById.mapValues(\.currency)
         let recent = try reader.latestTransactions(limit: Self.recentLimit).map { tx in

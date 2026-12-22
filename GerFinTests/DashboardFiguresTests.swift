@@ -82,7 +82,7 @@ struct DashboardFiguresTests {
         #expect(result == CashFlowFigure(income: 0, expense: -100, isApproximate: true))
     }
 
-    @Test func overallBudgetIsTheActiveMonthlyOneForToday() {
+    @Test func overallMonthlyBudgetIsTheActiveMonthlyOneForToday() {
         var inactive = Fixtures.budget("inactive")
         inactive.isActive = false
         let budgets = [
@@ -92,21 +92,55 @@ struct DashboardFiguresTests {
             Fixtures.budget("october"),
         ]
 
-        #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-10-31T22:00:00Z"))?.id == "october")
-        #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-11-01T00:00:00Z")) == nil)
+        #expect(DashboardFigures.overallMonthlyBudget(in: budgets, now: Fixtures.date("2026-10-31T22:00:00Z"))?.id == "october")
+        #expect(DashboardFigures.overallMonthlyBudget(in: budgets, now: Fixtures.date("2026-11-01T00:00:00Z")) == nil)
     }
 
-    @Test func budgetLeftSubtractsExpensesInItsPeriod() {
+    @Test func progressSubtractsExpensesInItsPeriod() {
         let budget = Fixtures.budget(amount: 5_000_000, carriedOver: 1_000_000)
-        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).budgetLeft(budget, transactions: [
+        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).progress(budget, transactions: [
             Fixtures.transaction("a", amount: -1_000_000, date: "2026-10-02T00:00:00Z"),
             Fixtures.transaction("usd", amount: -4, account: "usd", date: "2026-10-03T00:00:00Z"),
             Fixtures.transaction("last-day", amount: -500_000, date: "2026-10-31T23:00:00Z"),
             Fixtures.transaction("income", amount: 9_000_000, date: "2026-10-04T00:00:00Z"),
             Fixtures.transaction("leg", amount: -700_000, date: "2026-10-04T00:00:00Z", relatedId: "x"),
             Fixtures.transaction("november", amount: -1, date: "2026-11-01T00:00:00Z"),
-        ])
+        ], categories: [], now: Fixtures.date("2026-10-10T00:00:00Z"))
 
-        #expect(result == BudgetLeftFigure(remaining: 4_400_000, total: 6_000_000, currency: "VND", isApproximate: false))
+        #expect(result.left == 4_400_000)
+        #expect(result.total == 6_000_000)
+        #expect(result.spent == 1_600_000)
+        #expect(result.currency == "VND")
+        #expect(result.isApproximate == false)
+    }
+
+    private func overallRows() -> [BudgetDTO] {
+        [
+            Fixtures.budget("yearly", periodType: "yearly", start: "2026-01-01T00:00:00Z", end: "2026-12-31T00:00:00Z"),
+            Fixtures.budget("custom-late", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-20T00:00:00Z",
+                            isRepeating: false),
+            Fixtures.budget("custom-early", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-12T00:00:00Z",
+                            isRepeating: false),
+            Fixtures.budget("monthly"),
+        ]
+    }
+
+    @Test func overallPrefersMonthly() {
+        let now = Fixtures.date("2026-10-09T12:00:00Z")
+        #expect(DashboardFigures.overallBudget(in: overallRows(), now: now)?.id == "monthly")
+    }
+
+    @Test func overallFallsBackToCustomThenYearly() {
+        let now = Fixtures.date("2026-10-09T12:00:00Z")
+        let withoutMonthly = overallRows().filter { $0.id != "monthly" }
+        #expect(DashboardFigures.overallBudget(in: withoutMonthly, now: now)?.id == "custom-early")
+        let yearlyOnly = withoutMonthly.filter { $0.periodType == "yearly" }
+        #expect(DashboardFigures.overallBudget(in: yearlyOnly, now: now)?.id == "yearly")
+    }
+
+    @Test func overallIgnoresCategoryBudgets() {
+        let budgets = [Fixtures.budget("food", categoryId: "food")]
+        #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-10-09T12:00:00Z")) == nil)
+        #expect(DashboardFigures.overallMonthlyBudget(in: budgets, now: Fixtures.date("2026-10-09T12:00:00Z")) == nil)
     }
 }

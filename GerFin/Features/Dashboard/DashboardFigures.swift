@@ -15,14 +15,6 @@ struct CashFlowFigure: Equatable, Sendable {
     var net: Double { income + expense }
 }
 
-struct BudgetLeftFigure: Equatable, Sendable {
-    let remaining: Double
-    /// `amount + carriedOver`.
-    let total: Double
-    let currency: String
-    let isApproximate: Bool
-}
-
 /// Dashboard totals from synced rows with the API's formulas (design §7).
 struct DashboardFigures {
     let accountsById: [String: AccountDTO]
@@ -66,27 +58,37 @@ struct DashboardFigures {
         return figure
     }
 
-    /// The active overall (no category) monthly budget whose period contains `now`.
+    static func overallMonthlyBudget(in budgets: [BudgetDTO], now: Date) -> BudgetDTO? {
+        coveringOverall(in: budgets, now: now).first { $0.periodType == BudgetPeriodType.monthly.rawValue }
+    }
+
     static func overallBudget(in budgets: [BudgetDTO], now: Date) -> BudgetDTO? {
-        budgets.first {
-            $0.categoryId == nil && $0.periodType == "monthly" && $0.isActive
-                && $0.periodStart <= now && now < periodEnd(of: $0)
+        let covering = coveringOverall(in: budgets, now: now)
+        if let monthly = covering.first(where: { $0.periodType == BudgetPeriodType.monthly.rawValue }) { return monthly }
+        let custom = covering.filter { $0.periodType == BudgetPeriodType.custom.rawValue }
+        if let earliest = custom.min(by: { $0.periodEnd < $1.periodEnd }) { return earliest }
+        return covering.first { $0.periodType == BudgetPeriodType.yearly.rawValue }
+    }
+
+    private static func coveringOverall(in budgets: [BudgetDTO], now: Date) -> [BudgetDTO] {
+        budgets.filter {
+            $0.categoryId == nil && $0.isActive && $0.periodStart <= now && now < periodEnd(of: $0)
         }
     }
 
-    /// Exclusive end: the API stores the last day of the period as a UTC date.
     static func periodEnd(of budget: BudgetDTO) -> Date {
         budget.periodEnd.addingTimeInterval(24 * 60 * 60)
     }
 
-    /// `amount + carriedOver − spent`, where spent is the magnitude of non-transfer expenses in the
-    /// period, in the budget's currency (the API's `computeSpent`).
-    func budgetLeft(_ budget: BudgetDTO, transactions: [TransactionDTO]) -> BudgetLeftFigure {
+    func progress(_ budget: BudgetDTO, transactions: [TransactionDTO], categories: [CategoryDTO],
+                  now: Date) -> BudgetProgress {
         let end = Self.periodEnd(of: budget)
+        let targets = targetCategoryIds(of: budget, categories: categories)
         var spent = 0.0
         var approximate = false
         for tx in transactions where tx.type == .expense && !tx.isTransferLeg
-            && tx.transactionDate >= budget.periodStart && tx.transactionDate < end {
+            && tx.transactionDate >= budget.periodStart && tx.transactionDate < end
+            && (targets?.contains(tx.categoryId) ?? true) {
             guard let currency = accountsById[tx.accountId]?.currency,
                   let amount = converter.convert(abs(tx.amount), from: currency, to: budget.currency) else {
                 approximate = true
@@ -95,7 +97,18 @@ struct DashboardFigures {
             spent += amount
         }
         let total = budget.amount + budget.carriedOver
-        return BudgetLeftFigure(remaining: total - spent, total: total, currency: budget.currency, isApproximate: approximate)
+        let left = total - spent
+        let daysLeft = max(0, BudgetPeriod.utc.dateComponents([.day], from: BudgetPeriod.utcToday(now), to: end).day ?? 0)
+        return BudgetProgress(spent: spent, total: total, left: left, currency: budget.currency, daysLeft: daysLeft,
+                              perDay: left > 0 && daysLeft > 0 ? left / Double(daysLeft) : nil,
+                              isOverBudget: spent > total, isApproximate: approximate)
+    }
+
+    private func targetCategoryIds(of budget: BudgetDTO, categories: [CategoryDTO]) -> Set<String>? {
+        guard let categoryId = budget.categoryId else { return nil }
+        var ids: Set<String> = [categoryId]
+        for category in categories where category.parentId == categoryId { ids.insert(category.id) }
+        return ids
     }
 
     private func addBalanceEffect(of tx: TransactionDTO, sign: Double, to figure: inout Figure) {

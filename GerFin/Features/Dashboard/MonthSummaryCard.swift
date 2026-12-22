@@ -3,7 +3,7 @@ import SwiftUI
 struct MonthSummaryCard: View {
     /// `nil` while setting up (placeholder).
     let cashFlow: CashFlowFigure?
-    let budgetLeft: BudgetLeftFigure?
+    let budgetLeft: BudgetProgress?
     let currency: String
 
     var body: some View {
@@ -36,7 +36,7 @@ struct MonthSummaryCard: View {
     private var budgetText: String? {
         guard cashFlow != nil else { return nil }
         guard let budgetLeft else { return "—" }
-        return Formatters.currency(budgetLeft.remaining, code: budgetLeft.currency, approximate: budgetLeft.isApproximate)
+        return Formatters.currency(budgetLeft.left, code: budgetLeft.currency, approximate: budgetLeft.isApproximate)
     }
 }
 

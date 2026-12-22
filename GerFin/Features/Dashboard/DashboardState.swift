@@ -4,7 +4,7 @@ struct DashboardContent: Equatable {
     let baseCurrency: String
     let netWorth: Figure
     let cashFlow: CashFlowFigure
-    let budgetLeft: BudgetLeftFigure?
+    let budgetLeft: BudgetProgress?
     let recent: [TransactionItem]
     let insights: SpendingInsights
     /// Rows with queued changes (shown as "includes N pending").

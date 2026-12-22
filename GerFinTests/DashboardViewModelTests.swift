@@ -65,7 +65,10 @@ struct DashboardViewModelTests {
         #expect(content.baseCurrency == "VND")
         #expect(content.netWorth == Figure(amount: 10_000_000, isApproximate: false))
         #expect(content.cashFlow == CashFlowFigure(income: 5_000_000, expense: -1_000_000, isApproximate: false))
-        #expect(content.budgetLeft == BudgetLeftFigure(remaining: 2_000_000, total: 3_000_000, currency: "VND", isApproximate: false))
+        #expect(content.budgetLeft?.left == 2_000_000)
+        #expect(content.budgetLeft?.total == 3_000_000)
+        #expect(content.budgetLeft?.currency == "VND")
+        #expect(content.budgetLeft?.isApproximate == false)
         #expect(content.recent.map(\.id) == ["t-salary", "t-old"])
         #expect(content.recent.first?.categoryName == "Food")
         #expect(content.recent.first?.currency == "VND")
@@ -86,7 +89,27 @@ struct DashboardViewModelTests {
         #expect(content.recent.first?.id == "t-new")
         #expect(content.recent.first?.status == .pending)
         #expect(content.pendingCount == 1)
-        #expect(content.budgetLeft?.remaining == 1_800_000)
+        #expect(content.budgetLeft?.left == 1_800_000)
+    }
+
+    @Test func insightsUseOnlyMonthlyOverall() throws {
+        try Fixtures.seed(store, [
+            Fixtures.settings(baseCurrency: "VND"),
+            Fixtures.account("acc-1", balance: 10_000_000),
+            Fixtures.category("cat-1", name: "Food"),
+            Fixtures.budget(amount: 12_000_000, periodType: "yearly", start: "2026-01-01T00:00:00Z", end: "2026-12-31T00:00:00Z"),
+            Fixtures.transaction("t-old", amount: -1_000_000, date: "2026-10-02T09:00:00Z"),
+        ])
+        try store.state().lastSyncedAt = Fixtures.date("2026-10-09T08:00:00Z")
+        try store.save()
+
+        model.reload()
+
+        let content = try #require(content)
+        #expect(content.budgetLeft?.total == 12_000_000)
+        #expect(content.budgetLeft?.left == 11_000_000)
+        #expect(content.insights.projection != nil)
+        #expect(content.insights.projection?.budget == nil)
     }
 
     @Test func refreshSyncsThenShowsData() async throws {
