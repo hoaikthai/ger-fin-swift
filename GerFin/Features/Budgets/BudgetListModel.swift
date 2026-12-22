@@ -76,9 +76,9 @@ final class BudgetListModel {
 
         let all: [(BudgetSectionKind, [BudgetSeries])] = [
             (.overall, overall),
-            (.monthly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "monthly" }.sorted(by: byName)),
-            (.yearly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "yearly" }.sorted(by: byName)),
-            (.custom, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == "custom" }.sorted(by: byName)),
+            (.monthly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.monthly.rawValue }.sorted(by: byName)),
+            (.yearly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.yearly.rawValue }.sorted(by: byName)),
+            (.custom, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.custom.rawValue }.sorted(by: byName)),
             (.ended, ended),
         ]
         return all.filter { !$0.1.isEmpty }.map { BudgetSection(kind: $0.0, rows: $0.1.map(row)) }

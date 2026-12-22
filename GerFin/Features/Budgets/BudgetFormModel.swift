@@ -61,6 +61,11 @@ final class BudgetFormModel {
         set { storedAmountText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly) }
     }
 
+    var editingEndDate: Date? {
+        guard let original, original.periodType == BudgetPeriodType.custom.rawValue else { return nil }
+        return original.periodEnd
+    }
+
     var showsRepeat: Bool { periodType != .custom }
 
     var showsRollover: Bool { periodType != .custom && isRepeating }

@@ -19,7 +19,10 @@ struct BudgetFormView: View {
                     }
                     .disabled(model.isEditing || model.isReadOnly)
                     .accessibilityIdentifier("budgets.form.target")
-                    if !model.isEditing {
+                    if model.isEditing {
+                        LabeledContent("budgets.form.type") { Text(model.periodType.title) }
+                            .accessibilityIdentifier("budgets.form.type")
+                    } else {
                         Picker("budgets.form.type", selection: $model.periodType) {
                             ForEach(BudgetPeriodType.allCases, id: \.self) { type in
                                 Text(type.title).tag(type)
@@ -43,11 +46,17 @@ struct BudgetFormView: View {
                             .foregroundStyle(AppColors.expense)
                     }
                 }
-                if model.periodType == .custom {
+                if let endDate = model.editingEndDate {
+                    Section {
+                        LabeledContent("budgets.form.endDate") {
+                            Text(endDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
+                                                                    timeZone: BudgetPeriod.utc.timeZone)))
+                        }
+                    }
+                } else if model.periodType == .custom && !model.isEditing {
                     Section {
                         DatePicker("budgets.form.endDate", selection: $model.endDate,
                                    in: model.minimumEndDate..., displayedComponents: .date)
-                            .disabled(model.isEditing)
                     }
                 }
                 if model.showsRepeat {

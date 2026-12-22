@@ -115,11 +115,11 @@ private struct BudgetRow: View {
     @ViewBuilder
     private func status(_ progress: BudgetProgress) -> some View {
         if progress.isOverBudget {
-            Text("budgets.overBy \(Formatters.currency(abs(progress.left), code: progress.currency))")
+            Text("budgets.overBy \(Formatters.currency(abs(progress.left), code: progress.currency, approximate: progress.isApproximate))")
                 .font(.caption)
                 .foregroundStyle(AppColors.expense)
         } else if let perDay = progress.perDay {
-            Text("budgets.perDay \(Formatters.currency(perDay, code: progress.currency)) \(progress.daysLeft)")
+            Text("budgets.perDay \(Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)) \(progress.daysLeft)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else {

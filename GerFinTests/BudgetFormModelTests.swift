@@ -210,6 +210,22 @@ struct BudgetFormModelTests {
         #expect(body["isRepeating"] == nil)
     }
 
+    @Test func editCustomShowsEndDate() throws {
+        let row = Fixtures.budget("cus", periodType: "custom", start: "2026-12-20T00:00:00Z",
+                                  end: "2027-01-10T00:00:00Z", isRepeating: false)
+        let model = try model(rows: [row], editing: series(row))
+
+        #expect(model.editingEndDate == row.periodEnd)
+    }
+
+    @Test func editMonthlyHasNoEndDate() throws {
+        let row = decembers()
+        let model = try model(rows: [row], editing: series(row))
+
+        #expect(model.editingEndDate == nil)
+        #expect(try self.model().editingEndDate == nil)
+    }
+
     @Test func endedIsReadOnly() throws {
         let row = Fixtures.budget("oct")
         let model = try model(rows: [row], editing: series(row, status: .ended))
