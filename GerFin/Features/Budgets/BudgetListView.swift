@@ -95,6 +95,11 @@ private struct BudgetRow: View {
                     Text("budgets.leftOf \(Formatters.currency(progress.left, code: progress.currency, approximate: progress.isApproximate)) \(Formatters.currency(progress.total, code: progress.currency, approximate: progress.isApproximate))")
                         .font(.caption)
                     status(progress)
+                    if progress.upcoming > 0 {
+                        Text("budgets.recurringDue \(Formatters.currency(progress.upcoming, code: progress.currency, approximate: progress.isApproximate))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 } else if item.series.status == .renewing {
                     Text("budgets.renewing")
                         .font(.caption)

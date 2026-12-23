@@ -16,7 +16,7 @@ struct MonthSummaryTests {
     }
 
     private func progress(left: Double, perDay: Double?, daysLeft: Int, over: Bool = false) -> BudgetProgress {
-        BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, perDay: perDay,
+        BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, upcoming: 0, perDay: perDay,
                        isOverBudget: over, isApproximate: false)
     }
 

@@ -78,7 +78,10 @@ final class DashboardViewModel {
         let categories = try reader.all(CategoryDTO.self)
         let categoryNames = Dictionary(categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let statuses = try reader.rowStatuses()
-        let budgetLeft = leftBudget.map { figures.progress($0, transactions: transactions, categories: categories, now: now) }
+        let templates = try reader.all(RecurringTransactionDTO.self)
+        let budgetLeft = leftBudget.map {
+            figures.progress($0, transactions: transactions, categories: categories, templates: templates, now: now)
+        }
         let budgetInBase = insightsBudget.flatMap {
             figures.converter.convert($0.amount + $0.carriedOver, from: $0.currency, to: baseCurrency)
         }

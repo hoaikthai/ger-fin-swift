@@ -6,6 +6,7 @@ struct BudgetProgress: Equatable, Sendable {
     let left: Double
     let currency: String
     let daysLeft: Int
+    let upcoming: Double
     let perDay: Double?
     let isOverBudget: Bool
     let isApproximate: Bool

@@ -198,6 +198,7 @@
     "budgets.ends %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Ends %@" } } } },
     "budgets.endedOn %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Ended %@" } } } },
     "budgets.perDay %@ %lld" : { "extractionState" : "manual", "localizations" : { "en" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "≈ %1$@/day · %2$lld day left" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "≈ %1$@/day · %2$lld days left" } } } } } } },
+    "budgets.recurringDue %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ recurring still due" } } } },
     "budgets.form.type" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Period" } } } },
     "budgets.type.monthly" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Monthly" } } } },
     "budgets.type.yearly" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Yearly" } } } },

@@ -118,4 +118,20 @@ struct BudgetListModelTests {
 
         #expect(model.sections.flatMap(\.rows).map(\.series.latest.id) == ["b"])
     }
+
+    @Test func rowProgressCarriesUpcomingFromTemplates() throws {
+        try Fixtures.seed(store, [
+            Fixtures.account("acc-1"),
+            Fixtures.budget("overall"),
+            RecurringTransactionDTO(id: "r", type: .expense, amount: 100_000, description: "Rent", categoryId: "cat-1",
+                                    accountId: "acc-1", frequency: "weekly",
+                                    startDate: Fixtures.date("2026-10-01T12:00:00Z"),
+                                    nextDueDate: Fixtures.date("2026-10-10T12:00:00Z")),
+        ])
+
+        model.load()
+
+        let progress = try #require(model.sections.first?.rows.first?.progress)
+        #expect(progress.upcoming == 400_000)
+    }
 }

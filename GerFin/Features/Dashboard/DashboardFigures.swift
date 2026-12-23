@@ -81,7 +81,7 @@ struct DashboardFigures {
     }
 
     func progress(_ budget: BudgetDTO, transactions: [TransactionDTO], categories: [CategoryDTO],
-                  now: Date) -> BudgetProgress {
+                  templates: [RecurringTransactionDTO] = [], now: Date) -> BudgetProgress {
         let end = Self.periodEnd(of: budget)
         let targets = targetCategoryIds(of: budget, categories: categories)
         var spent = 0.0
@@ -96,11 +96,25 @@ struct DashboardFigures {
             }
             spent += amount
         }
+        var upcoming = 0.0
+        for template in templates where template.type == .expense && template.isActive
+            && (targets?.contains(template.categoryId) ?? true) {
+            let count = RecurrenceSchedule.occurrences(of: template, from: budget.periodStart, before: end).count
+            guard count > 0 else { continue }
+            guard let currency = accountsById[template.accountId]?.currency,
+                  let amount = converter.convert(abs(template.amount), from: currency, to: budget.currency) else {
+                approximate = true
+                continue
+            }
+            upcoming += amount * Double(count)
+        }
         let total = budget.amount + budget.carriedOver
         let left = total - spent
+        let perDayBase = left - upcoming
         let daysLeft = max(0, BudgetPeriod.utc.dateComponents([.day], from: BudgetPeriod.utcToday(now), to: end).day ?? 0)
         return BudgetProgress(spent: spent, total: total, left: left, currency: budget.currency, daysLeft: daysLeft,
-                              perDay: left > 0 && daysLeft > 0 ? left / Double(daysLeft) : nil,
+                              upcoming: upcoming,
+                              perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Double(daysLeft) : nil,
                               isOverBudget: spent > total, isApproximate: approximate)
     }
 

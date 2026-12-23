@@ -44,9 +44,10 @@ final class BudgetListModel {
             let figures = DashboardFigures(accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
                                            rates: try reader.rates())
             let transactions = try reader.transactions(from: earliest, to: .distantFuture)
+            let templates = try reader.all(RecurringTransactionDTO.self)
             for item in current {
                 progressById[item.id] = figures.progress(item.latest, transactions: transactions,
-                                                         categories: categories, now: now)
+                                                         categories: categories, templates: templates, now: now)
             }
         }
 
