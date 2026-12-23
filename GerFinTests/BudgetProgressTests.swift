@@ -133,7 +133,8 @@ struct BudgetProgressTests {
         #expect(result.upcoming == 200_000)
         #expect(result.left == 8_000_000)
         #expect(result.daysLeft == 9)
-        #expect(result.perDay == (8_000_000 - 200_000) / 9)
+        let expected: Double = 7_800_000.0 / 9.0
+        #expect(abs((result.perDay ?? 0) - expected) < 0.001)
     }
 
     @Test func upcomingExcludesIncomeInactiveAndEnded() {
