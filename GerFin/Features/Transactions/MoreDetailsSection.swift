@@ -6,22 +6,38 @@ struct MoreDetailsSection: View {
     let latestDate: Date
     var accounts: [AccountDTO] = []
     var accountId: Binding<String?>?
+    var repeatFrequency: Binding<RecurrenceFrequency?>?
+    var endDate: Binding<Date?>?
+    var nextDueDate: Date?
+    var repeatError: String?
     @State private var isExpanded: Bool
 
     init(description: Binding<String>, date: Binding<Date>, latestDate: Date,
-         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil, expanded: Bool = false) {
+         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
+         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
+         nextDueDate: Date? = nil, repeatError: String? = nil, expanded: Bool = false) {
         _description = description
         _date = date
         self.latestDate = latestDate
         self.accounts = accounts
         self.accountId = accountId
+        self.repeatFrequency = repeatFrequency
+        self.endDate = endDate
+        self.nextDueDate = nextDueDate
+        self.repeatError = repeatError
         _isExpanded = State(initialValue: expanded)
     }
 
     private var summary: String {
         let dateText = Formatters.date(date)
-        guard let name = accounts.first(where: { $0.id == accountId?.wrappedValue })?.name else { return dateText }
-        return String(localized: "transactions.moreDetails.summary \(name) \(dateText)")
+        let base: String
+        if let name = accounts.first(where: { $0.id == accountId?.wrappedValue })?.name {
+            base = String(localized: "transactions.moreDetails.summary \(name) \(dateText)")
+        } else {
+            base = dateText
+        }
+        guard let frequency = repeatFrequency?.wrappedValue else { return base }
+        return String(localized: "transactions.moreDetails.summary \(base) \(Self.title(frequency))")
     }
 
     var body: some View {
@@ -41,6 +57,9 @@ struct MoreDetailsSection: View {
                     }
                 }
                 DatePicker("transactions.date", selection: $date, in: ...latestDate, displayedComponents: .date)
+                if let repeatFrequency {
+                    repeatRows(repeatFrequency)
+                }
             }
             .padding(.top, 8)
         } label: {
@@ -51,6 +70,47 @@ struct MoreDetailsSection: View {
                     .foregroundStyle(.secondary)
             }
             .font(.subheadline)
+        }
+    }
+}
+
+extension MoreDetailsSection {
+    static func title(_ frequency: RecurrenceFrequency) -> String {
+        switch frequency {
+        case .daily: String(localized: "recurring.frequency.daily")
+        case .weekly: String(localized: "recurring.frequency.weekly")
+        case .monthly: String(localized: "recurring.frequency.monthly")
+        case .yearly: String(localized: "recurring.frequency.yearly")
+        }
+    }
+
+    @ViewBuilder
+    func repeatRows(_ frequency: Binding<RecurrenceFrequency?>) -> some View {
+        LabeledContent("transactions.repeat") {
+            Picker("transactions.repeat", selection: frequency) {
+                Text("transactions.repeat.never").tag(RecurrenceFrequency?.none)
+                ForEach(RecurrenceFrequency.allCases, id: \.self) { option in
+                    Text(Self.title(option)).tag(Optional(option))
+                }
+            }
+            .labelsHidden()
+            .accessibilityIdentifier("transaction.repeat")
+        }
+        if frequency.wrappedValue != nil, let endDate {
+            if let selected = endDate.wrappedValue {
+                DatePicker("transactions.endDate", selection: Binding(get: { selected }, set: { endDate.wrappedValue = $0 }),
+                           in: (nextDueDate ?? .distantPast)..., displayedComponents: .date)
+                    .accessibilityIdentifier("transaction.endDate")
+                Button("transactions.endDate.remove", role: .destructive) { endDate.wrappedValue = nil }
+            } else {
+                Button("transactions.endDate.add") { endDate.wrappedValue = nextDueDate ?? date }
+                    .accessibilityIdentifier("transaction.endDate")
+            }
+        }
+        if let repeatError {
+            Text(repeatError)
+                .font(.footnote)
+                .foregroundStyle(.red)
         }
     }
 }

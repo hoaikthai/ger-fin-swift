@@ -20,7 +20,7 @@ final class TransactionSheetModel {
     @ObservationIgnored private var hasLoadedTransfer = false
 
     init(route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+         recurring: RecurringRepository? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
         self.route = route
         self.reader = reader
         self.repository = repository
@@ -35,7 +35,8 @@ final class TransactionSheetModel {
             editingId = id
         }
         storedMode = initialMode
-        form = TransactionFormModel(reader: reader, repository: repository, editingId: editingId,
+        form = TransactionFormModel(reader: reader, repository: repository, recurring: recurring,
+                                    editingId: editingId,
                                     type: initialMode.transactionType ?? .expense, now: now, calendar: calendar)
         transfer = TransferFormModel(reader: reader, repository: repository, now: now, calendar: calendar)
     }

@@ -13,6 +13,8 @@ final class TransactionFormModel {
     var categoryId: String?
     var description = ""
     var date: Date
+    var repeatFrequency: RecurrenceFrequency?
+    var endDate: Date?
 
     private var storedType: TransactionType
     private var storedAmountText = ""
@@ -22,6 +24,7 @@ final class TransactionFormModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let repository: TransactionRepository
+    @ObservationIgnored private let recurring: RecurringRepository?
     @ObservationIgnored private let editingId: String?
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
@@ -29,10 +32,11 @@ final class TransactionFormModel {
     @ObservationIgnored private var usage: [String: Int] = [:]
     @ObservationIgnored private var hiddenIds: Set<String> = []
 
-    init(reader: LocalReader, repository: TransactionRepository, editingId: String? = nil,
-         type: TransactionType = .expense, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(reader: LocalReader, repository: TransactionRepository, recurring: RecurringRepository? = nil,
+         editingId: String? = nil, type: TransactionType = .expense, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
         self.reader = reader
         self.repository = repository
+        self.recurring = recurring
         self.editingId = editingId
         self.now = now
         self.calendar = calendar
@@ -73,8 +77,24 @@ final class TransactionFormModel {
 
     var latestDate: Date { max(now(), original?.transactionDate ?? .distantPast) }
 
+    var showsRepeat: Bool { !isEditing && recurring != nil }
+
+    var nextDueDate: Date? {
+        guard showsRepeat, let repeatFrequency else { return nil }
+        return RecurrenceSchedule.firstDue(start: RecurrenceSchedule.wireDay(date, calendar: calendar),
+                                           today: RecurrenceSchedule.wireDay(now(), calendar: calendar),
+                                           frequency: repeatFrequency)
+    }
+
+    var repeatError: String? {
+        guard let nextDueDate, let endDate,
+              RecurrenceSchedule.wireDay(endDate, calendar: calendar) < nextDueDate else { return nil }
+        return String(localized: "validation.recurring.endBeforeNext")
+    }
+
     var canSave: Bool {
         guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty else { return false }
+        guard repeatError == nil else { return false }
         guard isEditing else { return true }
         guard let original else { return false }
         return edit(from: original) != nil
@@ -123,7 +143,9 @@ final class TransactionFormModel {
                 try repository.update(editingId, edit)
             } else {
                 try repository.create(type: type, amount: signed(amount), description: savedDescription,
-                                      categoryId: categoryId, accountId: accountId, date: savedDate)
+                                      categoryId: categoryId, accountId: accountId, date: savedDate,
+                                      recurringTransactionId: try createTemplate(amount: amount, categoryId: categoryId,
+                                                                                 accountId: accountId)?.id)
             }
             errorMessage = nil
             return true
@@ -176,6 +198,15 @@ final class TransactionFormModel {
         let parts = DateComponents(year: dayParts.year, month: dayParts.month, day: dayParts.day,
                                    hour: time.hour, minute: time.minute, second: time.second)
         return calendar.date(from: parts) ?? day
+    }
+
+    private func createTemplate(amount: Double, categoryId: String, accountId: String) throws -> RecurringTransactionDTO? {
+        guard showsRepeat, let recurring, let repeatFrequency else { return nil }
+        let new = NewRecurring(type: type, amount: abs(amount), description: savedDescription,
+                               categoryId: categoryId, accountId: accountId, frequency: repeatFrequency,
+                               startDate: RecurrenceSchedule.wireDay(date, calendar: calendar),
+                               endDate: endDate.map { RecurrenceSchedule.wireDay($0, calendar: calendar) })
+        return try recurring.create(new, today: RecurrenceSchedule.wireDay(now(), calendar: calendar))
     }
 
     private func signed(_ amount: Double) -> Double {

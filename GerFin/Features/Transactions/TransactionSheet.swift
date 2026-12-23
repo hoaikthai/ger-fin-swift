@@ -4,8 +4,10 @@ struct TransactionSheet: View {
     @State private var model: TransactionSheetModel
     @Environment(\.dismiss) private var dismiss
 
-    init(route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository) {
-        _model = State(initialValue: TransactionSheetModel(route: route, reader: reader, repository: repository))
+    init(route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository,
+         recurring: RecurringRepository? = nil) {
+        _model = State(initialValue: TransactionSheetModel(route: route, reader: reader, repository: repository,
+                                                           recurring: recurring))
     }
 
     private var deleteAction: (() -> Void)? {

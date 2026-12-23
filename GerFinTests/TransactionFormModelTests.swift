@@ -28,10 +28,22 @@ struct TransactionFormModelTests {
 
     let store: LocalStore
     let repository: TransactionRepository
+    let recurring: RecurringRepository
 
     init() throws {
         store = try Fixtures.store()
-        repository = TransactionRepository(store: store, writer: ChangeWriter(store: store))
+        let writer = ChangeWriter(store: store)
+        repository = TransactionRepository(store: store, writer: writer)
+        recurring = RecurringRepository(store: store, writer: writer)
+    }
+
+    private func repeatModel(_ rows: [any SyncDTO], editingId: String? = nil) throws -> TransactionFormModel {
+        try Fixtures.seed(store, rows)
+        let model = TransactionFormModel(reader: LocalReader(store: store), repository: repository,
+                                         recurring: recurring, editingId: editingId, now: { Self.now },
+                                         calendar: Self.calendar)
+        model.load()
+        return model
     }
 
     private func model(_ rows: [any SyncDTO], editingId: String? = nil,
@@ -320,5 +332,92 @@ struct TransactionFormModelTests {
         ], editingId: "tx-1")
 
         #expect(Set(model.categories.map(\.name)) == ["Taxi", "Food"])
+    }
+
+    @Test func repeatSaveCreatesTemplateThenLinkedTransaction() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.amountText = "45000"
+        model.categoryId = "coffee"
+        model.repeatFrequency = .monthly
+
+        #expect(model.nextDueDate == Fixtures.date("2026-11-20T12:00:00Z"))
+        #expect(model.save())
+
+        let changes = try store.changes()
+        #expect(changes.count == 2)
+        #expect(changes[0].changeTarget == .recurringTransaction)
+        #expect(changes[1].changeTarget == .transaction)
+        guard case .object(let template) = try changes[0].payloadValue(),
+              case .object(let transaction) = try changes[1].payloadValue() else {
+            Issue.record("payload is not an object")
+            return
+        }
+        #expect(template["amount"] == .number(45_000))
+        #expect(template["frequency"] == .string("monthly"))
+        #expect(template["startDate"] == .date(Fixtures.date("2026-10-20T12:00:00Z")))
+        #expect(template["nextDueDate"] == .date(Fixtures.date("2026-11-20T12:00:00Z")))
+        #expect(transaction["amount"] == .number(-45_000))
+        #expect(transaction["recurringTransactionId"] == template["id"])
+    }
+
+    @Test func repeatNeverCreatesNoTemplate() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.amountText = "45000"
+        model.categoryId = "coffee"
+        model.endDate = Fixtures.date("2027-01-01T12:00:00Z")
+
+        #expect(model.save())
+
+        let changes = try store.changes()
+        #expect(changes.count == 1)
+        #expect(changes[0].changeTarget == .transaction)
+        #expect(model.nextDueDate == nil)
+    }
+
+    @Test func endDateBeforeNextDueBlocksSave() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.amountText = "45000"
+        model.categoryId = "coffee"
+        model.repeatFrequency = .monthly
+        model.endDate = Fixtures.date("2026-11-19T12:00:00Z")
+
+        #expect(!model.canSave)
+        #expect(model.repeatError == String(localized: "validation.recurring.endBeforeNext"))
+
+        model.endDate = Fixtures.date("2026-11-20T08:00:00Z")
+
+        #expect(model.canSave)
+        #expect(model.repeatError == nil)
+        #expect(model.save())
+        guard case .object(let template) = try store.changes()[0].payloadValue() else {
+            Issue.record("payload is not an object")
+            return
+        }
+        #expect(template["endDate"] == .date(Fixtures.date("2026-11-20T12:00:00Z")))
+    }
+
+    @Test func repeatHiddenWhenEditing() throws {
+        let model = try repeatModel(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+                                    editingId: "tx-1")
+        model.repeatFrequency = .weekly
+        model.description = "Changed"
+
+        #expect(!model.showsRepeat)
+        #expect(model.save())
+        #expect(try store.changes().allSatisfy { $0.changeTarget == .transaction })
+    }
+
+    @Test func showsRepeatOnlyWithRepository() throws {
+        #expect(try repeatModel(Self.accounts + Self.categories).showsRepeat)
+        #expect(try !model(Self.accounts + Self.categories).showsRepeat)
+    }
+
+    @Test func typeChangeKeepsRepeat() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.repeatFrequency = .weekly
+
+        model.type = .income
+
+        #expect(model.repeatFrequency == .weekly)
     }
 }

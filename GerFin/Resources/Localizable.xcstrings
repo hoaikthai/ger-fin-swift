@@ -211,6 +211,16 @@
     "budgets.form.ended" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This budget has ended." } } } },
     "budgets.delete" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete budget" } } } },
     "budgets.delete.confirm" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this budget and all its periods?" } } } },
-    "validation.budget.amount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter an amount greater than zero." } } } }
+    "validation.budget.amount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter an amount greater than zero." } } } },
+    "transactions.repeat" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repeat" } } } },
+    "transactions.repeat.never" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Never" } } } },
+    "transactions.endDate" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date" } } } },
+    "transactions.endDate.add" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add end date" } } } },
+    "transactions.endDate.remove" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove end date" } } } },
+    "recurring.frequency.daily" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily" } } } },
+    "recurring.frequency.weekly" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekly" } } } },
+    "recurring.frequency.monthly" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Monthly" } } } },
+    "recurring.frequency.yearly" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Yearly" } } } },
+    "validation.recurring.endBeforeNext" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the next due date" } } } }
   }
 }
