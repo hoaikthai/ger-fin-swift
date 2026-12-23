@@ -127,6 +127,10 @@ private struct BudgetRow: View {
             Text("budgets.perDay \(Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)) \(progress.daysLeft)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        } else if progress.isCommittedToRecurring {
+            Text("budgets.allCommitted")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         } else {
             Text("budgets.nothingLeft")
                 .font(.caption)

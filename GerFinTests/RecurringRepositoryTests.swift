@@ -130,6 +130,22 @@ struct RecurringRepositoryTests {
         #expect(keys(body) == ["isActive", "clientModifiedAt"])
     }
 
+    @Test func resumeKeepsFutureNextDue() throws {
+        try seedSynced(synced(next: "2027-02-01T12:00:00Z", active: false))
+
+        try repository.setActive("r", true, today: today)
+
+        #expect(try stored("r").nextDueDate == Fixtures.date("2027-02-01T12:00:00Z"))
+    }
+
+    @Test func resumeAfterMissedDatesMovesForwardToToday() throws {
+        try seedSynced(synced(frequency: "daily", next: "2026-12-01T12:00:00Z", active: false))
+
+        try repository.setActive("r", true, today: Fixtures.date("2026-12-23T12:00:00Z"))
+
+        #expect(try stored("r").nextDueDate == Fixtures.date("2026-12-23T12:00:00Z"))
+    }
+
     @Test func resumeAfterEndThrowsEnded() throws {
         try seedSynced(synced(end: "2026-12-15T12:00:00Z", active: false))
 
@@ -167,6 +183,18 @@ struct RecurringRepositoryTests {
         #expect(body["recurringTransactionId"] == JSONValue.null)
         let row = try #require(try store.record(.transaction, id: transaction.id)).decoded(TransactionDTO.self)
         #expect(row.recurringTransactionId == nil)
+    }
+
+    @Test func deleteSyncedTemplateKeepsUnsentLinkedTransaction() throws {
+        try seedSynced(synced())
+        let transaction = try transactions.create(type: .expense, amount: -500, description: "Rent", categoryId: "cat-1",
+                                                  accountId: "acc-1", date: today, recurringTransactionId: "r")
+
+        try repository.delete("r")
+
+        let row = try #require(try store.record(.transaction, id: transaction.id)).decoded(TransactionDTO.self)
+        #expect(row.recurringTransactionId == "r")
+        #expect(try store.changes().map(\.changeKind) == [.create, .delete])
     }
 
     @Test func deleteSyncedTemplateQueuesDelete() throws {

@@ -15,8 +15,9 @@ struct MonthSummaryTests {
         #expect(summary.savings == "≈ −₫200")
     }
 
-    private func progress(left: Double, perDay: Double?, daysLeft: Int, over: Bool = false) -> BudgetProgress {
-        BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, upcoming: 0, perDay: perDay,
+    private func progress(left: Double, perDay: Double?, daysLeft: Int, over: Bool = false,
+                          upcoming: Double = 0) -> BudgetProgress {
+        BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, upcoming: upcoming, perDay: perDay,
                        isOverBudget: over, isApproximate: false)
     }
 
@@ -27,6 +28,11 @@ struct MonthSummaryTests {
 
     @Test func budgetLineShowsOver() {
         #expect(MonthSummary.budgetLine(progress(left: -5, perDay: nil, daysLeft: 3, over: true)) == "Over budget")
+    }
+
+    @Test func budgetLineShowsAllCommitted() {
+        #expect(MonthSummary.budgetLine(progress(left: 300_000, perDay: nil, daysLeft: 3, upcoming: 500_000))
+            == "All of it is needed for recurring payments")
     }
 
     @Test func noBudgetNoLine() {

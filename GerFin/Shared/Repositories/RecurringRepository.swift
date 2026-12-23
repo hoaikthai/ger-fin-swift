@@ -98,7 +98,8 @@ final class RecurringRepository {
         var row = try liveRow(id)
         guard row.isActive != isActive else { return }
         if isActive, let frequency = RecurrenceFrequency(rawValue: row.frequency) {
-            let nextDue = RecurrenceSchedule.firstOccurrence(onOrAfter: today, start: row.startDate, frequency: frequency)
+            let from = row.nextDueDate.map { Self.utcDay($0) > Self.utcDay(today) ? $0 : today } ?? today
+            let nextDue = RecurrenceSchedule.firstOccurrence(onOrAfter: from, start: row.startDate, frequency: frequency)
             if let endDate = row.endDate, Self.utcDay(nextDue) > Self.utcDay(endDate) {
                 throw RepositoryError.ended
             }
@@ -109,7 +110,8 @@ final class RecurringRepository {
     }
 
     func delete(_ id: String) throws {
-        for record in try store.records(.transaction) where !record.deletedLocally {
+        let templateIsUnsent = try store.changes(forRow: id).contains { $0.changeKind == .create && $0.isUnsent }
+        for record in try store.records(.transaction) where templateIsUnsent && !record.deletedLocally {
             var transaction = try record.decoded(TransactionDTO.self)
             guard transaction.recurringTransactionId == id,
                   try store.changes(forRow: transaction.id).contains(where: { $0.changeKind == .create && $0.isUnsent })

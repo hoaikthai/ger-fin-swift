@@ -10,4 +10,6 @@ struct BudgetProgress: Equatable, Sendable {
     let perDay: Double?
     let isOverBudget: Bool
     let isApproximate: Bool
+
+    var isCommittedToRecurring: Bool { !isOverBudget && left > 0 && upcoming >= left }
 }

@@ -194,6 +194,7 @@
     "budgets.leftOf %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ left of %2$@" } } } },
     "budgets.overBy %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Over budget by %@" } } } },
     "budgets.nothingLeft" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Nothing left" } } } },
+    "budgets.allCommitted" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "All of it is needed for recurring payments" } } } },
     "budgets.renewing" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "New period soon" } } } },
     "budgets.ends %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Ends %@" } } } },
     "budgets.endedOn %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Ended %@" } } } },

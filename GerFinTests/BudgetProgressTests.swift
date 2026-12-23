@@ -184,4 +184,19 @@ struct BudgetProgressTests {
         #expect(result.perDay == nil)
         #expect(result.isOverBudget == false)
     }
+
+    @Test func upcomingAboveLeftIsCommittedNotOver() {
+        let result = upcoming([template(amount: 5_000_000)])
+        #expect(result.upcoming > result.left)
+        #expect(result.left > 0)
+        #expect(result.perDay == nil)
+        #expect(result.isOverBudget == false)
+        #expect(result.isCommittedToRecurring)
+    }
+
+    @Test func plainProgressIsNotCommitted() {
+        #expect(upcoming([template()]).isCommittedToRecurring == false)
+        #expect(progress(december, [Fixtures.transaction("a", amount: -3_100_000, date: "2026-12-01T09:00:00Z")],
+                         now: "2026-12-02T12:00:00Z").isCommittedToRecurring == false)
+    }
 }

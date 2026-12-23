@@ -94,12 +94,17 @@ struct RecurringFormView: View {
     private var endDateRows: some View {
         if let selected = model.endDate {
             DatePicker("transactions.endDate", selection: Binding(get: { selected }, set: { model.endDate = $0 }),
-                       displayedComponents: .date)
+                       in: model.minimumEndDate..., displayedComponents: .date)
                 .accessibilityIdentifier("recurring.endDate")
             Button("transactions.endDate.remove", role: .destructive) { model.endDate = nil }
         } else {
-            Button("transactions.endDate.add") { model.endDate = Date() }
+            Button("transactions.endDate.add") { model.addEndDate() }
                 .accessibilityIdentifier("recurring.endDate")
+        }
+        if let error = model.endDateError {
+            Text(error)
+                .font(.footnote)
+                .foregroundStyle(.red)
         }
     }
 

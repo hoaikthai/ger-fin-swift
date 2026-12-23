@@ -27,7 +27,8 @@ struct RecurringFormModelTests {
     }
 
     private func model(_ template: RecurringTransactionDTO? = nil, extra: [any SyncDTO] = [],
-                       settings: UserSettingsDTO? = nil) throws -> RecurringFormModel {
+                       settings: UserSettingsDTO? = nil, now: Date? = nil) throws -> RecurringFormModel {
+        let now = now ?? self.now
         try Fixtures.seed(store, [template ?? self.template(), settings ?? Fixtures.settings(), Fixtures.account("acc-1", currency: "USD"),
                                   Fixtures.category("cat-1", name: "Rent"), Fixtures.category("cat-2", name: "Bills")] + extra)
         let model = RecurringFormModel(reader: LocalReader(store: store), repository: repository, editingId: "rec-1",
@@ -196,6 +197,54 @@ struct RecurringFormModelTests {
         #expect(!model.resume())
         #expect(model.errorMessage == String(localized: "recurring.resume.unavailable"))
         #expect(try stored().isActive == false)
+    }
+
+    @Test func resumeKeepsFutureNextDue() throws {
+        let model = try model(template(next: "2027-01-23T12:00:00Z", active: false))
+
+        #expect(model.resume())
+
+        #expect(try stored().nextDueDate == Fixtures.date("2027-01-23T12:00:00Z"))
+    }
+
+    @Test func canResumeUsesLaterOfTodayAndNextDue() throws {
+        let model = try model(template(start: "2026-01-10T12:00:00Z", next: "2027-02-10T12:00:00Z",
+                                       end: "2027-01-20T12:00:00Z", active: false))
+
+        #expect(!model.canResume)
+        #expect(model.resumeBlockedReason == String(localized: "recurring.resume.unavailable"))
+    }
+
+    @Test func resumeUsesUTCDayAsToday() throws {
+        let model = try model(template(frequency: "daily", next: "2026-12-01T12:00:00Z", active: false),
+                              now: Fixtures.date("2026-12-23T20:00:00Z"))
+
+        #expect(model.resume())
+
+        #expect(try stored().nextDueDate == Fixtures.date("2026-12-23T12:00:00Z"))
+    }
+
+    @Test func addEndDateDefaultsToLocalDayOfNextDue() throws {
+        let model = try model(template(next: "2027-01-23T12:00:00Z"))
+
+        model.addEndDate()
+
+        let expected = calendar.date(from: DateComponents(year: 2027, month: 1, day: 23))
+        #expect(model.endDate == expected)
+        #expect(model.minimumEndDate == expected)
+    }
+
+    @Test func endDateBeforeNextDueBlocksSave() throws {
+        let model = try model(template(next: "2027-01-23T12:00:00Z"))
+        model.endDate = calendar.date(from: DateComponents(year: 2027, month: 1, day: 22))
+
+        #expect(!model.canSave)
+        #expect(model.endDateError == String(localized: "validation.recurring.endBeforeNext"))
+        #expect(!model.save())
+
+        model.endDate = calendar.date(from: DateComponents(year: 2027, month: 1, day: 23))
+        #expect(model.endDateError == nil)
+        #expect(model.canSave)
     }
 
     @Test func wholeOnlyCurrencyParsesLikeTransactionForm() throws {

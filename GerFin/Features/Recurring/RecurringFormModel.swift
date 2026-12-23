@@ -54,7 +54,8 @@ final class RecurringFormModel {
     }
 
     var canSave: Bool {
-        guard let original, let amount, amount > 0, categoryId != nil, accountId != nil, !savedDescription.isEmpty else {
+        guard let original, let amount, amount > 0, categoryId != nil, accountId != nil, !savedDescription.isEmpty,
+              endDateError == nil else {
             return false
         }
         return edit(from: original) != nil
@@ -63,13 +64,29 @@ final class RecurringFormModel {
     var resumeBlockedReason: String? {
         guard let original, !original.isActive, let frequency = RecurrenceFrequency(rawValue: original.frequency),
               let endDate = original.endDate else { return nil }
-        let next = RecurrenceSchedule.firstOccurrence(onOrAfter: today, start: original.startDate, frequency: frequency)
+        let from = original.nextDueDate.map { Self.utcDay($0) > Self.utcDay(today) ? $0 : today } ?? today
+        let next = RecurrenceSchedule.firstOccurrence(onOrAfter: from, start: original.startDate, frequency: frequency)
         return Self.utcDay(next) > Self.utcDay(endDate) ? String(localized: "recurring.resume.unavailable") : nil
     }
 
     var canResume: Bool {
         guard let original else { return false }
         return !original.isActive && resumeBlockedReason == nil
+    }
+
+    var minimumEndDate: Date {
+        original?.nextDueDate.map(localDay) ?? calendar.startOfDay(for: now())
+    }
+
+    var endDateError: String? {
+        guard let original, let nextDue = original.nextDueDate, let endDate else { return nil }
+        let wire = RecurrenceSchedule.wireDay(endDate, calendar: calendar)
+        if let stored = original.endDate, Self.utcDay(wire) == Self.utcDay(stored) { return nil }
+        return Self.utcDay(wire) < Self.utcDay(nextDue) ? String(localized: "validation.recurring.endBeforeNext") : nil
+    }
+
+    func addEndDate() {
+        endDate = minimumEndDate
     }
 
     func load() {
@@ -123,7 +140,7 @@ final class RecurringFormModel {
         errorMessage = nil
     }
 
-    private var today: Date { RecurrenceSchedule.wireDay(now(), calendar: calendar) }
+    private var today: Date { RecurrenceSchedule.wireDay(now(), calendar: BudgetPeriod.utc) }
 
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 

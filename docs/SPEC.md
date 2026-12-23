@@ -411,15 +411,21 @@ A dashboard card, worked out from on-device data:
   section.
 - **Edit**: the amount, description, category, account, frequency and end date can change. The
   start date is read-only. A change applies to future entries only; entries that exist stay as
-  they are. Pause stops new entries. Resume continues from the first occurrence on or after
-  today and is not available when that date is after the end date. Delete removes the template
-  after a confirmation; entries that exist stay in the transaction list.
+  they are. Pause stops new entries. Resume moves the next due date forward: to the first
+  occurrence on or after the later of today and the current next due date. Resume is not
+  available when that date is after the end date. A new end date must not be before the next due
+  date. Delete removes the template after a confirmation; entries that exist stay in the
+  transaction list.
 - **Entries**: an entry created by a template shows a repeat icon in the transaction list and uses
-  the description of the template. Dates and "today" use the UTC calendar date. The server creates
+  the description of the template. When a template is created, "today" is the local calendar day
+  (sent as 12:00 UTC of that day). The resume rule, the server job and the budget figures use the
+  UTC calendar date as "today" and compare UTC calendar dates. The server creates
   due entries at startup and every hour; the app then receives them with the next sync. There is
   no back-fill of entries missed before a template started.
 - **Budgets**: an active template that is still due in the current budget period reduces the
-  amount left; the budget row shows "amount recurring still due".
+  per-day figure only; the amount left does not change. The budget row shows "amount recurring
+  still due". When the amount still due is equal to or more than the amount left, the row shows
+  "All of it is needed for recurring payments".
 
 ---
 

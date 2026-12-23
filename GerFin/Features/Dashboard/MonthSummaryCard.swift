@@ -54,6 +54,7 @@ struct MonthSummary: Equatable {
     static func budgetLine(_ progress: BudgetProgress?) -> String? {
         guard let progress else { return nil }
         if progress.isOverBudget { return String(localized: "dashboard.budgetLeft.over") }
+        if progress.isCommittedToRecurring { return String(localized: "budgets.allCommitted") }
         guard let perDay = progress.perDay else { return nil }
         let amount = Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)
         return String(localized: "dashboard.budgetLeft.perDay \(amount) \(progress.daysLeft)")
