@@ -10,11 +10,12 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
     let date: Date
     let status: RowSyncStatus?
     let isTransfer: Bool
+    let isRecurring: Bool
 
     var isIncome: Bool { type == .income }
 
     init(id: String, type: TransactionType, amount: Double, description: String, categoryName: String?,
-         currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool) {
+         currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool, isRecurring: Bool = false) {
         self.id = id
         self.type = type
         self.amount = amount
@@ -24,6 +25,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
         self.date = date
         self.status = status
         self.isTransfer = isTransfer
+        self.isRecurring = isRecurring
     }
 
     init(_ tx: TransactionDTO, categoryNames: [String: String], currencies: [String: String],
@@ -31,7 +33,8 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
         self.init(id: tx.id, type: tx.type, amount: tx.amount, description: tx.description,
                   categoryName: categoryNames[tx.categoryId],
                   currency: currencies[tx.accountId] ?? fallbackCurrency,
-                  date: tx.transactionDate, status: status, isTransfer: tx.relatedTransactionId != nil)
+                  date: tx.transactionDate, status: status, isTransfer: tx.relatedTransactionId != nil,
+                  isRecurring: tx.recurringTransactionId != nil)
     }
 
     static let placeholder = TransactionItem(id: "placeholder", type: .expense, amount: -100_000,

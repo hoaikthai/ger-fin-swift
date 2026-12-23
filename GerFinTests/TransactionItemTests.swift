@@ -20,4 +20,14 @@ struct TransactionItemTests {
         #expect(item.currency == "VND")
         #expect(!item.isTransfer)
     }
+
+    @Test func recurringFlag() {
+        var generated = Fixtures.transaction("t1")
+        generated.recurringTransactionId = "rec-1"
+        func item(_ tx: TransactionDTO) -> TransactionItem {
+            TransactionItem(tx, categoryNames: [:], currencies: [:], fallbackCurrency: "VND", status: nil)
+        }
+        #expect(item(generated).isRecurring)
+        #expect(!item(Fixtures.transaction("t2")).isRecurring)
+    }
 }

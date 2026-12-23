@@ -397,6 +397,30 @@ A dashboard card, worked out from on-device data:
   disabled and it can only be deleted.
 - **Delete** removes the budget and all its periods after a confirmation.
 
+### 4.11 Recurring transactions (Live)
+
+- **Repeat row**: the add-transaction form has a Repeat row under "More details" for expenses and
+  incomes (not transfers). Choose Never, Daily, Weekly, Monthly or Yearly. A repeating
+  transaction can have an end date that is not before its next due date. The transaction is saved
+  as the first entry and as a template that creates the next entries. An existing transaction
+  cannot be made to repeat.
+- **Recurring screen**: opened from the profile menu on the dashboard ("Recurring", after
+  "Budgets"). The list has the sections Active and Ended. A row shows the description, the signed
+  amount, the frequency and "Next: date". A paused template shows "Paused". A template that has
+  passed its end date shows "Ended" with its date. Paused and ended templates are in the Ended
+  section.
+- **Edit**: the amount, description, category, account, frequency and end date can change. The
+  start date is read-only. A change applies to future entries only; entries that exist stay as
+  they are. Pause stops new entries. Resume continues from the first occurrence on or after
+  today and is not available when that date is after the end date. Delete removes the template
+  after a confirmation; entries that exist stay in the transaction list.
+- **Entries**: an entry created by a template shows a repeat icon in the transaction list and uses
+  the description of the template. Dates and "today" use the UTC calendar date. The server creates
+  due entries at startup and every hour; the app then receives them with the next sync. There is
+  no back-fill of entries missed before a template started.
+- **Budgets**: an active template that is still due in the current budget period reduces the
+  amount left; the budget row shows "amount recurring still due".
+
 ---
 
 ## 5. Roadmap
@@ -408,7 +432,7 @@ A dashboard card, worked out from on-device data:
 | 3 | Offline-first storage and sync, sync banner, failed-change handling | Live |
 | 4 | Spending card | Live |
 | 5 | Transaction screens (add, edit, delete, transfer, view all) | Live |
-| 6 | Accounts, categories, settings and budgets live; recurring transactions planned | Partly live |
+| 6 | Accounts, categories, settings, budgets and recurring transactions live | Live |
 
 ### Not in scope for now
 

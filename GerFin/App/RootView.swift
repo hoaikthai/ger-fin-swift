@@ -27,6 +27,7 @@ struct RootView: View {
                     categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
                                                      settings: environment.settings),
                     budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
+                    recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
                     settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
                     signIn: { environment.session.needsSignIn = true }
                 )

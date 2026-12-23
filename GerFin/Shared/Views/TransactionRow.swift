@@ -18,6 +18,10 @@ struct TransactionRow: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     Text(item.categoryName ?? "")
+                    if item.isRecurring {
+                        Image(systemName: "repeat")
+                            .accessibilityLabel(Text("recurring.repeatIcon"))
+                    }
                     SyncStatusMarker(status: item.status, pendingIdentifier: "transaction.pending")
                 }
                 .font(.caption)

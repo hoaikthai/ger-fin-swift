@@ -9,24 +9,27 @@ struct DashboardView: View {
     @State private var showsAccounts = false
     @State private var showsCategories = false
     @State private var showsBudgets = false
+    @State private var showsRecurring = false
     @State private var showsSettings = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
     private let budgetScreens: BudgetScreens
+    private let recurringScreens: RecurringScreens
     private let settingsScreens: SettingsScreens
     private let signIn: () -> Void
 
     init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
          accountScreens: AccountScreens, categoryScreens: CategoryScreens,
-         budgetScreens: BudgetScreens, settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
+         budgetScreens: BudgetScreens, recurringScreens: RecurringScreens, settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
         self.budgetScreens = budgetScreens
+        self.recurringScreens = recurringScreens
         self.settingsScreens = settingsScreens
         self.signIn = signIn
     }
@@ -73,6 +76,8 @@ struct DashboardView: View {
                             .accessibilityIdentifier("dashboard.categories")
                         Button("dashboard.budgets") { showsBudgets = true }
                             .accessibilityIdentifier("dashboard.budgets")
+                        Button("dashboard.recurring") { showsRecurring = true }
+                            .accessibilityIdentifier("dashboard.recurring")
                         Button("dashboard.settings") { showsSettings = true }
                             .accessibilityIdentifier("dashboard.settings")
                         Button("auth.logout", role: .destructive) {
@@ -110,6 +115,7 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showsAccounts) { accountScreens.list() }
             .navigationDestination(isPresented: $showsCategories) { categoryScreens.list() }
             .navigationDestination(isPresented: $showsBudgets) { budgetScreens.list() }
+            .navigationDestination(isPresented: $showsRecurring) { recurringScreens.list() }
             .navigationDestination(isPresented: $showsSettings) { settingsScreens.list() }
             .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
@@ -165,6 +171,7 @@ struct DashboardView: View {
                   categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
                                                    settings: environment.settings),
                   budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
+                  recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
                   settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
                   signIn: {})
 }
