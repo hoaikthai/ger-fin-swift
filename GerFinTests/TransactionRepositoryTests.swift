@@ -24,6 +24,19 @@ struct TransactionRepositoryTests {
         #expect(UUID(uuidString: id) != nil)
     }
 
+    @Test func createSendsRecurringLink() throws {
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+        let linked = try repository.create(type: .expense, amount: -1, description: "a", categoryId: "c",
+                                           accountId: "a", date: date, recurringTransactionId: "rec-1")
+        let plain = try repository.create(type: .expense, amount: -1, description: "b", categoryId: "c",
+                                          accountId: "a", date: date)
+
+        #expect(linked.recurringTransactionId == "rec-1")
+        #expect(try payload(0)["recurringTransactionId"] == .string("rec-1"))
+        #expect(plain.recurringTransactionId == nil)
+        #expect(try payload(1)["recurringTransactionId"] == nil)
+    }
+
     @Test func createQueuesFullCreateBody() throws {
         let date = Fixtures.date("2026-10-09T12:00:00Z")
         let row = try repository.create(type: .expense, amount: -45_000, description: "Lunch",

@@ -38,17 +38,21 @@ final class TransactionRepository {
 
     @discardableResult
     func create(type: TransactionType, amount: Double, description: String, categoryId: String,
-                accountId: String, date: Date) throws -> TransactionDTO {
+                accountId: String, date: Date,
+                recurringTransactionId: String? = nil) throws -> TransactionDTO {
         let row = TransactionDTO(id: makeId(), type: type, amount: amount, description: description,
-                                 categoryId: categoryId, accountId: accountId, transactionDate: date)
-        try writer.create(row, body: .object([
+                                 categoryId: categoryId, accountId: accountId, transactionDate: date,
+                                 recurringTransactionId: recurringTransactionId)
+        var body: [String: JSONValue] = [
             "type": .string(type.rawValue),
             "amount": .number(amount),
             "description": .string(description),
             "categoryId": .string(categoryId),
             "accountId": .string(accountId),
             "transactionDate": .date(date),
-        ]))
+        ]
+        if let recurringTransactionId { body["recurringTransactionId"] = .string(recurringTransactionId) }
+        try writer.create(row, body: .object(body))
         return row
     }
 

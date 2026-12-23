@@ -16,6 +16,7 @@ struct AppEnvironment {
     let accounts: AccountRepository
     let categories: CategoryRepository
     let budgets: BudgetRepository
+    let recurring: RecurringRepository
     let settings: SettingsRepository
     let engine: SyncEngine
     let network: any NetworkMonitoring
@@ -78,6 +79,7 @@ struct AppEnvironment {
                               accounts: AccountRepository(store: store, writer: writer),
                               categories: CategoryRepository(store: store, writer: writer),
                               budgets: BudgetRepository(store: store, writer: writer),
+                              recurring: RecurringRepository(store: store, writer: writer),
                               settings: SettingsRepository(store: store, writer: writer),
                               engine: engine, network: network, coordinator: coordinator)
     }
