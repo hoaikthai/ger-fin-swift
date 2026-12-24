@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import GerFin
 
@@ -127,23 +128,29 @@ struct SyncEnginePullTests {
         var failed = Fixtures.account("failed")
         failed.name = "edit"
         try writer.update(failed, changes: .object(["name": .string("edit")]))
-        try #require(try store.changes().first).changeStatus = .failed
-        var queued = Fixtures.account("queued")
-        queued.name = "edit"
-        try writer.update(queued, changes: .object(["name": .string("edit")]))
+        api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH accounts/failed")
         try writer.create(Fixtures.transaction("fresh"), body: .object([:]))
-        let unconfirmed = try #require(try store.record(.transaction, id: "fresh"))
-        unconfirmed.serverJSON = nil
-        try store.save()
-        api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH accounts/queued")
+        try #require(try store.record(.transaction, id: "fresh")).serverJSON = nil
         api.setReply(.failure(.server(status: 422, message: "nope")), for: "POST transactions")
         try store.state().cursor = 99
         try store.save()
         api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
                         try Self.page(cursor: 3)], for: "sync/changes")
+        let writer = writer
+        let edited = Mutex(false)
+        api.setOnSend { request in
+            guard request.path == "sync/changes", edited.withLock({ let first = !$0; $0 = true; return first }) else { return }
+            await MainActor.run {
+                var queued = Fixtures.account("queued")
+                queued.name = "edit"
+                try? writer.update(queued, changes: .object(["name": .string("edit")]))
+            }
+        }
 
         await engine.syncNow()
 
+        #expect(try store.changes(forRow: "failed").map(\.changeStatus) == [.failed])
+        #expect(try store.changes(forRow: "queued").map(\.changeStatus) == [.queued])
         #expect(try store.record(.account, id: "failed") != nil)
         #expect(try store.record(.account, id: "queued") != nil)
         #expect(try store.record(.transaction, id: "fresh") != nil)
@@ -158,7 +165,7 @@ struct SyncEnginePullTests {
         #expect(try store.record(.account, id: "a2") != nil)
     }
 
-    @Test func restartedPullStoppedBeforeItsLastPagePurgesNothing() async throws {
+    @Test func interruptedFullPullPurgesNothingAndTheNextRunFinishesIt() async throws {
         try Fixtures.seed(store, [Fixtures.account("gone")])
         try store.state().cursor = 99
         try store.save()
@@ -169,6 +176,72 @@ struct SyncEnginePullTests {
         await engine.syncNow()
 
         #expect(try store.record(.account, id: "gone") != nil)
+        #expect(try store.state().needsFullPull)
+        #expect(try store.state().cursor == 0)
+
+        api.setReplies([try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
+                        try Self.page(accounts: [Fixtures.account("a2")], cursor: 6)], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "gone") == nil)
+        #expect(try store.record(.account, id: "a2") != nil)
+        #expect(try store.state().needsFullPull == false)
+        #expect(try store.state().cursor == 6)
+    }
+
+    final class Gate: Sendable {
+        private let state = Mutex<(arrived: Bool, released: Bool)>((false, false))
+        func arrive() async {
+            state.withLock { $0.arrived = true }
+            while !state.withLock({ $0.released }) { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        func waitUntilArrived() async {
+            while !state.withLock({ $0.arrived }) { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        func release() { state.withLock { $0.released = true } }
+    }
+
+    @Test func stopDuringFullPullLeavesTheFlagSetAndPurgesNothing() async throws {
+        try Fixtures.seed(store, [Fixtures.account("gone")])
+        try store.state().needsFullPull = true
+        try store.save()
+        api.setReply(try Self.page(accounts: [Fixtures.account("a1")], cursor: 3), for: "sync/changes")
+        let gate = Gate()
+        api.setOnSend { request in
+            guard request.path == "sync/changes" else { return }
+            await gate.arrive()
+        }
+
+        let run = Task { await engine.syncNow() }
+        await gate.waitUntilArrived()
+        let stopping = Task { await engine.stop() }
+        gate.release()
+        await stopping.value
+        await run.value
+
+        #expect(try store.record(.account, id: "gone") != nil)
+        #expect(try store.state().needsFullPull)
+    }
+
+    @Test func completedFullPullClearsTheFlagSoTheNextPullDeletesNothingAbsent() async throws {
+        try Fixtures.seed(store, [Fixtures.account("gone"), Fixtures.account("kept")])
+        try store.state().needsFullPull = true
+        try store.save()
+        api.setReply(try Self.page(accounts: [Fixtures.account("kept")], cursor: 3), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "gone") == nil)
+        #expect(try store.state().needsFullPull == false)
+
+        try Fixtures.seed(store, [Fixtures.account("later")])
+        api.setReply(try Self.page(cursor: 4), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "later") != nil)
+        #expect(try store.record(.account, id: "kept") != nil)
     }
 
     @Test func failedPageKeepsCursorOfLastAppliedPage() async throws {

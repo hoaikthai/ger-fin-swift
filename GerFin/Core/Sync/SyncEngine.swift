@@ -259,30 +259,44 @@ final class SyncEngine {
     // MARK: Pull
 
     private func pullChanges(generation run: Int) async throws {
-        var restarted = false
+        var restartedThisRun = false
+        var fullPull = try store.state().needsFullPull
+        var fullPullCursor: Int64 = 0
         var seen: Set<String> = []
         while true {
-            let cursor = try store.state().cursor
+            let cursor = fullPull ? fullPullCursor : try store.state().cursor
             let page: SyncChanges
             do {
                 page = try await api.send(Endpoints.syncChanges(cursor: cursor))
-            } catch APIError.server(status: 409, _) where !restarted {
+            } catch APIError.server(status: 409, _) where !restartedThisRun {
                 try checkGeneration(run)
-                // The server database was reset or restored: pull everything again.
-                restarted = true
-                try store.state().cursor = 0
+                restartedThisRun = true
+                fullPull = true
+                fullPullCursor = 0
+                seen = []
+                let state = try store.state()
+                state.needsFullPull = true
+                state.cursor = 0
                 try store.save()
                 continue
             }
             try checkGeneration(run)
             try apply(page)
-            if restarted { try seen.formUnion(seenKeys(in: page)) }
-            try store.state().cursor = page.cursor
-            try store.save()
-            if !page.hasMore {
-                if restarted { try purgeUnseen(seen) }
-                return
+            if fullPull {
+                try seen.formUnion(seenKeys(in: page))
+                fullPullCursor = page.cursor
+                if !page.hasMore {
+                    try purgeUnseen(seen)
+                    let state = try store.state()
+                    state.cursor = page.cursor
+                    state.needsFullPull = false
+                }
+                try store.save()
+            } else {
+                try store.state().cursor = page.cursor
+                try store.save()
             }
+            if !page.hasMore { return }
         }
     }
 
@@ -306,7 +320,6 @@ final class SyncEngine {
                 store.context.delete(record)
             }
         }
-        try store.save()
     }
 
     private func apply(_ page: SyncChanges) throws {

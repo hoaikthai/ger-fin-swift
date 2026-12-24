@@ -10,6 +10,7 @@ final class SyncState {
     /// USD-based rates as `[currency: rate]` JSON.
     var ratesJSON: Data?
     var nextChangeSeq: Int64
+    var needsFullPull: Bool = false
 
     init() {
         cursor = 0
