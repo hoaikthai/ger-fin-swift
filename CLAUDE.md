@@ -50,7 +50,11 @@ export DEST='platform=iOS Simulator,name=iPhone 17'   # any iOS 26+ simulator
 xcodebuild build -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -quiet
 xcodebuild test  -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -quiet
 xcodebuild test  -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -only-testing:GerFinTests/<Suite> -quiet
+xcrun swift-format lint --strict -r GerFin GerFinTests GerFinUITests   # must print nothing (config: .swift-format)
+xcrun swift-format format -i -r GerFin GerFinTests GerFinUITests       # fix formatting in place
 ```
+CI (`.github/workflows/ci.yml`, macOS runner) runs the lint, build and unit tests on every push and pull request;
+UI tests run in a separate job that may fail without blocking.
 
 ## API
 - Base URL from `Config/Dev.xcconfig` / `Prod.xcconfig` (`http:/$()/…` — `//` starts an xcconfig comment).

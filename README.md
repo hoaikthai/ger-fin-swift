@@ -21,3 +21,13 @@ Native iOS client for GerFin personal finance — SwiftUI port of `ger_fin_app`.
 ```bash
 xcodebuild test -project GerFin.xcodeproj -scheme GerFin -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
+
+## Format and lint
+```bash
+xcrun swift-format lint --strict -r GerFin GerFinTests GerFinUITests
+xcrun swift-format format -i -r GerFin GerFinTests GerFinUITests
+```
+Rules live in `.swift-format`.
+
+## CI
+GitHub Actions (`.github/workflows/ci.yml`) lints, builds and runs the unit tests on every push and pull request. The UI tests run in a separate, non-blocking job.
