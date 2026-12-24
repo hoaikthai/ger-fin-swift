@@ -14,6 +14,7 @@ struct CategoryGrid: View {
                     VStack(spacing: 6) {
                         Image(systemName: category.symbol)
                             .font(.title3)
+                            .accessibilityHidden(true)
                         Text(category.name)
                             .font(.caption)
                             .lineLimit(1)

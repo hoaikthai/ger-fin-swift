@@ -16,6 +16,7 @@ struct BalanceCard: View {
                 Image(systemName: "chevron.right")
                     .font(.subheadline.weight(.semibold))
                     .opacity(0.85)
+                    .accessibilityHidden(true)
             }
 
             Text(Formatters.currency(netWorth?.amount ?? 0, code: currency, approximate: netWorth?.isApproximate ?? false))

@@ -38,6 +38,7 @@ private struct QuickAction: View {
                     .foregroundStyle(color)
                     .frame(width: 52, height: 52)
                     .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.caption.weight(.medium))
                     .multilineTextAlignment(.center)

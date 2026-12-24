@@ -41,6 +41,7 @@ struct FormField: View {
                 Image(systemName: systemImage)
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
+                    .accessibilityHidden(true)
                 input
                     .textContentType(contentType)
                     .keyboardType(keyboard)

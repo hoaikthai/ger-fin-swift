@@ -70,6 +70,7 @@ struct CategoryListView: View {
             HStack(spacing: 12) {
                 Image(systemName: item.symbol)
                     .frame(width: 24)
+                    .accessibilityHidden(true)
                 Text(item.name)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)

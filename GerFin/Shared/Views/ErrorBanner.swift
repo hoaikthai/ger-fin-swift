@@ -7,6 +7,7 @@ struct ErrorBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
+                .accessibilityHidden(true)
             Text(message)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onDismiss) {

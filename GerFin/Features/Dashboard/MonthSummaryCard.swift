@@ -83,6 +83,7 @@ private struct SummaryItem: View {
                 .foregroundStyle(color)
                 .padding(12)
                 .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
