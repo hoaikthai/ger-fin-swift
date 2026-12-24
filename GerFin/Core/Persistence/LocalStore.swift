@@ -35,31 +35,14 @@ final class LocalStore {
         return ModelConfiguration(schema: schema, url: url)
     }
 
-    static func openRecovering(at url: URL? = nil) -> LocalStore {
+    static func openRecovering(at url: URL? = nil, now: Date = .now) throws -> LocalStore {
         let location = configuration(url: url).url
         do {
             return try LocalStore(url: location)
-        } catch {
-            logger.error("Local store failed to open, recreating it: \(String(describing: error), privacy: .public)")
-            removeStoreFiles(at: location)
-        }
-        do {
+        } catch let error where StoreRecovery.isCorruption(error) && StoreRecovery.isReadable(location) {
+            logger.error("Local store is corrupt, moving it aside: \(String(describing: error), privacy: .public)")
+            try StoreRecovery.moveAside(location, at: now)
             return try LocalStore(url: location)
-        } catch {
-            fatalError("Cannot open the local database: \(error)")
-        }
-    }
-
-    private static func removeStoreFiles(at url: URL) {
-        for suffix in ["", "-shm", "-wal"] {
-            let file = URL(filePath: url.path(percentEncoded: false) + suffix)
-            do {
-                try FileManager.default.removeItem(at: file)
-            } catch CocoaError.fileNoSuchFile {
-                continue
-            } catch {
-                logger.error("Cannot remove \(file.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
-            }
         }
     }
 

@@ -178,13 +178,8 @@ struct LocalReaderTests {
         #expect(try reader.lastSyncedAt() == Fixtures.date("2026-10-09T08:00:00Z"))
         #expect(try reader.rates() == ["VND": 25_000])
     }
-}
 
-@MainActor
-struct LocalReaderUndecodableTests {
     @Test func listReadsSkipUndecodableRecords() throws {
-        let store = try Fixtures.store()
-        let reader = LocalReader(store: store)
         try Fixtures.seed(store, [
             Fixtures.transaction("good", date: "2026-10-05T09:00:00Z"),
             Fixtures.transaction("bad", date: "2026-10-06T09:00:00Z"),

@@ -4,7 +4,7 @@ import Testing
 @testable import GerFin
 
 @MainActor
-struct LocalStoreRecoveryTests {
+final class LocalStoreRecoveryTests {
     let directory: URL
     let url: URL
 
@@ -14,19 +14,43 @@ struct LocalStoreRecoveryTests {
         url = directory.appending(path: "test.store")
     }
 
+    deinit {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path(percentEncoded: false))
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func files() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).sorted()
+    }
+
     @Test func defaultLocationIsUnchanged() {
         let expected = URL.applicationSupportDirectory.appending(path: "default.store")
         #expect(LocalStore.configuration(url: nil).url.standardizedFileURL == expected.standardizedFileURL)
     }
 
-    @Test func garbageStoreIsRecreatedEmpty() throws {
+    @Test func garbageStoreIsMovedAsideAndRecreatedEmpty() throws {
         try Data(repeating: 0xAB, count: 4096).write(to: url)
+        try Data("wal".utf8).write(to: URL(filePath: url.path(percentEncoded: false) + "-wal"))
 
-        let store = LocalStore.openRecovering(at: url)
+        let store = try LocalStore.openRecovering(at: url, now: Date(timeIntervalSince1970: 1_000))
 
         #expect(try store.records(.account, includeDeleted: true).isEmpty)
         try Fixtures.seed(store, [Fixtures.account("a1")])
         #expect(try store.records(.account).count == 1)
+        let names = try files()
+        #expect(names.contains("test.store.corrupt-1000"))
+        #expect(names.contains("test.store-wal.corrupt-1000"))
+        let moved = try Data(contentsOf: directory.appending(path: "test.store.corrupt-1000"))
+        #expect(moved == Data(repeating: 0xAB, count: 4096))
+    }
+
+    @Test func unreadableStoreThrowsAndIsLeftInPlace() throws {
+        try Data(repeating: 0xAB, count: 4096).write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path(percentEncoded: false))
+
+        #expect(throws: (any Error).self) { try LocalStore.openRecovering(at: self.url) }
+
+        #expect(try files() == ["test.store"])
     }
 
     @Test func validStoreOpensWithDataIntact() throws {
@@ -35,9 +59,10 @@ struct LocalStoreRecoveryTests {
             try Fixtures.seed(store, [Fixtures.account("a1")])
         }
 
-        let reopened = LocalStore.openRecovering(at: url)
+        let reopened = try LocalStore.openRecovering(at: url)
 
         #expect(try reopened.records(.account).map(\.rowId) == ["a1"])
+        #expect(try files().allSatisfy { !$0.contains(".corrupt-") })
     }
 
     @Test func shippedStoreMigratesWithoutRecovery() throws {
@@ -55,7 +80,7 @@ struct LocalStoreRecoveryTests {
             try context.save()
         }
 
-        let store = LocalStore.openRecovering(at: url)
+        let store = try LocalStore.openRecovering(at: url)
 
         #expect(try store.records(.account).map(\.rowId) == ["a1"])
         #expect(try store.record(.account, id: "a1")?.decoded(AccountDTO.self).id == "a1")
@@ -65,5 +90,6 @@ struct LocalStoreRecoveryTests {
         let state = try store.state()
         #expect(state.cursor == 42)
         #expect(state.needsFullPull == false)
+        #expect(try files().allSatisfy { !$0.contains(".corrupt-") })
     }
 }

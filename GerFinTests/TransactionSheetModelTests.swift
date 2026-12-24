@@ -149,6 +149,22 @@ struct TransactionSheetModelTests {
         #expect(model.transfer.fromAccountId == "acc-1")
     }
 
+    @Test func newTransferKeepsFormLoadError() throws {
+        try Fixtures.seed(store, Self.rows + [Fixtures.settings(baseCurrency: "VND")])
+        let record = try #require(try store.records(.userSettings).first)
+        record.json = Data("{}".utf8)
+        try store.save()
+        let model = TransactionSheetModel(route: .new(.transfer), reader: reader, repository: repository,
+                                          now: { Self.now }, calendar: Self.calendar)
+
+        model.load()
+
+        #expect(model.transfer.isAvailable)
+        #expect(model.alertMessage == String(localized: "errors.unexpected"))
+        #expect(model.isAlertShown)
+        #expect(!model.dismissAlert())
+    }
+
     @Test func newTransferSkipsUnreadableCategory() throws {
         try Fixtures.seed(store, Self.rows)
         let record = try #require(try store.record(.category, id: "food"))
