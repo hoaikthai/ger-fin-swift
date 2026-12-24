@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A transaction whose local change is not yet reflected in the pulled account balances.
 struct PendingEffect: Equatable, Sendable {
@@ -23,6 +24,8 @@ struct FailedChange: Identifiable, Equatable, Sendable {
 /// Read-only access to synced data for view models. Never returns `@Model` instances.
 @MainActor
 final class LocalReader {
+    private static let logger = Logger(subsystem: "com.gerfin.app", category: "reader")
+
     private let store: LocalStore
 
     init(store: LocalStore) {
@@ -32,15 +35,36 @@ final class LocalReader {
     var revision: Int { store.revision }
 
     func all<Row: SyncDTO>(_ type: Row.Type) throws -> [Row] {
-        try store.records(Row.entity).map { try $0.decoded(Row.self) }
+        decodable(try store.records(Row.entity), as: Row.self)
     }
 
     func transactions(from start: Date, to end: Date) throws -> [TransactionDTO] {
-        try store.transactionRecords(from: start, to: end).map { try $0.decoded(TransactionDTO.self) }
+        decodable(try store.transactionRecords(from: start, to: end), as: TransactionDTO.self)
     }
 
     func latestTransactions(limit: Int) throws -> [TransactionDTO] {
-        try store.latestTransactionRecords(limit: limit).map { try $0.decoded(TransactionDTO.self) }
+        decodable(try store.latestTransactionRecords(limit: limit), as: TransactionDTO.self)
+    }
+
+    private func decodable<Row: SyncDTO>(_ records: [EntityRecord], as type: Row.Type) -> [Row] {
+        records.compactMap { record in
+            do {
+                return try record.decoded(Row.self)
+            } catch {
+                logUndecodable(record, error)
+                return nil
+            }
+        }
+    }
+
+    private func strictAll<Row: SyncDTO>(_ type: Row.Type) throws -> [Row] {
+        try store.records(Row.entity).map { try $0.decoded(Row.self) }
+    }
+
+    private func logUndecodable(_ record: EntityRecord, _ error: any Error) {
+        Self.logger.error(
+            "Skipping undecodable \(record.table, privacy: .public) row \(record.rowId, privacy: .public): \(String(describing: error))"
+        )
     }
 
     func transaction(id: String) throws -> TransactionDTO? {
@@ -49,19 +73,19 @@ final class LocalReader {
     }
 
     func transactionCount(accountId: String) throws -> Int {
-        try all(TransactionDTO.self).count { $0.accountId == accountId }
+        try strictAll(TransactionDTO.self).count { $0.accountId == accountId }
     }
 
     func recurringCount(accountId: String) throws -> Int {
-        try all(RecurringTransactionDTO.self).count { $0.accountId == accountId }
+        try strictAll(RecurringTransactionDTO.self).count { $0.accountId == accountId }
     }
 
     func categoryUsage(categoryId: String) throws -> CategoryUsage {
         CategoryUsage(
-            transactions: try all(TransactionDTO.self).count { $0.categoryId == categoryId },
-            recurring: try all(RecurringTransactionDTO.self).count { $0.categoryId == categoryId },
-            budgets: try all(BudgetDTO.self).count { $0.categoryId == categoryId },
-            children: try all(CategoryDTO.self).count { $0.parentId == categoryId }
+            transactions: try strictAll(TransactionDTO.self).count { $0.categoryId == categoryId },
+            recurring: try strictAll(RecurringTransactionDTO.self).count { $0.categoryId == categoryId },
+            budgets: try strictAll(BudgetDTO.self).count { $0.categoryId == categoryId },
+            children: try strictAll(CategoryDTO.self).count { $0.parentId == categoryId }
         )
     }
 
@@ -70,7 +94,7 @@ final class LocalReader {
     }
 
     func settings() throws -> UserSettingsDTO? {
-        try all(UserSettingsDTO.self).first
+        try strictAll(UserSettingsDTO.self).first
     }
 
     func appCalendar(phone: Calendar = .autoupdatingCurrent) -> Calendar {
@@ -86,11 +110,16 @@ final class LocalReader {
     }
 
     func pendingEffects() throws -> [PendingEffect] {
-        try store.records(.transaction, includeDeleted: true).filter(\.balancePending).map { record in
-            PendingEffect(
-                current: record.deletedLocally ? nil : try record.decoded(TransactionDTO.self),
-                base: try record.balanceBase.map { try JSONCoding.makeDecoder().decode(TransactionDTO.self, from: $0) }
-            )
+        try store.records(.transaction, includeDeleted: true).filter(\.balancePending).compactMap { record in
+            do {
+                return PendingEffect(
+                    current: record.deletedLocally ? nil : try record.decoded(TransactionDTO.self),
+                    base: try record.balanceBase.map { try JSONCoding.decoder.decode(TransactionDTO.self, from: $0) }
+                )
+            } catch {
+                logUndecodable(record, error)
+                return nil
+            }
         }
     }
 

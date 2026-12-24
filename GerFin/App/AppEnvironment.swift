@@ -85,8 +85,9 @@ struct AppEnvironment {
     }
 
     private static func openStore(inMemory: Bool) -> LocalStore {
+        guard inMemory else { return LocalStore.openRecovering() }
         do {
-            return try LocalStore(inMemory: inMemory)
+            return try LocalStore(inMemory: true)
         } catch {
             fatalError("Cannot open the local database: \(error)")
         }

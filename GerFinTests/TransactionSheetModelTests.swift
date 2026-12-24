@@ -149,7 +149,7 @@ struct TransactionSheetModelTests {
         #expect(model.transfer.fromAccountId == "acc-1")
     }
 
-    @Test func newTransferKeepsFormLoadError() throws {
+    @Test func newTransferSkipsUnreadableCategory() throws {
         try Fixtures.seed(store, Self.rows)
         let record = try #require(try store.record(.category, id: "food"))
         record.json = Data("{}".utf8)
@@ -161,8 +161,8 @@ struct TransactionSheetModelTests {
 
         #expect(model.transfer.errorMessage == nil)
         #expect(model.transfer.isAvailable)
-        #expect(model.alertMessage == String(localized: "errors.unexpected"))
-        #expect(model.isAlertShown)
-        #expect(!model.dismissAlert())
+        #expect(model.form.errorMessage == nil)
+        #expect(!model.form.categories.contains { $0.id == "food" })
+        #expect(!model.isAlertShown)
     }
 }

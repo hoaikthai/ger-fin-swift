@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftData
 
 /// The app's SwiftData store. Everything runs on the main actor with one context, so the
@@ -13,10 +14,53 @@ final class LocalStore {
     @ObservationIgnored private let container: ModelContainer
     var context: ModelContext { container.mainContext }
 
-    init(inMemory: Bool) throws {
-        let schema = Schema([EntityRecord.self, PendingChange.self, SyncState.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
-        container = try ModelContainer(for: schema, configurations: configuration)
+    private static let schema = Schema(versionedSchema: LocalStoreSchemaV2.self)
+    private static let logger = Logger(subsystem: "com.gerfin.app", category: "store")
+
+    convenience init(inMemory: Bool) throws {
+        try self.init(configuration: ModelConfiguration(schema: Self.schema, isStoredInMemoryOnly: inMemory))
+    }
+
+    convenience init(url: URL?) throws {
+        try self.init(configuration: Self.configuration(url: url))
+    }
+
+    private init(configuration: ModelConfiguration) throws {
+        container = try ModelContainer(for: Self.schema, migrationPlan: LocalStoreMigrationPlan.self,
+                                       configurations: configuration)
+    }
+
+    static func configuration(url: URL?) -> ModelConfiguration {
+        guard let url else { return ModelConfiguration(schema: schema, isStoredInMemoryOnly: false) }
+        return ModelConfiguration(schema: schema, url: url)
+    }
+
+    static func openRecovering(at url: URL? = nil) -> LocalStore {
+        let location = configuration(url: url).url
+        do {
+            return try LocalStore(url: location)
+        } catch {
+            logger.error("Local store failed to open, recreating it: \(String(describing: error), privacy: .public)")
+            removeStoreFiles(at: location)
+        }
+        do {
+            return try LocalStore(url: location)
+        } catch {
+            fatalError("Cannot open the local database: \(error)")
+        }
+    }
+
+    private static func removeStoreFiles(at url: URL) {
+        for suffix in ["", "-shm", "-wal"] {
+            let file = URL(filePath: url.path(percentEncoded: false) + suffix)
+            do {
+                try FileManager.default.removeItem(at: file)
+            } catch CocoaError.fileNoSuchFile {
+                continue
+            } catch {
+                logger.error("Cannot remove \(file.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     func state() throws -> SyncState {
@@ -95,7 +139,7 @@ final class LocalStore {
 
     func rates() throws -> [String: Double] {
         guard let data = try state().ratesJSON else { return [:] }
-        return try JSONDecoder().decode([String: Double].self, from: data)
+        return try JSONCoding.decoder.decode([String: Double].self, from: data)
     }
 
     func setRates(_ rates: [String: Double]) throws {

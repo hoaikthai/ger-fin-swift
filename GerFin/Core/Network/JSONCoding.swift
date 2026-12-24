@@ -1,7 +1,9 @@
 import Foundation
 
 enum JSONCoding {
-    static func makeDecoder() -> JSONDecoder {
+    static let decoder = makeDecoder()
+
+    private static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()

@@ -6,7 +6,7 @@ enum DemoData {
 
     @MainActor
     static func seed(_ store: LocalStore, now: Date) throws {
-        let page = try JSONCoding.makeDecoder().decode(SyncChanges.self, from: Data(StubAPIClient.demoSyncJSON.utf8))
+        let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(StubAPIClient.demoSyncJSON.utf8))
         for (entity, row) in try page.storedRows() {
             store.context.insert(EntityRecord(table: entity, stored: row, confirmed: true))
         }

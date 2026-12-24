@@ -50,7 +50,7 @@ final class StubAPIClient: APIClient {
             throw error
         case .json(let json):
             do {
-                return try JSONCoding.makeDecoder().decode(Response.self, from: Data(json.utf8))
+                return try JSONCoding.decoder.decode(Response.self, from: Data(json.utf8))
             } catch {
                 throw APIError.decoding(String(describing: error))
             }

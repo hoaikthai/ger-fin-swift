@@ -6,7 +6,7 @@ import Testing
 struct AccountBalancesTests {
     @Test func accountDecodesWithoutInitialBalance() throws {
         let json = Data(#"{"id":"a","name":"A","currency":"VND","balance":1,"isActive":true}"#.utf8)
-        let account = try JSONCoding.makeDecoder().decode(AccountDTO.self, from: json)
+        let account = try JSONCoding.decoder.decode(AccountDTO.self, from: json)
         #expect(account.initialBalance == nil)
     }
 

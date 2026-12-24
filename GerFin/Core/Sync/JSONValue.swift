@@ -63,11 +63,11 @@ enum JSONValue: Codable, Equatable, Sendable {
     }
 
     static func decode(from data: Data) throws -> JSONValue {
-        try JSONCoding.makeDecoder().decode(JSONValue.self, from: data)
+        try JSONCoding.decoder.decode(JSONValue.self, from: data)
     }
 
     func decoded<T: Decodable>(as type: T.Type) throws -> T {
-        try JSONCoding.makeDecoder().decode(T.self, from: data())
+        try JSONCoding.decoder.decode(T.self, from: data())
     }
 
     func data() throws -> Data {

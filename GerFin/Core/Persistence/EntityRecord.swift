@@ -52,6 +52,6 @@ final class EntityRecord {
     }
 
     func decoded<Row: SyncDTO>(_ type: Row.Type) throws -> Row {
-        try JSONCoding.makeDecoder().decode(Row.self, from: json)
+        try JSONCoding.decoder.decode(Row.self, from: json)
     }
 }

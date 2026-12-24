@@ -62,7 +62,7 @@ struct SyncEnginePullTests {
 
         let record = try #require(try store.record(.account, id: "a1"))
         #expect(try record.decoded(AccountDTO.self).name == "Mine")
-        #expect(try JSONCoding.makeDecoder().decode(AccountDTO.self, from: try #require(record.serverJSON)).name == "Theirs")
+        #expect(try JSONCoding.decoder.decode(AccountDTO.self, from: try #require(record.serverJSON)).name == "Theirs")
     }
 
     @Test func pullKeepsQueuedHiddenList() async throws {

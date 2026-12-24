@@ -59,7 +59,7 @@ final class LiveAPIClient: APIClient {
         switch response.statusCode {
         case 200..<300:
             do {
-                return try JSONCoding.makeDecoder().decode(Response.self, from: data)
+                return try JSONCoding.decoder.decode(Response.self, from: data)
             } catch {
                 throw APIError.decoding(String(describing: error))
             }

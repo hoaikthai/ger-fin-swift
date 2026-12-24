@@ -179,3 +179,27 @@ struct LocalReaderTests {
         #expect(try reader.rates() == ["VND": 25_000])
     }
 }
+
+@MainActor
+struct LocalReaderUndecodableTests {
+    @Test func listReadsSkipUndecodableRecords() throws {
+        let store = try Fixtures.store()
+        let reader = LocalReader(store: store)
+        try Fixtures.seed(store, [
+            Fixtures.transaction("good", date: "2026-10-05T09:00:00Z"),
+            Fixtures.transaction("bad", date: "2026-10-06T09:00:00Z"),
+        ])
+        let bad = try #require(try store.record(.transaction, id: "bad"))
+        bad.json = Data(#"{"id":"bad"}"#.utf8)
+        bad.balancePending = true
+        try store.save()
+
+        #expect(try reader.all(TransactionDTO.self).map(\.id) == ["good"])
+        #expect(try reader.transactions(from: Fixtures.date("2026-10-01T00:00:00Z"),
+                                        to: Fixtures.date("2026-11-01T00:00:00Z")).map(\.id) == ["good"])
+        #expect(try reader.latestTransactions(limit: 5).map(\.id) == ["good"])
+        #expect(try reader.pendingEffects().isEmpty)
+        #expect(throws: DecodingError.self) { try reader.categoryUsage(categoryId: "cat-1") }
+        #expect(throws: DecodingError.self) { try reader.transactionCount(accountId: "acc-1") }
+    }
+}

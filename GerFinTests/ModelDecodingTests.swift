@@ -4,7 +4,7 @@ import Testing
 
 struct ModelDecodingTests {
     private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
-        try JSONCoding.makeDecoder().decode(type, from: Data(json.utf8))
+        try JSONCoding.decoder.decode(type, from: Data(json.utf8))
     }
 
     @Test func decodesLoginResponse() throws {
