@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import GerFin
 
@@ -15,8 +16,8 @@ struct MonthSummaryTests {
         #expect(summary.savings == "≈ −₫200")
     }
 
-    private func progress(left: Double, perDay: Double?, daysLeft: Int, over: Bool = false,
-                          upcoming: Double = 0) -> BudgetProgress {
+    private func progress(left: Decimal, perDay: Decimal?, daysLeft: Int, over: Bool = false,
+                          upcoming: Decimal = 0) -> BudgetProgress {
         BudgetProgress(spent: 0, total: 0, left: left, currency: "VND", daysLeft: daysLeft, upcoming: upcoming, perDay: perDay,
                        isOverBudget: over, isApproximate: false)
     }

@@ -10,7 +10,7 @@ final class AccountRepository {
     struct Edit {
         var name: String? = nil
         var currency: String? = nil
-        var initialBalance: Double? = nil
+        var initialBalance: Decimal? = nil
         var description: String? = nil
         var isActive: Bool? = nil
     }
@@ -28,13 +28,13 @@ final class AccountRepository {
     }
 
     @discardableResult
-    func create(name: String, currency: String, initialBalance: Double, description: String?) throws -> AccountDTO {
+    func create(name: String, currency: String, initialBalance: Decimal, description: String?) throws -> AccountDTO {
         let row = AccountDTO(id: makeId(), name: name, currency: currency, balance: initialBalance,
                              initialBalance: initialBalance, description: description)
         var body: [String: JSONValue] = [
             "name": .string(name),
             "currency": .string(currency),
-            "balance": .number(initialBalance),
+            "balance": .money(initialBalance),
         ]
         if let description { body["description"] = .string(description) }
         try writer.create(row, body: .object(body))
@@ -55,10 +55,10 @@ final class AccountRepository {
                 row.initialBalance = initialBalance
                 if createIsUnsent {
                     row.balance = initialBalance
-                    changes["balance"] = .number(initialBalance)
+                    changes["balance"] = .money(initialBalance)
                 } else {
                     row.balance += initialBalance - stored
-                    changes["initialBalance"] = .number(initialBalance)
+                    changes["initialBalance"] = .money(initialBalance)
                 }
             }
         }

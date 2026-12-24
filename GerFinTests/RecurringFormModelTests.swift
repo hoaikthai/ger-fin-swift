@@ -17,7 +17,7 @@ struct RecurringFormModelTests {
         self.calendar = calendar
     }
 
-    private func template(type: TransactionType = .expense, amount: Double = 500, account: String = "acc-1",
+    private func template(type: TransactionType = .expense, amount: Decimal = 500, account: String = "acc-1",
                           category: String = "cat-1", frequency: String = "monthly", start: String = "2026-11-23T12:00:00Z",
                           next: String? = "2026-12-23T12:00:00Z", end: String? = nil,
                           active: Bool = true) -> RecurringTransactionDTO {

@@ -26,9 +26,15 @@ struct AmountField: View {
                 .keyboardType(isWholeOnly ? .numberPad : .decimalPad)
                 .focused($isFocused)
                 .accessibilityIdentifier(identifier)
-            Text(Formatters.currency(AmountInput.parse(text, wholeOnly: isWholeOnly) ?? 0, code: currency))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if let error = AmountInput.error(for: text, wholeOnly: isWholeOnly) {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(AppColors.expense)
+            } else {
+                Text(Formatters.currency(AmountInput.parse(text, wholeOnly: isWholeOnly) ?? 0, code: currency))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
         .onAppear { if focusOnAppear { isFocused = true } }
         .onChange(of: shownText) { _, typed in

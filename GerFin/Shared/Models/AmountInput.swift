@@ -25,17 +25,34 @@ enum AmountInput {
         return result
     }
 
-    static func parse(_ text: String, wholeOnly: Bool) -> Double? {
-        let cleaned = sanitize(text, wholeOnly: wholeOnly).replacingOccurrences(of: ",", with: ".")
-        guard cleaned.contains(where: \.isNumber), let value = Double(cleaned), value.isFinite, value != 0 else { return nil }
+    static func parse(_ text: String, wholeOnly: Bool, locale: Locale = .current) -> Decimal? {
+        guard let value = value(of: text, wholeOnly: wholeOnly, locale: locale), value != 0,
+              abs(value) <= .maxMoneyMagnitude else { return nil }
         return value
     }
 
-    static func format(_ magnitude: Double, wholeOnly: Bool) -> String {
-        if wholeOnly { return String(format: "%.0f", magnitude) }
-        var text = String(format: "%.2f", magnitude)
-        while text.hasSuffix("0") { text.removeLast() }
-        if text.hasSuffix(".") { text.removeLast() }
-        return text
+    static func error(for text: String, wholeOnly: Bool, locale: Locale = .current) -> String? {
+        let cleaned = sanitize(text, wholeOnly: wholeOnly)
+        guard cleaned.contains(where: \.isNumber) else { return nil }
+        if let value = value(of: text, wholeOnly: wholeOnly, locale: locale), abs(value) <= .maxMoneyMagnitude {
+            return nil
+        }
+        return String(localized: "validation.amount.tooLarge")
+    }
+
+    static func format(_ magnitude: Decimal, wholeOnly: Bool) -> String {
+        var value = magnitude
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &value, wholeOnly ? 0 : 2, .plain)
+        return rounded.description
+    }
+
+    private static func value(of text: String, wholeOnly: Bool, locale: Locale) -> Decimal? {
+        let separator = locale.decimalSeparator ?? "."
+        let cleaned = sanitize(text, wholeOnly: wholeOnly)
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: ".", with: separator)
+        guard cleaned.contains(where: \.isNumber) else { return nil }
+        return Decimal(string: cleaned, locale: locale)
     }
 }

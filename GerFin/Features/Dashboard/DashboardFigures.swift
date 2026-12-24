@@ -2,17 +2,17 @@ import Foundation
 
 /// A computed total; approximate when some amount could not be converted or attributed.
 struct Figure: Equatable, Sendable {
-    var amount: Double = 0
+    var amount: Decimal = 0
     var isApproximate = false
 }
 
 struct CashFlowFigure: Equatable, Sendable {
-    var income: Double = 0
+    var income: Decimal = 0
     /// Negative, like the API's cash flow.
-    var expense: Double = 0
+    var expense: Decimal = 0
     var isApproximate = false
 
-    var net: Double { income + expense }
+    var net: Decimal { income + expense }
 }
 
 /// Dashboard totals from synced rows with the API's formulas (design §7).
@@ -84,7 +84,7 @@ struct DashboardFigures {
                   templates: [RecurringTransactionDTO] = [], now: Date) -> BudgetProgress {
         let end = Self.periodEnd(of: budget)
         let targets = targetCategoryIds(of: budget, categories: categories)
-        var spent = 0.0
+        var spent: Decimal = 0
         var approximate = false
         for tx in transactions where tx.type == .expense && !tx.isTransferLeg
             && tx.transactionDate >= budget.periodStart && tx.transactionDate < end
@@ -96,7 +96,7 @@ struct DashboardFigures {
             }
             spent += amount
         }
-        var upcoming = 0.0
+        var upcoming: Decimal = 0
         for template in templates where template.type == .expense && template.isActive
             && (targets?.contains(template.categoryId) ?? true) {
             let count = RecurrenceSchedule.occurrences(of: template, from: budget.periodStart, before: end).count
@@ -106,7 +106,7 @@ struct DashboardFigures {
                 approximate = true
                 continue
             }
-            upcoming += amount * Double(count)
+            upcoming += amount * Decimal(count)
         }
         let total = budget.amount + budget.carriedOver
         let left = total - spent
@@ -114,7 +114,7 @@ struct DashboardFigures {
         let daysLeft = max(0, BudgetPeriod.utc.dateComponents([.day], from: BudgetPeriod.utcToday(now), to: end).day ?? 0)
         return BudgetProgress(spent: spent, total: total, left: left, currency: budget.currency, daysLeft: daysLeft,
                               upcoming: upcoming,
-                              perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Double(daysLeft) : nil,
+                              perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Decimal(daysLeft) : nil,
                               isOverBudget: spent > total, isApproximate: approximate)
     }
 
@@ -125,12 +125,12 @@ struct DashboardFigures {
         return ids
     }
 
-    private func addBalanceEffect(of tx: TransactionDTO, sign: Double, to figure: inout Figure) {
+    private func addBalanceEffect(of tx: TransactionDTO, sign: Decimal, to figure: inout Figure) {
         guard let account = accountsById[tx.accountId], account.isActive else { return }
         add(sign * tx.amount, from: account.currency, to: &figure)
     }
 
-    private func add(_ amount: Double, from currency: String, to figure: inout Figure) {
+    private func add(_ amount: Decimal, from currency: String, to figure: inout Figure) {
         if let converted = converter.convert(amount, from: currency, to: baseCurrency) {
             figure.amount += converted
         } else {

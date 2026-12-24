@@ -24,6 +24,7 @@
     "validation.confirmPasswordRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please confirm your password" } } } },
     "validation.passwordsDoNotMatch" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Passwords do not match" } } } },
     "validation.fullNameRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter your full name" } } } },
+    "validation.amount.tooLarge" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount is too large" } } } },
     "errors.invalidCredentials" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid email or password" } } } },
     "errors.timeout" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection timeout. Please check your internet connection." } } } },
     "errors.connection" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection error. Please check your internet connection." } } } },

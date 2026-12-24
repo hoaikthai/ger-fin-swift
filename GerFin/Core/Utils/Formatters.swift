@@ -4,17 +4,17 @@ enum Formatters {
     private static let minus = "\u{2212}"
     private static let locale = Locale(identifier: "en_US")
 
-    static func currency(_ amount: Double, code: String) -> String {
+    static func currency(_ amount: Decimal, code: String) -> String {
         (amount < 0 ? minus : "") + unsignedCurrency(abs(amount), code: code)
     }
 
     /// `≈ ` marks a total that left out amounts it could not convert.
-    static func currency(_ amount: Double, code: String, approximate: Bool) -> String {
+    static func currency(_ amount: Decimal, code: String, approximate: Bool) -> String {
         (approximate ? "≈ " : "") + currency(amount, code: code)
     }
 
     /// Formats `abs(amount)` with an explicit `+` or `−`, so the sign always comes from `positive`.
-    static func signedCurrency(_ amount: Double, code: String, positive: Bool) -> String {
+    static func signedCurrency(_ amount: Decimal, code: String, positive: Bool) -> String {
         (positive ? "+" : minus) + unsignedCurrency(abs(amount), code: code)
     }
 
@@ -25,7 +25,7 @@ enum Formatters {
         return String(format: "%02d/%02d/%04d", parts.day ?? 0, parts.month ?? 0, parts.year ?? 0)
     }
 
-    private static func unsignedCurrency(_ amount: Double, code: String) -> String {
+    private static func unsignedCurrency(_ amount: Decimal, code: String) -> String {
         let upper = code.uppercased()
         let isVND = upper == "VND"
         let number = amount.formatted(

@@ -103,11 +103,11 @@ final class TransferFormModel {
         }
     }
 
-    private var amount: Double? {
+    private var amount: Decimal? {
         AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly(fromCurrency))
     }
 
-    private var receivedAmount: Double? {
+    private var receivedAmount: Decimal? {
         AmountInput.parse(storedReceivedText, wholeOnly: isWholeOnly(toCurrency))
     }
 

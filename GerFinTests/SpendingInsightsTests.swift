@@ -12,13 +12,13 @@ struct SpendingInsightsTests {
     let accounts = ["acc-1": Fixtures.account("acc-1"), "usd": Fixtures.account("usd", currency: "USD")]
     let names = ["food": "Food", "coffee": "Coffee", "rent": "Rent"]
 
-    private func insights(_ transactions: [TransactionDTO], now: String, budget: Double? = nil) -> SpendingInsights {
+    private func insights(_ transactions: [TransactionDTO], now: String, budget: Decimal? = nil) -> SpendingInsights {
         SpendingInsights.make(transactions: transactions, categoryNames: names, accounts: accounts, baseCurrency: "VND",
                               converter: CurrencyConverter(rates: ["VND": 25_000]), overallBudget: budget,
                               now: Fixtures.date(now), calendar: calendar)
     }
 
-    private func spend(_ id: String, _ amount: Double, _ category: String, _ date: String, account: String = "acc-1",
+    private func spend(_ id: String, _ amount: Decimal, _ category: String, _ date: String, account: String = "acc-1",
                        relatedId: String? = nil) -> TransactionDTO {
         Fixtures.transaction(id, amount: -amount, account: account, category: category, date: date, relatedId: relatedId)
     }

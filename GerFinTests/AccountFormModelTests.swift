@@ -50,6 +50,16 @@ struct AccountFormModelTests {
         #expect(model.canSave)
     }
 
+    @Test func rejectsStartingBalanceAboveTheLimit() throws {
+        let model = try model(.new)
+        model.name = "Cash"
+        model.startingBalanceText = "10000000000000"
+
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+    }
+
     @Test func nameIsTrimmedAndRequired() throws {
         let model = try model(.new)
 

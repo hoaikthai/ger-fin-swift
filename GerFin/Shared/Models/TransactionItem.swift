@@ -3,7 +3,7 @@ import Foundation
 struct TransactionItem: Identifiable, Equatable, Sendable {
     let id: String
     let type: TransactionType
-    let amount: Double
+    let amount: Decimal
     let description: String
     let categoryName: String?
     let currency: String
@@ -14,7 +14,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
 
     var isIncome: Bool { type == .income }
 
-    init(id: String, type: TransactionType, amount: Double, description: String, categoryName: String?,
+    init(id: String, type: TransactionType, amount: Decimal, description: String, categoryName: String?,
          currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool, isRecurring: Bool = false) {
         self.id = id
         self.type = type

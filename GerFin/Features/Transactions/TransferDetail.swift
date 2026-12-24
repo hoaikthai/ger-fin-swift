@@ -5,9 +5,9 @@ struct TransferDetail: Equatable {
     let sourceId: String
     let fromAccountName: String
     let toAccountName: String
-    let amount: Double
+    let amount: Decimal
     let currency: String
-    let receivedAmount: Double
+    let receivedAmount: Decimal
     let receivedCurrency: String
     let date: Date
     let description: String

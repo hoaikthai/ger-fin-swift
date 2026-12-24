@@ -112,7 +112,7 @@ struct BudgetProgressTests {
     private let tenMillion = Fixtures.budget("big", amount: 10_000_000, start: "2026-12-01T00:00:00Z", end: "2026-12-31T00:00:00Z")
     private let twoMillionSpent = [Fixtures.transaction("big-spent", amount: -2_000_000, date: "2026-12-02T09:00:00Z")]
 
-    private func template(_ id: String = "r", type: TransactionType = .expense, amount: Double = 100_000,
+    private func template(_ id: String = "r", type: TransactionType = .expense, amount: Decimal = 100_000,
                           category: String = "cat-1", account: String = "acc-1", frequency: String = "weekly",
                           next: String? = "2026-12-24T12:00:00Z", end: String? = nil,
                           active: Bool = true) -> RecurringTransactionDTO {
@@ -133,8 +133,7 @@ struct BudgetProgressTests {
         #expect(result.upcoming == 200_000)
         #expect(result.left == 8_000_000)
         #expect(result.daysLeft == 9)
-        let expected: Double = 7_800_000.0 / 9.0
-        #expect(abs((result.perDay ?? 0) - expected) < 0.001)
+        #expect(result.perDay == Decimal(7_800_000) / 9)
     }
 
     @Test func upcomingExcludesIncomeInactiveAndEnded() {
@@ -151,7 +150,7 @@ struct BudgetProgressTests {
     }
 
     @Test func upcomingIncludesDueDateBeforeToday() {
-        #expect(upcoming([template(frequency: "daily", next: "2026-12-20T12:00:00Z")]).upcoming == 12 * 100_000)
+        #expect(upcoming([template(frequency: "daily", next: "2026-12-20T12:00:00Z")]).upcoming == Decimal(12 * 100_000))
         #expect(upcoming([template(frequency: "monthly", next: "2026-12-22T12:00:00Z")]).upcoming == 100_000)
     }
 
@@ -162,7 +161,7 @@ struct BudgetProgressTests {
                           Fixtures.category("rent", name: "Rent")]
         let result = upcoming([template("a", category: "food"), template("b", category: "coffee"),
                                template("c", category: "rent")], budget: budget, categories: categories)
-        #expect(result.upcoming == 4 * 100_000)
+        #expect(result.upcoming == Decimal(4 * 100_000))
     }
 
     @Test func upcomingConvertsCurrencyAndFlagsMissingRate() {

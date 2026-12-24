@@ -20,7 +20,7 @@ final class TransactionFormModel {
     private var storedAmountText = ""
     private var storedAccountId: String?
     private var original: TransactionDTO?
-    private var loadedAmount: Double?
+    private var loadedAmount: Decimal?
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let repository: TransactionRepository
@@ -73,7 +73,7 @@ final class TransactionFormModel {
         accounts.first { $0.id == accountId }?.currency ?? DashboardViewModel.fallbackCurrency
     }
 
-    var amount: Double? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
+    var amount: Decimal? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
 
     var latestDate: Date { max(now(), original?.transactionDate ?? .distantPast) }
 
@@ -200,7 +200,7 @@ final class TransactionFormModel {
         return calendar.date(from: parts) ?? day
     }
 
-    private func createTemplate(amount: Double, categoryId: String, accountId: String) throws -> RecurringTransactionDTO? {
+    private func createTemplate(amount: Decimal, categoryId: String, accountId: String) throws -> RecurringTransactionDTO? {
         guard showsRepeat, let recurring, let repeatFrequency else { return nil }
         let new = NewRecurring(type: type, amount: abs(amount), description: savedDescription,
                                categoryId: categoryId, accountId: accountId, frequency: repeatFrequency,
@@ -209,7 +209,7 @@ final class TransactionFormModel {
         return try recurring.create(new, today: RecurrenceSchedule.wireDay(now(), calendar: calendar))
     }
 
-    private func signed(_ amount: Double) -> Double {
+    private func signed(_ amount: Decimal) -> Decimal {
         type == .expense ? -abs(amount) : abs(amount)
     }
 

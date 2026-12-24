@@ -143,4 +143,17 @@ struct DashboardFiguresTests {
         #expect(DashboardFigures.overallBudget(in: budgets, now: Fixtures.date("2026-10-09T12:00:00Z")) == nil)
         #expect(DashboardFigures.overallMonthlyBudget(in: budgets, now: Fixtures.date("2026-10-09T12:00:00Z")) == nil)
     }
+
+    @Test func addsDecimalAmountsExactly() {
+        let accounts = [Fixtures.account("a", currency: "USD", balance: Fixtures.money("0.1")),
+                        Fixtures.account("b", currency: "USD", balance: Fixtures.money("0.2"))]
+        let usd = DashboardFigures(accounts: accounts, baseCurrency: "USD", rates: rates)
+        let flow = usd.cashFlow([
+            Fixtures.transaction("x", amount: Fixtures.money("0.1"), account: "a"),
+            Fixtures.transaction("y", amount: Fixtures.money("0.2"), account: "b"),
+        ], from: .distantPast, through: .distantFuture)
+
+        #expect(usd.netWorth(pending: []).amount == Fixtures.money("0.3"))
+        #expect(flow.income == Fixtures.money("0.3"))
+    }
 }

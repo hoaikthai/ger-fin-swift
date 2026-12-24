@@ -124,6 +124,16 @@ struct TransactionFormModelTests {
         #expect(model.canSave)
     }
 
+    @Test func saveDisabledForAmountAboveTheLimit() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.categoryId = "food"
+        model.amountText = "10000000000000"
+        #expect(!model.canSave)
+
+        model.amountText = "9999999999999"
+        #expect(model.canSave)
+    }
+
     @Test func savesExpenseAsNegativeWithCategoryNameAsDescription() throws {
         let model = try model(Self.accounts + Self.categories)
         model.amountText = "45000"

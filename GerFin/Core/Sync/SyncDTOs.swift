@@ -19,8 +19,8 @@ struct AccountDTO: SyncDTO {
     var id: String
     var name: String
     var currency: String
-    var balance: Double
-    var initialBalance: Double? = nil
+    var balance: Decimal
+    var initialBalance: Decimal? = nil
     var description: String? = nil
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil
@@ -42,7 +42,7 @@ struct TransactionDTO: SyncDTO {
     var id: String
     var type: TransactionType
     /// Signed: income > 0, expense < 0, in the account's currency.
-    var amount: Double
+    var amount: Decimal
     var description: String
     var categoryId: String
     var accountId: String
@@ -64,16 +64,16 @@ struct BudgetDTO: SyncDTO {
     var periodType: String
     var periodStart: Date
     var periodEnd: Date
-    var amount: Double
+    var amount: Decimal
     var currency: String
-    var carriedOver: Double = 0
+    var carriedOver: Decimal = 0
     var rollover: Bool = false
     var isRepeating: Bool = true
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil
 
     init(id: String, seriesId: String, categoryId: String? = nil, periodType: String, periodStart: Date,
-         periodEnd: Date, amount: Double, currency: String, carriedOver: Double = 0, rollover: Bool = false,
+         periodEnd: Date, amount: Decimal, currency: String, carriedOver: Decimal = 0, rollover: Bool = false,
          isRepeating: Bool = true, isActive: Bool = true, clientModifiedAt: Date? = nil) {
         self.id = id
         self.seriesId = seriesId
@@ -103,9 +103,9 @@ struct BudgetDTO: SyncDTO {
         periodType = try container.decode(String.self, forKey: .periodType)
         periodStart = try container.decode(Date.self, forKey: .periodStart)
         periodEnd = try container.decode(Date.self, forKey: .periodEnd)
-        amount = try container.decode(Double.self, forKey: .amount)
+        amount = try container.decode(Decimal.self, forKey: .amount)
         currency = try container.decode(String.self, forKey: .currency)
-        carriedOver = try container.decodeIfPresent(Double.self, forKey: .carriedOver) ?? 0
+        carriedOver = try container.decodeIfPresent(Decimal.self, forKey: .carriedOver) ?? 0
         rollover = try container.decodeIfPresent(Bool.self, forKey: .rollover) ?? false
         isRepeating = try container.decodeIfPresent(Bool.self, forKey: .isRepeating) ?? true
         isActive = try container.decodeIfPresent(Bool.self, forKey: .isActive) ?? true
@@ -117,7 +117,7 @@ struct RecurringTransactionDTO: SyncDTO {
     static let entity = SyncEntity.recurringTransaction
     var id: String
     var type: TransactionType
-    var amount: Double
+    var amount: Decimal
     var description: String
     var categoryId: String
     var accountId: String

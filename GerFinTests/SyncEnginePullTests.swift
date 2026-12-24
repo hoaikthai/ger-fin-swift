@@ -166,14 +166,14 @@ struct SyncEnginePullTests {
         #expect(try #require(try store.record(.account, id: "a1")).deletedLocally == false)
     }
 
-    private func confirmTransaction(amount: Double) throws {
+    private func confirmTransaction(amount: Decimal) throws {
         let transaction = Fixtures.transaction("t1", amount: amount)
         try writer.create(transaction, body: .object([:]))
         api.setReply(.json(String(decoding: try JSONCoding.makeEncoder().encode(transaction), as: UTF8.self)),
                      for: "POST transactions")
     }
 
-    private func shownBalance(_ id: String) throws -> Double? {
+    private func shownBalance(_ id: String) throws -> Decimal? {
         let reader = LocalReader(store: store)
         return AccountBalances.current(try reader.all(AccountDTO.self), pending: try reader.pendingEffects())[id]
     }

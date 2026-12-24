@@ -71,6 +71,7 @@ final class BudgetFormModel {
     var showsRollover: Bool { periodType != .custom && isRepeating }
 
     var validationMessage: String? {
+        if let tooLarge = AmountInput.error(for: storedAmountText, wholeOnly: isWholeOnly) { return tooLarge }
         guard let amount, amount > 0 else { return String(localized: "validation.budget.amount") }
         return isDuplicate ? String(localized: "budgets.form.duplicate") : nil
     }
@@ -121,7 +122,7 @@ final class BudgetFormModel {
 
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
-    private var amount: Double? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
+    private var amount: Decimal? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
 
     private var sentEndDate: Date {
         let parts = calendar.dateComponents([.year, .month, .day], from: endDate)
@@ -137,7 +138,7 @@ final class BudgetFormModel {
         }
     }
 
-    private var edit: (amount: Double?, rollover: Bool?, isRepeating: Bool?)? {
+    private var edit: (amount: Decimal?, rollover: Bool?, isRepeating: Bool?)? {
         guard let original, let amount else { return nil }
         let amountChange = amount != original.amount ? amount : nil
         let isCustom = periodType == .custom

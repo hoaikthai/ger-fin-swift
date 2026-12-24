@@ -10,8 +10,12 @@ enum Fixtures {
         JSONCoding.parseDate(iso)!
     }
 
-    static func account(_ id: String = "acc-1", currency: String = "VND", balance: Double = 1_000_000,
-                        initialBalance: Double? = nil, isActive: Bool = true) -> AccountDTO {
+    static func money(_ text: String) -> Decimal {
+        Decimal(string: text)!
+    }
+
+    static func account(_ id: String = "acc-1", currency: String = "VND", balance: Decimal = 1_000_000,
+                        initialBalance: Decimal? = nil, isActive: Bool = true) -> AccountDTO {
         AccountDTO(id: id, name: "Account \(id)", currency: currency, balance: balance,
                    initialBalance: initialBalance, isActive: isActive)
     }
@@ -21,7 +25,7 @@ enum Fixtures {
         CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId)
     }
 
-    static func transaction(_ id: String = "tx-1", amount: Double = -50_000, type: TransactionType? = nil,
+    static func transaction(_ id: String = "tx-1", amount: Decimal = -50_000, type: TransactionType? = nil,
                             account: String = "acc-1", category: String = "cat-1",
                             date: String = "2026-10-05T09:00:00Z", relatedId: String? = nil,
                             description: String = "Lunch") -> TransactionDTO {
@@ -30,16 +34,16 @@ enum Fixtures {
                        relatedTransactionId: relatedId)
     }
 
-    static func recurring(_ id: String = "rec-1", amount: Double = -50_000, account: String = "acc-1",
+    static func recurring(_ id: String = "rec-1", amount: Decimal = -50_000, account: String = "acc-1",
                           category: String = "cat-1") -> RecurringTransactionDTO {
         RecurringTransactionDTO(id: id, type: amount < 0 ? .expense : .income, amount: amount, description: "Rent",
                                 categoryId: category, accountId: account, frequency: "monthly",
                                 startDate: date("2026-10-01T00:00:00Z"))
     }
 
-    static func budget(_ id: String = "bud-1", amount: Double = 5_000_000, currency: String = "VND",
+    static func budget(_ id: String = "bud-1", amount: Decimal = 5_000_000, currency: String = "VND",
                        periodType: String = "monthly", start: String = "2026-10-01T00:00:00Z",
-                       end: String = "2026-10-31T00:00:00Z", carriedOver: Double = 0, categoryId: String? = nil,
+                       end: String = "2026-10-31T00:00:00Z", carriedOver: Decimal = 0, categoryId: String? = nil,
                        isRepeating: Bool = true, isActive: Bool = true, seriesId: String? = nil) -> BudgetDTO {
         BudgetDTO(id: id, seriesId: seriesId ?? "series-\(id)", categoryId: categoryId, periodType: periodType,
                   periodStart: date(start), periodEnd: date(end), amount: amount, currency: currency,

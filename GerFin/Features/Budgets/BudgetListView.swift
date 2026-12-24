@@ -90,7 +90,7 @@ private struct BudgetRow: View {
                 Text(item.name)
                     .font(.subheadline.weight(.medium))
                 if let progress = item.progress {
-                    ProgressView(value: min(max(progress.total > 0 ? progress.spent / progress.total : 0, 0), 1))
+                    ProgressView(value: progress.spentFraction)
                         .tint(progress.isOverBudget ? AppColors.expense : AppColors.primary)
                     Text("budgets.leftOf \(Formatters.currency(progress.left, code: progress.currency, approximate: progress.isApproximate)) \(Formatters.currency(progress.total, code: progress.currency, approximate: progress.isApproximate))")
                         .font(.caption)

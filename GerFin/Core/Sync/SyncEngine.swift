@@ -307,7 +307,7 @@ final class SyncEngine {
     private func rebaseBalance(of record: EntityRecord, onto row: StoredRow) throws {
         let server = try JSONCoding.makeDecoder().decode(AccountDTO.self, from: row.json)
         var local = try record.decoded(AccountDTO.self)
-        var delta = 0.0
+        var delta: Decimal = 0
         if let localStart = local.initialBalance, let serverStart = server.initialBalance { delta = localStart - serverStart }
         local.balance = server.balance + delta
         record.json = try StoredRow(local).json

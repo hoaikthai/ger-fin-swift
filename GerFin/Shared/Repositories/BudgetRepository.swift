@@ -3,7 +3,7 @@ import Foundation
 struct NewBudget: Equatable {
     var categoryId: String?
     var periodType: BudgetPeriodType
-    var amount: Double
+    var amount: Decimal
     var rollover: Bool
     var isRepeating: Bool
     var periodEnd: Date?
@@ -33,7 +33,7 @@ final class BudgetRepository {
                             periodType: new.periodType.rawValue, periodStart: bounds.start, periodEnd: bounds.end,
                             amount: new.amount, currency: currency, rollover: isCustom ? false : new.rollover,
                             isRepeating: isCustom ? false : new.isRepeating)
-        var body: [String: JSONValue] = ["periodType": .string(new.periodType.rawValue), "amount": .number(new.amount)]
+        var body: [String: JSONValue] = ["periodType": .string(new.periodType.rawValue), "amount": .money(new.amount)]
         if let categoryId = new.categoryId { body["categoryId"] = .string(categoryId) }
         if isCustom {
             body["periodEnd"] = .string(BudgetPeriod.wireDate(bounds.end))
@@ -45,13 +45,13 @@ final class BudgetRepository {
         return row
     }
 
-    func update(_ id: String, amount: Double?, rollover: Bool?, isRepeating: Bool?) throws {
+    func update(_ id: String, amount: Decimal?, rollover: Bool?, isRepeating: Bool?) throws {
         guard let record = try store.record(.budget, id: id), !record.deletedLocally else {
             throw RepositoryError.notFound
         }
         var row = try record.decoded(BudgetDTO.self)
         var changes: [String: JSONValue] = [:]
-        if let amount, amount != row.amount { row.amount = amount; changes["amount"] = .number(amount) }
+        if let amount, amount != row.amount { row.amount = amount; changes["amount"] = .money(amount) }
         if let rollover, rollover != row.rollover { row.rollover = rollover; changes["rollover"] = .bool(rollover) }
         if let isRepeating, isRepeating != row.isRepeating {
             row.isRepeating = isRepeating

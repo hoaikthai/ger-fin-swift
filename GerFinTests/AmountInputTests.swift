@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import GerFin
 
@@ -41,5 +42,21 @@ struct AmountInputTests {
         #expect(AmountInput.format(12.5, wholeOnly: false) == "12.5")
         #expect(AmountInput.format(400, wholeOnly: false) == "400")
         #expect(AmountInput.format(12.34, wholeOnly: false) == "12.34")
+    }
+
+    @Test func rejectsAmountsAboveTheLimit() {
+        let tooLarge = String(localized: "validation.amount.tooLarge")
+        #expect(tooLarge != "validation.amount.tooLarge")
+        #expect(AmountInput.parse("10000000000000", wholeOnly: true) == nil)
+        #expect(AmountInput.error(for: "10000000000000", wholeOnly: true) == tooLarge)
+        #expect(AmountInput.error(for: String(repeating: "9", count: 400), wholeOnly: true) == tooLarge)
+        #expect(AmountInput.parse("9999999999999.99", wholeOnly: false) == Decimal(string: "9999999999999.99"))
+        #expect(AmountInput.error(for: "9999999999999.99", wholeOnly: false) == nil)
+        #expect(AmountInput.error(for: "", wholeOnly: false) == nil)
+    }
+
+    @Test func parsesDecimalTextExactly() {
+        #expect(AmountInput.parse("0.1", wholeOnly: false) == Decimal(string: "0.1"))
+        #expect(AmountInput.parse("12345678901,23", wholeOnly: false) == Decimal(string: "12345678901.23"))
     }
 }

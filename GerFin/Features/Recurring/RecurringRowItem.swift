@@ -9,7 +9,7 @@ enum RecurringStatus: Equatable {
 struct RecurringRowItem: Identifiable, Equatable {
     let id: String
     let description: String
-    let amount: Double
+    let amount: Decimal
     let currency: String
     let frequency: RecurrenceFrequency?
     let status: RecurringStatus

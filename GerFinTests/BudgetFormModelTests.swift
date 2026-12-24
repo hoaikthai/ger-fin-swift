@@ -126,6 +126,16 @@ struct BudgetFormModelTests {
         #expect(try store.changes().isEmpty)
     }
 
+    @Test func rejectsAmountAboveTheLimit() throws {
+        let model = try model()
+        model.amountText = "10000000000000"
+
+        #expect(model.validationMessage == String(localized: "validation.amount.tooLarge"))
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+    }
+
     @Test func refusesDuplicateInSamePeriod() throws {
         let model = try model(rows: [decembers()])
         model.amountText = "100"

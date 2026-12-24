@@ -2,7 +2,7 @@ import Foundation
 
 struct NewRecurring: Equatable {
     var type: TransactionType
-    var amount: Double
+    var amount: Decimal
     var description: String
     var categoryId: String
     var accountId: String
@@ -24,7 +24,7 @@ final class RecurringRepository {
     }
 
     struct Edit {
-        var amount: Double? = nil
+        var amount: Decimal? = nil
         var description: String? = nil
         var categoryId: String? = nil
         var accountId: String? = nil
@@ -51,7 +51,7 @@ final class RecurringRepository {
                                           startDate: new.startDate, endDate: new.endDate, nextDueDate: nextDue)
         var body: [String: JSONValue] = [
             "type": .string(new.type.rawValue),
-            "amount": .number(new.amount),
+            "amount": .money(new.amount),
             "description": .string(new.description),
             "categoryId": .string(new.categoryId),
             "accountId": .string(new.accountId),
@@ -67,7 +67,7 @@ final class RecurringRepository {
     func update(_ id: String, _ edit: Edit) throws {
         var row = try liveRow(id)
         var changes: [String: JSONValue] = [:]
-        if let amount = edit.amount { row.amount = amount; changes["amount"] = .number(amount) }
+        if let amount = edit.amount { row.amount = amount; changes["amount"] = .money(amount) }
         if let description = edit.description { row.description = description; changes["description"] = .string(description) }
         if let categoryId = edit.categoryId { row.categoryId = categoryId; changes["categoryId"] = .string(categoryId) }
         if let accountId = edit.accountId { row.accountId = accountId; changes["accountId"] = .string(accountId) }

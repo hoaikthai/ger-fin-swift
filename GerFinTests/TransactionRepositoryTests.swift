@@ -104,4 +104,17 @@ struct TransactionRepositoryTests {
         try repository.delete("t1")
         #expect(try store.changes().first?.changeKind == .delete)
     }
+
+    @Test(arguments: ["0.1", "12345678901.23", "-9999999999999.99"])
+    func createPayloadSendsAmountAsExactJSONNumber(text: String) throws {
+        let amount = try #require(Decimal(string: text))
+        try repository.create(type: .expense, amount: amount, description: "a", categoryId: "c", accountId: "a",
+                              date: Fixtures.date("2026-10-09T12:00:00Z"))
+
+        let queued = String(decoding: try store.changes()[0].payload, as: UTF8.self)
+        let sent = String(decoding: try payload().data(), as: UTF8.self)
+        for json in [queued, sent] {
+            #expect(json.contains(#""amount":\#(text),"#) || json.contains(#""amount":\#(text)}"#))
+        }
+    }
 }

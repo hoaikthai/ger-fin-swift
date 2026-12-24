@@ -17,7 +17,7 @@ final class RecurringFormModel {
     private var storedAmountText = ""
     private var storedAccountId: String?
     private var original: RecurringTransactionDTO?
-    private var loadedAmount: Double?
+    private var loadedAmount: Decimal?
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let repository: RecurringRepository
@@ -144,7 +144,7 @@ final class RecurringFormModel {
 
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
-    private var amount: Double? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
+    private var amount: Decimal? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
 
     private var savedDescription: String { description.trimmingCharacters(in: .whitespacesAndNewlines) }
 

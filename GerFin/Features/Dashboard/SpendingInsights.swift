@@ -5,28 +5,28 @@ import Foundation
 struct SpendingInsights: Equatable, Sendable {
     struct Month: Equatable, Sendable {
         let start: Date
-        let total: Double
+        let total: Decimal
         let isCurrent: Bool
     }
 
     struct Mover: Equatable, Sendable {
         let category: String
         /// This month to date minus the same days last month.
-        let change: Double
+        let change: Decimal
     }
 
     struct Projection: Equatable, Sendable {
-        let total: Double
-        let lastMonthTotal: Double
-        let budget: Double?
+        let total: Decimal
+        let lastMonthTotal: Decimal
+        let budget: Decimal?
     }
 
     static let monthsShown = 6
     static let firstProjectedDay = 6
     static let moverCount = 3
 
-    let monthToDate: Double
-    let sameDaysLastMonth: Double
+    let monthToDate: Decimal
+    let sameDaysLastMonth: Decimal
     /// Oldest first; the last one is the current month to date.
     let months: [Month]
     let movers: [Mover]
@@ -36,19 +36,19 @@ struct SpendingInsights: Equatable, Sendable {
 
     /// `nil` when last month's comparable spending was zero.
     var changeRatio: Double? {
-        sameDaysLastMonth == 0 ? nil : (monthToDate - sameDaysLastMonth) / sameDaysLastMonth
+        sameDaysLastMonth == 0 ? nil : ((monthToDate - sameDaysLastMonth) / sameDaysLastMonth).doubleValue
     }
 
-    var averageOfFullMonths: Double {
+    var averageOfFullMonths: Decimal {
         let full = months.filter { !$0.isCurrent }
-        return full.isEmpty ? 0 : full.map(\.total).reduce(0, +) / Double(full.count)
+        return full.isEmpty ? 0 : full.map(\.total).reduce(0, +) / Decimal(full.count)
     }
 
     static func make(transactions: [TransactionDTO], categoryNames: [String: String], accounts: [String: AccountDTO],
-                     baseCurrency: String, converter: CurrencyConverter, overallBudget: Double?,
+                     baseCurrency: String, converter: CurrencyConverter, overallBudget: Decimal?,
                      now: Date, calendar: Calendar) -> SpendingInsights {
         var approximate = false
-        let spends: [(date: Date, category: String, amount: Double)] = transactions.compactMap { tx in
+        let spends: [(date: Date, category: String, amount: Decimal)] = transactions.compactMap { tx in
             guard tx.type == .expense, !tx.isTransferLeg else { return nil }
             guard let currency = accounts[tx.accountId]?.currency,
                   let amount = converter.convert(abs(tx.amount), from: currency, to: baseCurrency) else {
@@ -57,10 +57,10 @@ struct SpendingInsights: Equatable, Sendable {
             }
             return (tx.transactionDate, categoryNames[tx.categoryId] ?? String(localized: "dashboard.spending.uncategorized"), amount)
         }
-        func total(_ range: Range<Date>) -> Double {
+        func total(_ range: Range<Date>) -> Decimal {
             spends.filter { range.contains($0.date) }.map(\.amount).reduce(0, +)
         }
-        func byCategory(_ range: Range<Date>) -> [String: Double] {
+        func byCategory(_ range: Range<Date>) -> [String: Decimal] {
             spends.filter { range.contains($0.date) }.reduce(into: [:]) { $0[$1.category, default: 0] += $1.amount }
         }
 
@@ -92,7 +92,7 @@ struct SpendingInsights: Equatable, Sendable {
 
         let monthToDate = total(current)
         let projection = day < firstProjectedDay ? nil : Projection(
-            total: monthToDate / Double(day) * Double(daysInMonth),
+            total: monthToDate / Decimal(day) * Decimal(daysInMonth),
             lastMonthTotal: months[monthsShown - 2].total,
             budget: overallBudget
         )

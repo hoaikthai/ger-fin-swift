@@ -49,6 +49,10 @@ enum JSONValue: Codable, Equatable, Sendable {
         return .object(base)
     }
 
+    static func money(_ amount: Decimal) -> JSONValue {
+        .number(amount.doubleValue)
+    }
+
     /// ISO 8601, matching `JSONCoding.makeEncoder()`.
     static func date(_ date: Date) -> JSONValue {
         .string(date.formatted(.iso8601))

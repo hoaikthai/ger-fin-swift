@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class AccountFormModel {
     private(set) var currencies: [String] = []
-    private(set) var currentBalance: Double?
+    private(set) var currentBalance: Decimal?
     private(set) var isArchived = false
     private(set) var recurringCount = 0
     private(set) var errorMessage: String?
@@ -16,7 +16,7 @@ final class AccountFormModel {
     private var storedCurrency = DashboardViewModel.fallbackCurrency
     private var storedStartingBalanceText = ""
     private var original: AccountDTO?
-    private var loadedStartingBalance: Double = 0
+    private var loadedStartingBalance: Decimal = 0
     private var transactionCount = 0
 
     @ObservationIgnored private let reader: LocalReader
@@ -59,7 +59,9 @@ final class AccountFormModel {
     }
 
     var canSave: Bool {
-        guard nameError == nil else { return false }
+        guard nameError == nil, AmountInput.error(for: startingBalanceText, wholeOnly: isWholeOnly) == nil else {
+            return false
+        }
         guard isEditing else { return true }
         guard let original else { return false }
         return edit(from: original) != nil
@@ -148,7 +150,7 @@ final class AccountFormModel {
 
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var startingBalance: Double { AmountInput.parse(startingBalanceText, wholeOnly: isWholeOnly) ?? 0 }
+    private var startingBalance: Decimal { AmountInput.parse(startingBalanceText, wholeOnly: isWholeOnly) ?? 0 }
 
     private func setActive(_ isActive: Bool) -> Bool {
         guard original != nil, let editingId else { return false }

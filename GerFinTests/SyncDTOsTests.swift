@@ -146,4 +146,29 @@ struct SyncDTOsTests {
         #expect(SyncEntity.recurringTransaction.path == "recurring-transactions")
         #expect(SyncEntity.userSettings.path == "users/settings")
     }
+
+    @Test(arguments: ["0.1", "-50000", "12345678901.23", "-9999999999999.99"])
+    func decodesMoneyExactly(text: String) throws {
+        let expected = try #require(Decimal(string: text))
+        let json = #"{"id":"t","type":"expense","amount":\#(text),"description":"d","categoryId":"c","accountId":"a","transactionDate":"2026-10-02T07:30:00Z"}"#
+        let decoded = try JSONCoding.makeDecoder().decode(TransactionDTO.self, from: Data(json.utf8))
+        let stored = try JSONCoding.makeDecoder().decode(TransactionDTO.self, from: StoredRow(decoded).json)
+        let throughJSONValue = try JSONValue.decode(from: Data(json.utf8)).decoded(as: TransactionDTO.self)
+
+        #expect(decoded.amount == expected)
+        #expect(stored.amount == expected)
+        #expect(throughJSONValue.amount == expected)
+    }
+
+    @Test func decodesBalancesAndBudgetAmountsExactly() throws {
+        let account = #"{"id":"a","name":"W","currency":"USD","balance":0.3,"initialBalance":0.1,"isActive":true}"#
+        let budget = #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":12345678901.23,"currency":"USD","carriedOver":0.7}"#
+        let decodedAccount = try JSONCoding.makeDecoder().decode(AccountDTO.self, from: Data(account.utf8))
+        let decodedBudget = try JSONCoding.makeDecoder().decode(BudgetDTO.self, from: Data(budget.utf8))
+
+        #expect(decodedAccount.balance == Decimal(string: "0.3"))
+        #expect(decodedAccount.initialBalance == Decimal(string: "0.1"))
+        #expect(decodedBudget.amount == Decimal(string: "12345678901.23"))
+        #expect(decodedBudget.carriedOver == Decimal(string: "0.7"))
+    }
 }

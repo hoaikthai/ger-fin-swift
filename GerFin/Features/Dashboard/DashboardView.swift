@@ -152,7 +152,7 @@ struct DashboardView: View {
         }
     }
 
-    private func balanceCard(netWorth: Figure?, monthNet: Double?, currency: String, pendingCount: Int) -> some View {
+    private func balanceCard(netWorth: Figure?, monthNet: Decimal?, currency: String, pendingCount: Int) -> some View {
         Button { showsAccounts = true } label: {
             BalanceCard(netWorth: netWorth, monthNet: monthNet, currency: currency, pendingCount: pendingCount)
         }

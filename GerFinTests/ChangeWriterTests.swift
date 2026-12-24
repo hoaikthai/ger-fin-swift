@@ -21,7 +21,7 @@ struct ChangeWriterTests {
 
     private func createLunch(id: String = "t1") throws -> TransactionDTO {
         let row = Fixtures.transaction(id)
-        try writer.create(row, body: .object(["description": .string(row.description), "amount": .number(row.amount)]))
+        try writer.create(row, body: .object(["description": .string(row.description), "amount": .money(row.amount)]))
         return row
     }
 

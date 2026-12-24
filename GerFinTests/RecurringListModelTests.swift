@@ -11,7 +11,7 @@ struct RecurringListModelTests {
         store = try Fixtures.store()
     }
 
-    private func template(_ id: String, name: String = "Rent", type: TransactionType = .expense, amount: Double = 500,
+    private func template(_ id: String, name: String = "Rent", type: TransactionType = .expense, amount: Decimal = 500,
                           account: String = "acc-1", frequency: String = "monthly", next: String? = "2026-12-25T12:00:00Z",
                           end: String? = nil, active: Bool = true) -> RecurringTransactionDTO {
         RecurringTransactionDTO(id: id, type: type, amount: amount, description: name, categoryId: "cat-1",

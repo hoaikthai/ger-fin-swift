@@ -3,7 +3,7 @@ import SwiftUI
 struct BalanceCard: View {
     /// `nil` while setting up (placeholder).
     let netWorth: Figure?
-    let monthNet: Double?
+    let monthNet: Decimal?
     let currency: String
     let pendingCount: Int
 
