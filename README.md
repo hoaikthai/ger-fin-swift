@@ -30,4 +30,4 @@ xcrun swift-format format -i -r GerFin GerFinTests GerFinUITests
 Rules live in `.swift-format`.
 
 ## CI
-GitHub Actions (`.github/workflows/ci.yml`) lints, builds and runs the unit tests on every push and pull request. The UI tests run in a separate, non-blocking job.
+GitHub Actions (`.github/workflows/ci.yml`) lints, builds and runs the unit tests on every pull request and every push to `main`. The UI tests run in a separate, non-blocking job.

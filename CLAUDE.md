@@ -53,7 +53,7 @@ xcodebuild test  -project GerFin.xcodeproj -scheme GerFin -destination "$DEST" -
 xcrun swift-format lint --strict -r GerFin GerFinTests GerFinUITests   # must print nothing (config: .swift-format)
 xcrun swift-format format -i -r GerFin GerFinTests GerFinUITests       # fix formatting in place
 ```
-CI (`.github/workflows/ci.yml`, macOS runner) runs the lint, build and unit tests on every push and pull request;
+CI (`.github/workflows/ci.yml`, macOS runner) runs the lint, build and unit tests on every pull request and every push to `main`;
 UI tests run in a separate job that may fail without blocking.
 
 ## API
