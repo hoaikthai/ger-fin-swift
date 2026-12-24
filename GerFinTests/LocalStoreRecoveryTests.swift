@@ -95,4 +95,43 @@ final class LocalStoreRecoveryTests {
         #expect(state.needsFullPull == false)
         #expect(try files().allSatisfy { !$0.contains(".corrupt-") })
     }
+
+    @Test func unversionedShippedStoreMigratesWithoutRecovery() throws {
+        do {
+            let schema = Schema([
+                LocalStoreSchemaV1.EntityRecord.self, LocalStoreSchemaV1.PendingChange.self,
+                LocalStoreSchemaV1.SyncState.self,
+            ])
+            #expect(schema.entities.map(\.name).sorted() == ["EntityRecord", "PendingChange", "SyncState"])
+            let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))
+            let context = ModelContext(container)
+            let json = try StoredRow(Fixtures.account("a1")).json
+            context.insert(LocalStoreSchemaV1.EntityRecord(table: SyncEntity.account.rawValue, rowId: "a1", json: json))
+            context.insert(
+                LocalStoreSchemaV1.PendingChange(
+                    seq: 7, target: ChangeTarget.account.rawValue, rowId: "a1",
+                    kind: ChangeKind.update.rawValue, payload: Data("{}".utf8)))
+            let state = LocalStoreSchemaV1.SyncState()
+            state.cursor = 99
+            state.nextChangeSeq = 8
+            context.insert(state)
+            try context.save()
+        }
+
+        let store = try LocalStore.openRecovering(at: url)
+
+        #expect(try store.records(.account).map(\.rowId) == ["a1"])
+        #expect(try store.record(.account, id: "a1")?.decoded(AccountDTO.self).id == "a1")
+        let changes = try store.changes()
+        #expect(changes.count == 1)
+        let change = try #require(changes.first)
+        #expect(change.seq == 7)
+        #expect(change.rowId == "a1")
+        #expect(change.lastStatus == 0)
+        let state = try store.state()
+        #expect(state.cursor == 99)
+        #expect(state.nextChangeSeq == 8)
+        #expect(state.needsFullPull == false)
+        #expect(try files().allSatisfy { !$0.contains(".corrupt-") })
+    }
 }
