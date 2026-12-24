@@ -188,6 +188,16 @@ struct SyncEnginePushTests {
         #expect(engine.backoff == .seconds(4))
     }
 
+    @Test func rateLimitedPushStaysQueuedAndBacksOff() async throws {
+        try writer.create(Fixtures.transaction("t1"), body: .object([:]))
+        api.setReply(.failure(.server(status: 429, message: "slow down")), for: "POST transactions")
+
+        await engine.syncNow()
+
+        #expect(try store.changes().map(\.changeStatus) == [.queued])
+        #expect(engine.backoff == .seconds(2))
+    }
+
     @Test func unauthorizedPausesForSignIn() async throws {
         try writer.create(Fixtures.transaction("t1"), body: .object([:]))
         api.setReply(.failure(.unauthorized), for: "POST transactions")

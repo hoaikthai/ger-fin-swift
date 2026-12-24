@@ -20,11 +20,11 @@ enum APIError: Error, Equatable, Sendable {
 }
 
 extension APIError {
-    /// Worth retrying later with backoff: no connection or a server-side failure.
+    /// Worth retrying later with backoff: no connection, rate limiting or a server-side failure.
     var isRetryable: Bool {
         switch self {
         case .network: true
-        case .server(let status, _): status >= 500
+        case .server(let status, _): status == 429 || status >= 500
         case .unauthorized, .decoding, .invalidResponse: false
         }
     }

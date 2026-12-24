@@ -107,6 +107,70 @@ struct SyncEnginePullTests {
         #expect(engine.status.phase == .idle)
     }
 
+    @Test func restartedPullDeletesConfirmedRecordsTheServerDidNotReturn() async throws {
+        try Fixtures.seed(store, [Fixtures.account("gone"), Fixtures.account("kept"), Fixtures.account("removed")])
+        try store.state().cursor = 99
+        try store.save()
+        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
+                        try Self.page(accounts: [Fixtures.account("kept")], cursor: 3, hasMore: true),
+                        try Self.page(deleted: [("account", "removed")], cursor: 4)], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "gone") == nil)
+        #expect(try store.record(.account, id: "kept") != nil)
+        #expect(try store.record(.account, id: "removed") == nil)
+    }
+
+    @Test func restartedPullKeepsRecordsWithChangesAndNeverConfirmedRecords() async throws {
+        try Fixtures.seed(store, [Fixtures.account("failed"), Fixtures.account("queued")])
+        var failed = Fixtures.account("failed")
+        failed.name = "edit"
+        try writer.update(failed, changes: .object(["name": .string("edit")]))
+        try #require(try store.changes().first).changeStatus = .failed
+        var queued = Fixtures.account("queued")
+        queued.name = "edit"
+        try writer.update(queued, changes: .object(["name": .string("edit")]))
+        try writer.create(Fixtures.transaction("fresh"), body: .object([:]))
+        let unconfirmed = try #require(try store.record(.transaction, id: "fresh"))
+        unconfirmed.serverJSON = nil
+        try store.save()
+        api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH accounts/queued")
+        api.setReply(.failure(.server(status: 422, message: "nope")), for: "POST transactions")
+        try store.state().cursor = 99
+        try store.save()
+        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
+                        try Self.page(cursor: 3)], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "failed") != nil)
+        #expect(try store.record(.account, id: "queued") != nil)
+        #expect(try store.record(.transaction, id: "fresh") != nil)
+    }
+
+    @Test func normalPullDeletesNothingThatIsAbsent() async throws {
+        try Fixtures.seed(store, [Fixtures.account("a1"), Fixtures.account("a2")])
+        api.setReply(try Self.page(accounts: [Fixtures.account("a1")], cursor: 3), for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "a2") != nil)
+    }
+
+    @Test func restartedPullStoppedBeforeItsLastPagePurgesNothing() async throws {
+        try Fixtures.seed(store, [Fixtures.account("gone")])
+        try store.state().cursor = 99
+        try store.save()
+        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
+                        try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
+                        .failure(.network(.networkConnectionLost))], for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.account, id: "gone") != nil)
+    }
+
     @Test func failedPageKeepsCursorOfLastAppliedPage() async throws {
         api.setReplies([
             try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),

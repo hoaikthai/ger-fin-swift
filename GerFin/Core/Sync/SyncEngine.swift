@@ -260,6 +260,7 @@ final class SyncEngine {
 
     private func pullChanges(generation run: Int) async throws {
         var restarted = false
+        var seen: Set<String> = []
         while true {
             let cursor = try store.state().cursor
             let page: SyncChanges
@@ -275,10 +276,37 @@ final class SyncEngine {
             }
             try checkGeneration(run)
             try apply(page)
+            if restarted { try seen.formUnion(seenKeys(in: page)) }
             try store.state().cursor = page.cursor
             try store.save()
-            if !page.hasMore { return }
+            if !page.hasMore {
+                if restarted { try purgeUnseen(seen) }
+                return
+            }
         }
+    }
+
+    private func seenKey(_ entity: SyncEntity, _ id: String) -> String {
+        "\(entity.rawValue)/\(id)"
+    }
+
+    private func seenKeys(in page: SyncChanges) throws -> Set<String> {
+        var keys = Set(try page.storedRows().map { seenKey($0.0, $0.1.id) })
+        for ref in page.deleted {
+            if let entity = SyncEntity(rawValue: ref.entity) { keys.insert(seenKey(entity, ref.id)) }
+        }
+        return keys
+    }
+
+    private func purgeUnseen(_ seen: Set<String>) throws {
+        for entity in SyncEntity.allCases {
+            for record in try store.records(entity, includeDeleted: true)
+            where record.serverJSON != nil && !seen.contains(seenKey(entity, record.rowId)) {
+                guard try !store.hasChanges(forRow: record.rowId) else { continue }
+                store.context.delete(record)
+            }
+        }
+        try store.save()
     }
 
     private func apply(_ page: SyncChanges) throws {
