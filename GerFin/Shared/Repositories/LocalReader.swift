@@ -17,6 +17,7 @@ struct FailedChange: Identifiable, Equatable, Sendable {
     let id: Int64
     let title: String
     let message: String
+    let detail: String?
 }
 
 /// Read-only access to synced data for view models. Never returns `@Model` instances.
@@ -106,8 +107,14 @@ final class LocalReader {
 
     func failedChanges() throws -> [FailedChange] {
         try store.changes(status: .failed).map { change in
-            FailedChange(id: change.seq, title: try title(for: change),
-                         message: change.lastError ?? String(localized: "errors.unexpected"))
+            let title = try title(for: change)
+            guard change.lastStatus != 0 else {
+                return FailedChange(id: change.seq, title: title,
+                                    message: change.lastError ?? String(localized: "errors.unexpected"), detail: nil)
+            }
+            let detail = change.lastError.flatMap { $0.isEmpty ? nil : $0 }
+            return FailedChange(id: change.seq, title: title, message: APIError.message(forStatus: change.lastStatus),
+                                detail: detail)
         }
     }
 

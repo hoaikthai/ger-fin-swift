@@ -21,6 +21,11 @@ struct RecurringFormView: View {
                     }
                     TextField("transactions.description", text: $model.description)
                         .accessibilityIdentifier("recurring.description")
+                    if let descriptionError = model.descriptionError {
+                        Text(descriptionError)
+                            .font(.footnote)
+                            .foregroundStyle(AppColors.expense)
+                    }
                     Picker("transactions.category", selection: $model.categoryId) {
                         ForEach(model.categories) { Text($0.name).tag(Optional($0.id)) }
                     }

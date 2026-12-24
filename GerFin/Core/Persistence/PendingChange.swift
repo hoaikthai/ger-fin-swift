@@ -23,6 +23,8 @@ final class PendingChange {
     /// Incremented before each send; `0` means the server has never seen it.
     var attempts: Int
     var lastError: String?
+    /// HTTP status of the rejection stored in `lastError`; `0` when that text is a local message.
+    var lastStatus: Int = 0
     /// `ChangeStatus` raw value.
     var status: String
     var createdAt: Date
@@ -35,6 +37,7 @@ final class PendingChange {
         self.payload = try payload.data()
         attempts = 0
         lastError = nil
+        lastStatus = 0
         status = ChangeStatus.queued.rawValue
         self.createdAt = createdAt
     }

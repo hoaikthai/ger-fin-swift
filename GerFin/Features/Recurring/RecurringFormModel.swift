@@ -53,9 +53,11 @@ final class RecurringFormModel {
         accounts.first { $0.id == accountId }?.currency ?? DashboardViewModel.fallbackCurrency
     }
 
+    var descriptionError: String? { Validators.descriptionLengthError(savedDescription) }
+
     var canSave: Bool {
         guard let original, let amount, amount > 0, categoryId != nil, accountId != nil, !savedDescription.isEmpty,
-              endDateError == nil else {
+              endDateError == nil, descriptionError == nil else {
             return false
         }
         return edit(from: original) != nil

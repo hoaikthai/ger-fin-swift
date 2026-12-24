@@ -54,6 +54,16 @@ struct CategoryFormModelTests {
         #expect(try store.changes().isEmpty)
     }
 
+    @Test func rejectsTooLongName() throws {
+        let model = try model(.new(.expense))
+        model.name = String(repeating: "a", count: 101)
+        #expect(model.nameError == "Name must be 100 characters or fewer")
+        #expect(!model.canSave)
+        model.name = String(repeating: "a", count: 100)
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+    }
+
     @Test func defaultCategoryOnlyActiveEditable() throws {
         let model = try model(.edit("d"), [Fixtures.category("d", name: "Groceries", isDefault: true)])
 

@@ -114,6 +114,18 @@ struct TransactionFormModelTests {
         #expect(model.categories.map(\.name) == ["Salary"])
     }
 
+    @Test func rejectsTooLongDescription() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.categoryId = "food"
+        model.amountText = "1"
+        model.description = String(repeating: "a", count: 256)
+        #expect(model.descriptionError == "Description must be 255 characters or fewer")
+        #expect(!model.canSave)
+        model.description = String(repeating: "a", count: 255)
+        #expect(model.descriptionError == nil)
+        #expect(model.canSave)
+    }
+
     @Test func saveDisabledForZeroAmount() throws {
         let model = try model(Self.accounts + Self.categories)
         model.categoryId = "food"

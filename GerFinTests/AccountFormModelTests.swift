@@ -39,6 +39,23 @@ struct AccountFormModelTests {
                                 accountId: account, date: Fixtures.date("2026-10-05T09:00:00Z"))
     }
 
+    @Test func rejectsTooLongNameAndDescription() throws {
+        let model = try model(.new)
+        model.name = String(repeating: "a", count: 101)
+        #expect(model.nameError == "Name must be 100 characters or fewer")
+        #expect(!model.canSave)
+        model.name = String(repeating: "a", count: 100)
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+        model.descriptionText = String(repeating: "b", count: 256)
+        #expect(model.descriptionError == "Description must be 255 characters or fewer")
+        #expect(!model.canSave)
+        #expect(!model.save())
+        model.descriptionText = String(repeating: "b", count: 255)
+        #expect(model.descriptionError == nil)
+        #expect(model.canSave)
+    }
+
     @Test func newDefaultsToBaseCurrency() throws {
         let model = try model(.new)
 

@@ -66,7 +66,9 @@ final class CategoryFormModel {
     var showsInUseNote: Bool { original != nil && !isDefault && usage.isInUse }
 
     var nameError: String? {
-        isDefault || !trimmedName.isEmpty ? nil : String(localized: "categories.error.nameRequired")
+        if isDefault { return nil }
+        if trimmedName.isEmpty { return String(localized: "categories.error.nameRequired") }
+        return Validators.nameLengthError(trimmedName)
     }
 
     var canSave: Bool {

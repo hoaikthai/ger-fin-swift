@@ -26,7 +26,8 @@ struct TransferFormView: View {
                                     identifier: "transaction.received", focusOnAppear: false)
                     }
                 }
-                MoreDetailsSection(description: $model.description, date: $model.date, latestDate: model.latestDate)
+                MoreDetailsSection(description: $model.description, date: $model.date, latestDate: model.latestDate,
+                                   descriptionError: model.descriptionError)
             }
         }
     }

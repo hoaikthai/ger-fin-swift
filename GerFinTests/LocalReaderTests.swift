@@ -120,9 +120,25 @@ struct LocalReaderTests {
         let change = try #require(try store.changes().first)
         change.changeStatus = .failed
         change.lastError = "Category not found"
+        change.lastStatus = 422
         try store.save()
 
-        #expect(try reader.failedChanges() == [FailedChange(id: change.seq, title: "Coffee", message: "Category not found")])
+        #expect(try reader.failedChanges() == [
+            FailedChange(id: change.seq, title: "Coffee", message: "The server rejected this request",
+                         detail: "Category not found"),
+        ])
+    }
+
+    @Test func blockedChangeShowsItsOwnMessageWithoutDetail() throws {
+        try writer.create(Fixtures.transaction("t1", description: "Coffee"), body: .object([:]))
+        let change = try #require(try store.changes().first)
+        change.changeStatus = .failed
+        change.lastError = SyncEngine.blockedMessage
+        try store.save()
+
+        #expect(try reader.failedChanges() == [
+            FailedChange(id: change.seq, title: "Coffee", message: SyncEngine.blockedMessage, detail: nil),
+        ])
     }
 
     @Test func accountCountsIncludePendingCreates() throws {

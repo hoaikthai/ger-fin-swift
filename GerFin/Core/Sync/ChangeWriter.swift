@@ -110,6 +110,7 @@ final class ChangeWriter {
             blocked.changeStatus = .queued
             blocked.attempts = 0
             blocked.lastError = nil
+            blocked.lastStatus = 0
         }
         try commit()
     }

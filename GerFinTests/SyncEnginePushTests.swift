@@ -167,6 +167,7 @@ struct SyncEnginePushTests {
         let bad = try store.changes(forRow: "bad")
         #expect(bad.map(\.changeStatus) == [.failed, .failed])
         #expect(bad.first?.lastError == "Category not found")
+        #expect(bad.first?.lastStatus == 422)
         #expect(bad.last?.lastError == SyncEngine.blockedMessage)
         #expect(try store.hasChanges(forRow: "good") == false)
         #expect(pushes() == ["POST transactions", "POST transactions"])

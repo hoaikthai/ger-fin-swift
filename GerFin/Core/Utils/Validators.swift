@@ -2,6 +2,16 @@ import Foundation
 
 enum Validators {
     static let minPasswordLength = 8
+    static let maxNameLength = 100
+    static let maxDescriptionLength = 255
+
+    static func nameLengthError(_ value: String) -> String? {
+        value.count > maxNameLength ? String(localized: "validation.name.tooLong") : nil
+    }
+
+    static func descriptionLengthError(_ value: String) -> String? {
+        value.count > maxDescriptionLength ? String(localized: "validation.description.tooLong") : nil
+    }
 
     static func email(_ value: String) -> FieldError? {
         let email = value.trimmingCharacters(in: .whitespacesAndNewlines)

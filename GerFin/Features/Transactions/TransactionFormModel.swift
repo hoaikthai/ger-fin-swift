@@ -92,8 +92,11 @@ final class TransactionFormModel {
         return String(localized: "validation.recurring.endBeforeNext")
     }
 
+    var descriptionError: String? { Validators.descriptionLengthError(savedDescription) }
+
     var canSave: Bool {
-        guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty else { return false }
+        guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty,
+              descriptionError == nil else { return false }
         guard repeatError == nil else { return false }
         guard isEditing else { return true }
         guard let original else { return false }

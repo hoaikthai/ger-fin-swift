@@ -19,6 +19,7 @@ struct FailedChangesModelTests {
         let change = try #require(try store.changes(forRow: id).first)
         change.changeStatus = .failed
         change.lastError = "Category not found"
+        change.lastStatus = 422
         try store.save()
     }
 
@@ -26,7 +27,8 @@ struct FailedChangesModelTests {
         try failedCreate("t1", description: "Coffee")
         model.reload()
         #expect(model.changes.map(\.title) == ["Coffee"])
-        #expect(model.changes.first?.message == "Category not found")
+        #expect(model.changes.first?.message == "The server rejected this request")
+        #expect(model.changes.first?.detail == "Category not found")
     }
 
     @Test func retryRequeuesAndRemovesFromList() throws {

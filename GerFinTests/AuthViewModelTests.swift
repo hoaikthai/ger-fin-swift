@@ -112,7 +112,7 @@ struct AuthViewModelTests {
         #expect(session.isAuthenticated == false)
     }
 
-    @Test func signUpConflictShowsServerMessageAndSkipsLogin() async {
+    @Test func signUpConflictShowsLocalizedMessageAndSkipsLogin() async {
         api.setReply(.failure(.server(status: 409, message: "email already exists")), for: "auth/register")
         model.fullName = "A"
         model.signUpEmail = "a@gerfin.app"
@@ -121,7 +121,7 @@ struct AuthViewModelTests {
 
         await model.submitSignUp()
 
-        #expect(model.bannerMessage == "email already exists")
+        #expect(model.bannerMessage == "This conflicts with existing data")
         #expect(api.requests.map(\.path) == ["auth/register"])
         #expect(session.isAuthenticated == false)
     }

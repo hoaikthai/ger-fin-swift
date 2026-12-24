@@ -17,6 +17,16 @@ struct ValidatorsTests {
         #expect(Validators.email(email) == nil)
     }
 
+    @Test func limitsNameAndDescriptionLength() {
+        #expect(Validators.maxNameLength == 100)
+        #expect(Validators.maxDescriptionLength == 255)
+        #expect(Validators.nameLengthError(String(repeating: "a", count: 100)) == nil)
+        #expect(Validators.nameLengthError(String(repeating: "a", count: 101)) == "Name must be 100 characters or fewer")
+        #expect(Validators.descriptionLengthError(String(repeating: "é", count: 255)) == nil)
+        #expect(Validators.descriptionLengthError(String(repeating: "👨‍👩‍👧", count: 255)) == nil)
+        #expect(Validators.descriptionLengthError(String(repeating: "a", count: 256)) == "Description must be 255 characters or fewer")
+    }
+
     @Test func loginPasswordOnlyRequiresSomething() {
         #expect(Validators.loginPassword("") == .passwordRequired)
         #expect(Validators.loginPassword("1") == nil)

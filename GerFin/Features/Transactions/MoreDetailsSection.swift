@@ -10,12 +10,13 @@ struct MoreDetailsSection: View {
     var endDate: Binding<Date?>?
     var nextDueDate: Date?
     var repeatError: String?
+    var descriptionError: String?
     @State private var isExpanded: Bool
 
     init(description: Binding<String>, date: Binding<Date>, latestDate: Date,
          accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
          repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
-         nextDueDate: Date? = nil, repeatError: String? = nil, expanded: Bool = false) {
+         nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false) {
         _description = description
         _date = date
         self.latestDate = latestDate
@@ -25,6 +26,7 @@ struct MoreDetailsSection: View {
         self.endDate = endDate
         self.nextDueDate = nextDueDate
         self.repeatError = repeatError
+        self.descriptionError = descriptionError
         _isExpanded = State(initialValue: expanded)
     }
 
@@ -46,6 +48,12 @@ struct MoreDetailsSection: View {
                 TextField("transactions.description", text: $description)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("transaction.description")
+                if let descriptionError {
+                    Text(descriptionError)
+                        .font(.footnote)
+                        .foregroundStyle(AppColors.expense)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if let accountId {
                     LabeledContent("transactions.account") {
                         Picker("transactions.account", selection: accountId) {

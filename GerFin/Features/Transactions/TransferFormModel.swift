@@ -68,7 +68,12 @@ final class TransferFormModel {
 
     var latestDate: Date { now() }
 
+    var descriptionError: String? {
+        Validators.descriptionLengthError(description.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
     var canSave: Bool {
+        guard descriptionError == nil else { return false }
         guard let storedFromId, let storedToId, storedFromId != storedToId else { return false }
         guard amount != nil else { return false }
         return !needsReceivedAmount || receivedAmount != nil

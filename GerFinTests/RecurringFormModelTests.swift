@@ -103,6 +103,16 @@ struct RecurringFormModelTests {
         #expect(!model.canSave)
     }
 
+    @Test func rejectsTooLongDescription() throws {
+        let model = try model()
+        model.description = String(repeating: "a", count: 256)
+        #expect(model.descriptionError == "Description must be 255 characters or fewer")
+        #expect(!model.canSave)
+        model.description = String(repeating: "a", count: 255)
+        #expect(model.descriptionError == nil)
+        #expect(model.canSave)
+    }
+
     @Test func saveSendsOnlyChangedFields() throws {
         let model = try model()
         model.amountText = "650.50"

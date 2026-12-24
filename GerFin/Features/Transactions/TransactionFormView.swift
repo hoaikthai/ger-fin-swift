@@ -15,6 +15,7 @@ struct TransactionFormView: View {
                                    repeatFrequency: model.showsRepeat ? $model.repeatFrequency : nil,
                                    endDate: model.showsRepeat ? $model.endDate : nil,
                                    nextDueDate: model.nextDueDate, repeatError: model.repeatError,
+                                   descriptionError: model.descriptionError,
                                    expanded: model.isEditing)
                 if let onDelete {
                     Button("transactions.delete", role: .destructive) { confirmsDelete = true }

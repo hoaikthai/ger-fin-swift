@@ -55,11 +55,14 @@ final class AccountFormModel {
     var canDelete: Bool { original != nil && transactionCount == 0 && recurringCount == 0 }
 
     var nameError: String? {
-        trimmedName.isEmpty ? String(localized: "accounts.error.nameRequired") : nil
+        if trimmedName.isEmpty { return String(localized: "accounts.error.nameRequired") }
+        return Validators.nameLengthError(trimmedName)
     }
 
+    var descriptionError: String? { Validators.descriptionLengthError(trimmedDescription) }
+
     var canSave: Bool {
-        guard nameError == nil, AmountInput.error(for: startingBalanceText, wholeOnly: isWholeOnly) == nil else {
+        guard nameError == nil, descriptionError == nil, AmountInput.error(for: startingBalanceText, wholeOnly: isWholeOnly) == nil else {
             return false
         }
         guard isEditing else { return true }

@@ -57,6 +57,11 @@ struct AccountSheet: View {
                 Section {
                     TextField("accounts.description", text: $model.descriptionText, axis: .vertical)
                         .accessibilityIdentifier("account.description")
+                } footer: {
+                    if let descriptionError = model.descriptionError {
+                        Text(descriptionError)
+                            .foregroundStyle(AppColors.expense)
+                    }
                 }
                 if model.isEditing {
                     actions

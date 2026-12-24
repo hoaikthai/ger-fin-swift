@@ -155,7 +155,7 @@ final class SyncEngine {
             // Earlier iterations may have deleted (410) or failed (blocked) this change.
             guard isAlive(change), change.changeStatus == .queued else { continue }
             if try isBlocked(change) {
-                try markFailed(change, message: Self.blockedMessage)
+                try markFailed(change, status: 0, message: Self.blockedMessage)
                 continue
             }
             change.attempts += 1
@@ -178,7 +178,7 @@ final class SyncEngine {
                 try applyGone(change)
             case .failure(APIError.server(let status, let message)) where Self.rejectedStatuses.contains(status):
                 guard isAlive(change) else { continue }
-                try markFailed(change, message: message)
+                try markFailed(change, status: status, message: message)
             case .failure(let error):
                 throw error
             }
@@ -246,12 +246,14 @@ final class SyncEngine {
         try store.save()
     }
 
-    private func markFailed(_ change: PendingChange, message: String) throws {
+    private func markFailed(_ change: PendingChange, status: Int, message: String) throws {
         change.changeStatus = .failed
         change.lastError = message
+        change.lastStatus = status
         for later in try relatedChanges(change) where later.seq > change.seq && later.changeStatus == .queued {
             later.changeStatus = .failed
             later.lastError = Self.blockedMessage
+            later.lastStatus = 0
         }
         try store.save()
     }

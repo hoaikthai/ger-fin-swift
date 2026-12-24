@@ -18,6 +18,9 @@ struct FailedChangesView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(change.title).font(.subheadline.weight(.medium))
                         Text(change.message).font(.footnote).foregroundStyle(.secondary)
+                        if let detail = change.detail {
+                            Text(detail).font(.caption2).foregroundStyle(.tertiary)
+                        }
                         HStack {
                             Button("sync.retry") { model.retry(change) }
                             Spacer()
