@@ -49,8 +49,9 @@ struct AppEnvironment {
             onNeedsSignIn: { await MainActor.run { session.needsSignIn = true } },
             refresher: { try await refreshClient.send(Endpoints.refresh(token: $0)) }
         )
-        return assemble(session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth),
-                        store: openStore(inMemory: false), network: NetworkMonitor())
+        return assemble(
+            session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth),
+            store: openStore(inMemory: false), network: NetworkMonitor())
     }
 
     static func apiBaseURL(from info: [String: Any]) -> URL {
@@ -60,8 +61,10 @@ struct AppEnvironment {
         return url
     }
 
-    static func assemble(session: SessionStore, api: any APIClient, store: LocalStore,
-                         network: any NetworkMonitoring) -> AppEnvironment {
+    static func assemble(
+        session: SessionStore, api: any APIClient, store: LocalStore,
+        network: any NetworkMonitoring
+    ) -> AppEnvironment {
         let writer = ChangeWriter(store: store)
         let engine = SyncEngine(store: store, api: api, network: network)
         let coordinator = SessionCoordinator(api: api, session: session, store: store)
@@ -74,14 +77,15 @@ struct AppEnvironment {
         coordinator.beforeWipe = { await engine.stop() }
         // Signed out there is nothing to sync, and a token-less request would ask for sign-in.
         network.onChange = { online in if online, session.isAuthenticated { engine.requestSync() } }
-        return AppEnvironment(session: session, api: api, store: store, reader: LocalReader(store: store),
-                              writer: writer, transactions: TransactionRepository(store: store, writer: writer),
-                              accounts: AccountRepository(store: store, writer: writer),
-                              categories: CategoryRepository(store: store, writer: writer),
-                              budgets: BudgetRepository(store: store, writer: writer),
-                              recurring: RecurringRepository(store: store, writer: writer),
-                              settings: SettingsRepository(store: store, writer: writer),
-                              engine: engine, network: network, coordinator: coordinator)
+        return AppEnvironment(
+            session: session, api: api, store: store, reader: LocalReader(store: store),
+            writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+            accounts: AccountRepository(store: store, writer: writer),
+            categories: CategoryRepository(store: store, writer: writer),
+            budgets: BudgetRepository(store: store, writer: writer),
+            recurring: RecurringRepository(store: store, writer: writer),
+            settings: SettingsRepository(store: store, writer: writer),
+            engine: engine, network: network, coordinator: coordinator)
     }
 
     private static func openStore(inMemory: Bool) -> LocalStore {

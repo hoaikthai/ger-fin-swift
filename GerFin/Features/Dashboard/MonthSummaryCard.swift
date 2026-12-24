@@ -14,18 +14,22 @@ struct MonthSummaryCard: View {
 
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 GridRow {
-                    SummaryItem(title: "dashboard.income", systemImage: "arrow.down", color: AppColors.income,
-                                value: summary?.income, isPlaceholder: cashFlow == nil)
-                    SummaryItem(title: "dashboard.expenses", systemImage: "arrow.up", color: AppColors.expense,
-                                value: summary?.expenses, isPlaceholder: cashFlow == nil)
+                    SummaryItem(
+                        title: "dashboard.income", systemImage: "arrow.down", color: AppColors.income,
+                        value: summary?.income, isPlaceholder: cashFlow == nil)
+                    SummaryItem(
+                        title: "dashboard.expenses", systemImage: "arrow.up", color: AppColors.expense,
+                        value: summary?.expenses, isPlaceholder: cashFlow == nil)
                 }
                 GridRow {
-                    SummaryItem(title: "dashboard.savings", systemImage: "banknote", color: AppColors.savings,
-                                value: summary?.savings, isPlaceholder: cashFlow == nil)
+                    SummaryItem(
+                        title: "dashboard.savings", systemImage: "banknote", color: AppColors.savings,
+                        value: summary?.savings, isPlaceholder: cashFlow == nil)
                     Button(action: onBudgetTap) {
-                        SummaryItem(title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
-                                    value: budgetText, detail: MonthSummary.budgetLine(budgetLeft),
-                                    isPlaceholder: cashFlow == nil)
+                        SummaryItem(
+                            title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
+                            value: budgetText, detail: MonthSummary.budgetLine(budgetLeft),
+                            isPlaceholder: cashFlow == nil)
                     }
                     .buttonStyle(.plain)
                 }

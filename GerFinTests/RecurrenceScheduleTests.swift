@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct RecurrenceScheduleTests {
@@ -17,18 +18,21 @@ struct RecurrenceScheduleTests {
     }
 
     @Test func monthlyAnchorsOnStartDay() {
-        #expect(steps(from: utcDay(2026, 1, 31), .monthly, count: 3)
+        #expect(
+            steps(from: utcDay(2026, 1, 31), .monthly, count: 3)
                 == [utcDay(2026, 1, 31), utcDay(2026, 2, 28), utcDay(2026, 3, 31), utcDay(2026, 4, 30)])
         #expect(steps(from: utcDay(2028, 1, 31), .monthly, count: 1) == [utcDay(2028, 1, 31), utcDay(2028, 2, 29)])
     }
 
     @Test func yearlyLeapDay() {
-        #expect(steps(from: utcDay(2024, 2, 29), .yearly, count: 2)
+        #expect(
+            steps(from: utcDay(2024, 2, 29), .yearly, count: 2)
                 == [utcDay(2024, 2, 29), utcDay(2025, 2, 28), utcDay(2026, 2, 28)])
     }
 
     @Test func dailyWeekly() {
-        #expect(steps(from: utcDay(2026, 12, 30), .daily, count: 2)
+        #expect(
+            steps(from: utcDay(2026, 12, 30), .daily, count: 2)
                 == [utcDay(2026, 12, 30), utcDay(2026, 12, 31), utcDay(2027, 1, 1)])
         #expect(steps(from: utcDay(2026, 12, 30), .weekly, count: 1) == [utcDay(2026, 12, 30), utcDay(2027, 1, 6)])
     }
@@ -45,29 +49,37 @@ struct RecurrenceScheduleTests {
     }
 
     @Test func firstDueSkipsBackfill() {
-        #expect(RecurrenceSchedule.firstDue(start: utcDay(2026, 10, 1), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
+        #expect(
+            RecurrenceSchedule.firstDue(start: utcDay(2026, 10, 1), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
                 == utcDay(2027, 1, 1))
-        #expect(RecurrenceSchedule.firstDue(start: utcDay(2026, 11, 23), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
+        #expect(
+            RecurrenceSchedule.firstDue(start: utcDay(2026, 11, 23), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
                 == utcDay(2026, 12, 23))
-        #expect(RecurrenceSchedule.firstDue(start: utcDay(2026, 12, 23), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
+        #expect(
+            RecurrenceSchedule.firstDue(start: utcDay(2026, 12, 23), today: utcDay(2026, 12, 23, hour: 3), frequency: .monthly)
                 == utcDay(2027, 1, 23))
     }
 
     @Test func firstOccurrenceMatchesServer() {
-        #expect(RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 15, hour: 0), start: utcDay(2026, 1, 31), frequency: .monthly)
+        #expect(
+            RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 15, hour: 0), start: utcDay(2026, 1, 31), frequency: .monthly)
                 == utcDay(2026, 3, 31))
-        #expect(RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 31, hour: 0), start: utcDay(2026, 1, 31), frequency: .monthly)
+        #expect(
+            RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 31, hour: 0), start: utcDay(2026, 1, 31), frequency: .monthly)
                 == utcDay(2026, 3, 31))
-        #expect(RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 9, hour: 0), start: utcDay(2026, 3, 1), frequency: .weekly)
+        #expect(
+            RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 3, 9, hour: 0), start: utcDay(2026, 3, 1), frequency: .weekly)
                 == utcDay(2026, 3, 15))
-        #expect(RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 2, 1, hour: 0), start: utcDay(2026, 3, 1), frequency: .weekly)
+        #expect(
+            RecurrenceSchedule.firstOccurrence(onOrAfter: utcDay(2026, 2, 1, hour: 0), start: utcDay(2026, 3, 1), frequency: .weekly)
                 == utcDay(2026, 3, 1))
     }
 
     @Test func occurrencesRespectBoundsAndEndDate() {
-        var template = RecurringTransactionDTO(id: "r", type: .expense, amount: 10, description: "x", categoryId: "c",
-                                               accountId: "a", frequency: "weekly", startDate: utcDay(2026, 12, 1),
-                                               nextDueDate: utcDay(2026, 12, 1))
+        var template = RecurringTransactionDTO(
+            id: "r", type: .expense, amount: 10, description: "x", categoryId: "c",
+            accountId: "a", frequency: "weekly", startDate: utcDay(2026, 12, 1),
+            nextDueDate: utcDay(2026, 12, 1))
         let all = RecurrenceSchedule.occurrences(of: template, from: utcDay(2026, 12, 8, hour: 0), before: utcDay(2026, 12, 30))
         #expect(all == [utcDay(2026, 12, 8), utcDay(2026, 12, 15), utcDay(2026, 12, 22), utcDay(2026, 12, 29)])
 

@@ -14,8 +14,9 @@ struct RecurringFormView: View {
             Form {
                 Section {
                     HStack {
-                        AmountField(text: $model.amountText, currency: model.currency,
-                                    identifier: "recurring.amount", focusOnAppear: false)
+                        AmountField(
+                            text: $model.amountText, currency: model.currency,
+                            identifier: "recurring.amount", focusOnAppear: false)
                         Text(model.currency)
                             .foregroundStyle(.secondary)
                     }
@@ -41,8 +42,11 @@ struct RecurringFormView: View {
                     }
                     .accessibilityIdentifier("recurring.frequency")
                     LabeledContent("recurring.startDate") {
-                        Text(model.startDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
-                                                                        timeZone: BudgetPeriod.utc.timeZone)))
+                        Text(
+                            model.startDate.formatted(
+                                Date.FormatStyle(
+                                    date: .abbreviated, time: .omitted,
+                                    timeZone: BudgetPeriod.utc.timeZone)))
                     }
                     .accessibilityIdentifier("recurring.startDate")
                     endDateRows
@@ -66,8 +70,10 @@ struct RecurringFormView: View {
                 Section {
                     Button("recurring.delete", role: .destructive) { confirmsDelete = true }
                         .accessibilityIdentifier("recurring.delete")
-                        .confirmationDialog("recurring.delete.confirm", isPresented: $confirmsDelete,
-                                            titleVisibility: .visible) {
+                        .confirmationDialog(
+                            "recurring.delete.confirm", isPresented: $confirmsDelete,
+                            titleVisibility: .visible
+                        ) {
                             Button("recurring.delete", role: .destructive) { close(if: model.delete()) }
                                 .accessibilityIdentifier("recurring.deleteConfirm")
                         }
@@ -86,10 +92,13 @@ struct RecurringFormView: View {
                 }
             }
             .task { model.load() }
-            .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { model.dismissError() } }
-            )) {
+            .alert(
+                Text(model.errorMessage ?? ""),
+                isPresented: Binding(
+                    get: { model.errorMessage != nil },
+                    set: { if !$0 { model.dismissError() } }
+                )
+            ) {
                 Button("common.dismiss", role: .cancel) {}
             }
         }
@@ -98,9 +107,11 @@ struct RecurringFormView: View {
     @ViewBuilder
     private var endDateRows: some View {
         if let selected = model.endDate {
-            DatePicker("transactions.endDate", selection: Binding(get: { selected }, set: { model.endDate = $0 }),
-                       in: model.minimumEndDate..., displayedComponents: .date)
-                .accessibilityIdentifier("recurring.endDate")
+            DatePicker(
+                "transactions.endDate", selection: Binding(get: { selected }, set: { model.endDate = $0 }),
+                in: model.minimumEndDate..., displayedComponents: .date
+            )
+            .accessibilityIdentifier("recurring.endDate")
             Button("transactions.endDate.remove", role: .destructive) { model.endDate = nil }
         } else {
             Button("transactions.endDate.add") { model.addEndDate() }

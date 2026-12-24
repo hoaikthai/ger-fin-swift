@@ -13,10 +13,12 @@ struct MoreDetailsSection: View {
     var descriptionError: String?
     @State private var isExpanded: Bool
 
-    init(description: Binding<String>, date: Binding<Date>, latestDate: Date,
-         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
-         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
-         nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false) {
+    init(
+        description: Binding<String>, date: Binding<Date>, latestDate: Date,
+        accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
+        repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
+        nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false
+    ) {
         _description = description
         _date = date
         self.latestDate = latestDate
@@ -106,9 +108,11 @@ extension MoreDetailsSection {
         }
         if frequency.wrappedValue != nil, let endDate {
             if let selected = endDate.wrappedValue {
-                DatePicker("transactions.endDate", selection: Binding(get: { selected }, set: { endDate.wrappedValue = $0 }),
-                           in: (nextDueDate ?? .distantPast)..., displayedComponents: .date)
-                    .accessibilityIdentifier("transaction.endDate")
+                DatePicker(
+                    "transactions.endDate", selection: Binding(get: { selected }, set: { endDate.wrappedValue = $0 }),
+                    in: (nextDueDate ?? .distantPast)..., displayedComponents: .date
+                )
+                .accessibilityIdentifier("transaction.endDate")
                 Button("transactions.endDate.remove", role: .destructive) { endDate.wrappedValue = nil }
             } else {
                 Button("transactions.endDate.add") { endDate.wrappedValue = nextDueDate ?? date }

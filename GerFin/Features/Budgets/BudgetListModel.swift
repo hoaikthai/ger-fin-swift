@@ -41,13 +41,15 @@ final class BudgetListModel {
         var progressById: [String: BudgetProgress] = [:]
         if let earliest = current.map(\.latest.periodStart).min() {
             let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
-            let figures = DashboardFigures(accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
-                                           rates: try reader.rates())
+            let figures = DashboardFigures(
+                accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
+                rates: try reader.rates())
             let transactions = try reader.transactions(from: earliest, to: .distantFuture)
             let templates = try reader.all(RecurringTransactionDTO.self)
             for item in current {
-                progressById[item.id] = figures.progress(item.latest, transactions: transactions,
-                                                         categories: categories, templates: templates, now: now)
+                progressById[item.id] = figures.progress(
+                    item.latest, transactions: transactions,
+                    categories: categories, templates: templates, now: now)
             }
         }
 
@@ -77,9 +79,18 @@ final class BudgetListModel {
 
         let all: [(BudgetSectionKind, [BudgetSeries])] = [
             (.overall, overall),
-            (.monthly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.monthly.rawValue }.sorted(by: byName)),
-            (.yearly, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.yearly.rawValue }.sorted(by: byName)),
-            (.custom, open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.custom.rawValue }.sorted(by: byName)),
+            (
+                .monthly,
+                open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.monthly.rawValue }.sorted(by: byName)
+            ),
+            (
+                .yearly,
+                open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.yearly.rawValue }.sorted(by: byName)
+            ),
+            (
+                .custom,
+                open.filter { $0.latest.categoryId != nil && $0.latest.periodType == BudgetPeriodType.custom.rawValue }.sorted(by: byName)
+            ),
             (.ended, ended),
         ]
         return all.filter { !$0.1.isEmpty }.map { BudgetSection(kind: $0.0, rows: $0.1.map(row)) }

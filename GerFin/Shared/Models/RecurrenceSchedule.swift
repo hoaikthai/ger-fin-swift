@@ -65,11 +65,13 @@ enum RecurrenceSchedule {
 
     private static func addingMonthsClamped(_ date: Date, months: Int, anchorDay: Int) -> Date {
         let parts = utc.dateComponents([.year, .month, .hour, .minute, .second, .nanosecond], from: date)
-        var firstOfMonth = DateComponents(year: parts.year, month: parts.month, day: 1, hour: parts.hour,
-                                          minute: parts.minute, second: parts.second, nanosecond: parts.nanosecond)
+        var firstOfMonth = DateComponents(
+            year: parts.year, month: parts.month, day: 1, hour: parts.hour,
+            minute: parts.minute, second: parts.second, nanosecond: parts.nanosecond)
         guard let first = utc.date(from: firstOfMonth),
-              let target = utc.date(byAdding: .month, value: months, to: first),
-              let lastDay = utc.range(of: .day, in: .month, for: target)?.count else { return date }
+            let target = utc.date(byAdding: .month, value: months, to: first),
+            let lastDay = utc.range(of: .day, in: .month, for: target)?.count
+        else { return date }
         firstOfMonth = utc.dateComponents([.year, .month, .hour, .minute, .second, .nanosecond], from: target)
         firstOfMonth.day = min(anchorDay, lastDay)
         return utc.date(from: firstOfMonth) ?? date

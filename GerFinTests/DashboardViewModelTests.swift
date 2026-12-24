@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -23,20 +24,23 @@ struct DashboardViewModelTests {
         engine = SyncEngine(store: store, api: api, network: network, sleep: { _ in throw CancellationError() })
         api.setReply(.json(SyncEnginePushTests.emptyFeed), for: "sync/changes")
         api.setReply(.json("[]"), for: "currencies/rates")
-        model = DashboardViewModel(reader: LocalReader(store: store), engine: engine,
-                                   coordinator: SessionCoordinator(api: api, session: session, store: store),
-                                   now: { Fixtures.date("2026-10-09T12:00:00Z") }, calendar: calendar)
+        model = DashboardViewModel(
+            reader: LocalReader(store: store), engine: engine,
+            coordinator: SessionCoordinator(api: api, session: session, store: store),
+            now: { Fixtures.date("2026-10-09T12:00:00Z") }, calendar: calendar)
     }
 
     private func seedSyncedData() throws {
-        try Fixtures.seed(store, [
-            Fixtures.settings(baseCurrency: "VND"),
-            Fixtures.account("acc-1", balance: 10_000_000),
-            Fixtures.category("cat-1", name: "Food"),
-            Fixtures.budget(amount: 3_000_000),
-            Fixtures.transaction("t-old", amount: -1_000_000, date: "2026-10-02T09:00:00Z"),
-            Fixtures.transaction("t-salary", amount: 5_000_000, date: "2026-10-03T09:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.settings(baseCurrency: "VND"),
+                Fixtures.account("acc-1", balance: 10_000_000),
+                Fixtures.category("cat-1", name: "Food"),
+                Fixtures.budget(amount: 3_000_000),
+                Fixtures.transaction("t-old", amount: -1_000_000, date: "2026-10-02T09:00:00Z"),
+                Fixtures.transaction("t-salary", amount: 5_000_000, date: "2026-10-03T09:00:00Z"),
+            ])
         try store.state().lastSyncedAt = Fixtures.date("2026-10-09T08:00:00Z")
         try store.save()
     }
@@ -79,8 +83,9 @@ struct DashboardViewModelTests {
     @Test func localWriteShowsUpImmediatelyWithPendingMarker() throws {
         try seedSyncedData()
         let repository = TransactionRepository(store: store, writer: writer, makeId: { "t-new" })
-        try repository.create(type: .expense, amount: -200_000, description: "Dinner", categoryId: "cat-1",
-                              accountId: "acc-1", date: Fixtures.date("2026-10-09T10:00:00Z"))
+        try repository.create(
+            type: .expense, amount: -200_000, description: "Dinner", categoryId: "cat-1",
+            accountId: "acc-1", date: Fixtures.date("2026-10-09T10:00:00Z"))
 
         model.reload()
 
@@ -93,13 +98,15 @@ struct DashboardViewModelTests {
     }
 
     @Test func insightsUseOnlyMonthlyOverall() throws {
-        try Fixtures.seed(store, [
-            Fixtures.settings(baseCurrency: "VND"),
-            Fixtures.account("acc-1", balance: 10_000_000),
-            Fixtures.category("cat-1", name: "Food"),
-            Fixtures.budget(amount: 12_000_000, periodType: "yearly", start: "2026-01-01T00:00:00Z", end: "2026-12-31T00:00:00Z"),
-            Fixtures.transaction("t-old", amount: -1_000_000, date: "2026-10-02T09:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.settings(baseCurrency: "VND"),
+                Fixtures.account("acc-1", balance: 10_000_000),
+                Fixtures.category("cat-1", name: "Food"),
+                Fixtures.budget(amount: 12_000_000, periodType: "yearly", start: "2026-01-01T00:00:00Z", end: "2026-12-31T00:00:00Z"),
+                Fixtures.transaction("t-old", amount: -1_000_000, date: "2026-10-02T09:00:00Z"),
+            ])
         try store.state().lastSyncedAt = Fixtures.date("2026-10-09T08:00:00Z")
         try store.save()
 

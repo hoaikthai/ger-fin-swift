@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -39,19 +40,23 @@ struct TransactionFormModelTests {
 
     private func repeatModel(_ rows: [any SyncDTO], editingId: String? = nil) throws -> TransactionFormModel {
         try Fixtures.seed(store, rows)
-        let model = TransactionFormModel(reader: LocalReader(store: store), repository: repository,
-                                         recurring: recurring, editingId: editingId, now: { Self.now },
-                                         calendar: Self.calendar)
+        let model = TransactionFormModel(
+            reader: LocalReader(store: store), repository: repository,
+            recurring: recurring, editingId: editingId, now: { Self.now },
+            calendar: Self.calendar)
         model.load()
         return model
     }
 
-    private func model(_ rows: [any SyncDTO], editingId: String? = nil,
-                       type: TransactionType = .expense) throws -> TransactionFormModel {
+    private func model(
+        _ rows: [any SyncDTO], editingId: String? = nil,
+        type: TransactionType = .expense
+    ) throws -> TransactionFormModel {
         try Fixtures.seed(store, rows)
-        let model = TransactionFormModel(reader: LocalReader(store: store), repository: repository,
-                                         editingId: editingId, type: type, now: { Self.now },
-                                         calendar: Self.calendar)
+        let model = TransactionFormModel(
+            reader: LocalReader(store: store), repository: repository,
+            editingId: editingId, type: type, now: { Self.now },
+            calendar: Self.calendar)
         model.load()
         return model
     }
@@ -67,38 +72,43 @@ struct TransactionFormModelTests {
     private static func defaultAccount(_ rows: [any SyncDTO]) throws -> String? {
         let store = try Fixtures.store()
         try Fixtures.seed(store, rows)
-        let model = TransactionFormModel(reader: LocalReader(store: store),
-                                         repository: TransactionRepository(store: store, writer: ChangeWriter(store: store)),
-                                         now: { now }, calendar: calendar)
+        let model = TransactionFormModel(
+            reader: LocalReader(store: store),
+            repository: TransactionRepository(store: store, writer: ChangeWriter(store: store)),
+            now: { now }, calendar: calendar)
         model.load()
         return model.accountId
     }
 
     @Test func defaultsToSettingsAccountThenLatestThenFirst() throws {
         #expect(try Self.defaultAccount(Self.accounts + [Fixtures.settings(defaultAccountId: "acc-2")]) == "acc-2")
-        #expect(try Self.defaultAccount(Self.accounts + [
-            Fixtures.account("acc-3"),
-            Fixtures.account("acc-4", isActive: false),
-            Fixtures.settings(defaultAccountId: "acc-4"),
-            Fixtures.transaction("old", account: "acc-1", date: "2026-10-01T09:00:00Z"),
-            Fixtures.transaction("new", account: "acc-3", date: "2026-10-10T09:00:00Z"),
-        ]) == "acc-3")
-        #expect(try Self.defaultAccount([
-            Fixtures.account("acc-2"),
-            Fixtures.account("acc-0", isActive: false),
-            Fixtures.account("acc-1"),
-        ]) == "acc-1")
+        #expect(
+            try Self.defaultAccount(
+                Self.accounts + [
+                    Fixtures.account("acc-3"),
+                    Fixtures.account("acc-4", isActive: false),
+                    Fixtures.settings(defaultAccountId: "acc-4"),
+                    Fixtures.transaction("old", account: "acc-1", date: "2026-10-01T09:00:00Z"),
+                    Fixtures.transaction("new", account: "acc-3", date: "2026-10-10T09:00:00Z"),
+                ]) == "acc-3")
+        #expect(
+            try Self.defaultAccount([
+                Fixtures.account("acc-2"),
+                Fixtures.account("acc-0", isActive: false),
+                Fixtures.account("acc-1"),
+            ]) == "acc-1")
     }
 
     @Test func gridHasTypeCategoriesWithoutTransfersOrderedByRecentUse() throws {
-        let model = try model(Self.accounts + Self.categories + [
-            Fixtures.transaction("c1", category: "coffee", date: "2026-10-10T09:00:00Z"),
-            Fixtures.transaction("c2", category: "coffee", date: "2026-10-11T09:00:00Z"),
-            Fixtures.transaction("t1", category: "taxi", date: "2026-09-01T09:00:00Z"),
-            Fixtures.transaction("f1", category: "food", date: "2026-07-01T09:00:00Z"),
-            Fixtures.transaction("f2", category: "food", date: "2026-07-02T09:00:00Z"),
-            Fixtures.transaction("f3", category: "food", date: "2026-07-03T09:00:00Z"),
-        ])
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("c1", category: "coffee", date: "2026-10-10T09:00:00Z"),
+                Fixtures.transaction("c2", category: "coffee", date: "2026-10-11T09:00:00Z"),
+                Fixtures.transaction("t1", category: "taxi", date: "2026-09-01T09:00:00Z"),
+                Fixtures.transaction("f1", category: "food", date: "2026-07-01T09:00:00Z"),
+                Fixtures.transaction("f2", category: "food", date: "2026-07-02T09:00:00Z"),
+                Fixtures.transaction("f3", category: "food", date: "2026-07-03T09:00:00Z"),
+            ])
 
         #expect(model.categories.map(\.name) == ["Coffee", "Taxi", "Food"])
         #expect(model.categories.first?.symbol == CategoryIcon.symbol(for: "Coffee"))
@@ -193,8 +203,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func editLoadsRowAndSendsOnlyChangedFields() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
 
         #expect(model.isEditing)
         #expect(model.amountText == "50000")
@@ -214,8 +225,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func editChangingTypeSendsCategoryAndSignedAmount() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
 
         model.type = .income
         #expect(!model.canSave)
@@ -229,22 +241,25 @@ struct TransactionFormModelTests {
     }
 
     @Test func editWithNoChangeCannotSave() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
         #expect(!model.canSave)
     }
 
     @Test func pickingSameDayIsNotAChange() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
         model.date = Fixtures.date("2026-10-05T00:00:00Z")
         #expect(!model.canSave)
     }
 
     @Test func editKeepsInactiveCurrentAccount() throws {
-        let model = try model([Fixtures.account("acc-1", isActive: false), Fixtures.account("acc-2")]
-                              + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            [Fixtures.account("acc-1", isActive: false), Fixtures.account("acc-2")]
+                + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
 
         #expect(model.isAvailable)
         #expect(model.accounts.map(\.id) == ["acc-1", "acc-2"])
@@ -252,8 +267,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func editKeepsCategoryMissingFromGrid() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "out")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "out")],
+            editingId: "tx-1")
 
         #expect(model.categories.map(\.id).contains("out"))
         #expect(model.categoryId == "out")
@@ -272,8 +288,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func saveOfDeletedRowShowsNotFound() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
         model.description = "Dinner"
         try repository.delete("tx-1")
 
@@ -303,8 +320,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func deleteRemovesRow() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
 
         #expect(model.delete())
 
@@ -312,8 +330,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func cannotSaveEmptyDescriptionWithoutLocalCategory() throws {
-        let model = try model(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "ghost")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "ghost")],
+            editingId: "tx-1")
         model.description = "  "
         #expect(!model.canSave)
         #expect(!model.save())
@@ -321,9 +340,10 @@ struct TransactionFormModelTests {
     }
 
     @Test func editOfHighPrecisionAmountIsNotAChange() throws {
-        let model = try model(Self.accounts + Self.categories
-                              + [Fixtures.transaction("tx-1", amount: -12.345, account: "acc-2", category: "food")],
-                              editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories
+                + [Fixtures.transaction("tx-1", amount: -12.345, account: "acc-2", category: "food")],
+            editingId: "tx-1")
         #expect(!model.canSave)
 
         model.description = "Dinner"
@@ -339,19 +359,21 @@ struct TransactionFormModelTests {
     }
 
     @Test func hiddenParentHidesChildren() throws {
-        let model = try model(Self.accounts + Self.categories + [
-            Fixtures.category("pizza", name: "Pizza", parentId: "food"),
-            Fixtures.settings(hiddenCategoryIds: ["food"]),
-        ])
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.category("pizza", name: "Pizza", parentId: "food"),
+                Fixtures.settings(hiddenCategoryIds: ["food"]),
+            ])
 
         #expect(Set(model.categories.map(\.name)) == ["Coffee", "Taxi"])
     }
 
     @Test func editingTransactionKeepsItsHiddenCategory() throws {
-        let model = try model(Self.accounts + Self.categories + [
-            Fixtures.transaction("tx-1", category: "food"),
-            Fixtures.settings(hiddenCategoryIds: ["food", "coffee"]),
-        ], editingId: "tx-1")
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("tx-1", category: "food"),
+                Fixtures.settings(hiddenCategoryIds: ["food", "coffee"]),
+            ], editingId: "tx-1")
 
         #expect(Set(model.categories.map(\.name)) == ["Taxi", "Food"])
     }
@@ -370,7 +392,8 @@ struct TransactionFormModelTests {
         #expect(changes[0].changeTarget == .recurringTransaction)
         #expect(changes[1].changeTarget == .transaction)
         guard case .object(let template) = try changes[0].payloadValue(),
-              case .object(let transaction) = try changes[1].payloadValue() else {
+            case .object(let transaction) = try changes[1].payloadValue()
+        else {
             Issue.record("payload is not an object")
             return
         }
@@ -419,8 +442,9 @@ struct TransactionFormModelTests {
     }
 
     @Test func repeatHiddenWhenEditing() throws {
-        let model = try repeatModel(Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
-                                    editingId: "tx-1")
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
         model.repeatFrequency = .weekly
         model.description = "Changed"
 

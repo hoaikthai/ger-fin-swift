@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -33,8 +34,9 @@ struct TransferFormModelTests {
 
     private func model(_ rows: [any SyncDTO]) throws -> TransferFormModel {
         try Fixtures.seed(store, rows)
-        let model = TransferFormModel(reader: LocalReader(store: store), repository: repository,
-                                      now: { Self.now }, calendar: Self.calendar)
+        let model = TransferFormModel(
+            reader: LocalReader(store: store), repository: repository,
+            now: { Self.now }, calendar: Self.calendar)
         model.load()
         return model
     }
@@ -179,9 +181,11 @@ struct TransferFormModelTests {
     }
 
     @Test func detailIsNilWhenLegMissing() throws {
-        try Fixtures.seed(store, Self.accounts + [
-            Fixtures.transaction("a", amount: -10, account: "acc-1", relatedId: "b"),
-        ])
+        try Fixtures.seed(
+            store,
+            Self.accounts + [
+                Fixtures.transaction("a", amount: -10, account: "acc-1", relatedId: "b")
+            ])
         let reader = LocalReader(store: store)
         #expect(try TransferDetail.load(id: "a", reader: reader) == nil)
         #expect(try TransferDetail.load(id: "missing", reader: reader) == nil)

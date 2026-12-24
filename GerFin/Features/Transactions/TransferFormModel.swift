@@ -20,8 +20,10 @@ final class TransferFormModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
 
-    init(reader: LocalReader, repository: TransactionRepository,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(
+        reader: LocalReader, repository: TransactionRepository,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .current
+    ) {
         self.reader = reader
         self.repository = repository
         self.now = now
@@ -96,10 +98,11 @@ final class TransferFormModel {
         let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = trimmed.isEmpty ? String(localized: "transactions.transferDescription") : trimmed
         do {
-            _ = try repository.transfer(from: storedFromId, to: storedToId, amount: amount,
-                                        destinationAmount: needsReceivedAmount ? receivedAmount : nil,
-                                        description: text,
-                                        date: TransactionFormModel.savedDate(day: date, now: now(), calendar: calendar))
+            _ = try repository.transfer(
+                from: storedFromId, to: storedToId, amount: amount,
+                destinationAmount: needsReceivedAmount ? receivedAmount : nil,
+                description: text,
+                date: TransactionFormModel.savedDate(day: date, now: now(), calendar: calendar))
             errorMessage = nil
             return true
         } catch {

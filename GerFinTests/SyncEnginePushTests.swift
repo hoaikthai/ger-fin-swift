@@ -1,11 +1,13 @@
 import Foundation
 import Synchronization
 import Testing
+
 @testable import GerFin
 
 @MainActor
 struct SyncEnginePushTests {
-    static let emptyFeed = #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#
+    static let emptyFeed =
+        #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#
 
     let api = StubAPIClient(replies: [:])
     let store: LocalStore
@@ -17,8 +19,9 @@ struct SyncEnginePushTests {
         store = try Fixtures.store()
         writer = ChangeWriter(store: store)
         // Backoff retries are recorded in `engine.backoff`; the delayed run itself is cancelled.
-        engine = SyncEngine(store: store, api: api, network: network,
-                            sleep: { _ in throw CancellationError() })
+        engine = SyncEngine(
+            store: store, api: api, network: network,
+            sleep: { _ in throw CancellationError() })
         api.setReply(.json(Self.emptyFeed), for: "sync/changes")
         api.setReply(.json("[]"), for: "currencies/rates")
     }
@@ -39,8 +42,9 @@ struct SyncEnginePushTests {
         account.name = "Wallet"
         try writer.update(account, changes: .object(["name": .string("Wallet")]))
         api.setReply(try reply(Fixtures.transaction("t1", description: "Lunch (server)")), for: "POST transactions")
-        api.setReply(.json(#"{"id":"a1","name":"Wallet","currency":"VND","balance":1000000,"isActive":true,"baseCurrency":"VND"}"#),
-                     for: "PATCH accounts/a1")
+        api.setReply(
+            .json(#"{"id":"a1","name":"Wallet","currency":"VND","balance":1000000,"isActive":true,"baseCurrency":"VND"}"#),
+            for: "PATCH accounts/a1")
 
         await engine.syncNow()
 
@@ -62,8 +66,9 @@ struct SyncEnginePushTests {
         settings.baseCurrency = "USD"
         try writer.update(settings, changes: .object(["baseCurrency": .string("USD")]))
         api.setReply(.json(#"{"message":"deleted"}"#), for: "DELETE transactions/t1")
-        api.setReply(.json(#"{"id":"settings-1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"USD","defaultAccountId":null}"#),
-                     for: "PATCH users/settings")
+        api.setReply(
+            .json(#"{"id":"settings-1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"USD","defaultAccountId":null}"#),
+            for: "PATCH users/settings")
 
         await engine.syncNow()
 
@@ -76,12 +81,14 @@ struct SyncEnginePushTests {
     }
 
     @Test func transferIsOnePostAndConfirmsBothLegs() async throws {
-        try writer.createTransfer(source: Fixtures.transaction("src", amount: -5, relatedId: "dst"),
-                                  destination: Fixtures.transaction("dst", amount: 5, account: "acc-2", relatedId: "src"),
-                                  body: .object(["amount": .number(5)]))
+        try writer.createTransfer(
+            source: Fixtures.transaction("src", amount: -5, relatedId: "dst"),
+            destination: Fixtures.transaction("dst", amount: 5, account: "acc-2", relatedId: "src"),
+            body: .object(["amount": .number(5)]))
         let src = Fixtures.transaction("src", amount: -5, relatedId: "dst")
         let dst = Fixtures.transaction("dst", amount: 5, account: "acc-2", relatedId: "src")
-        let pair = #"{"sourceTransaction":"# + String(decoding: try JSONCoding.makeEncoder().encode(src), as: UTF8.self)
+        let pair =
+            #"{"sourceTransaction":"# + String(decoding: try JSONCoding.makeEncoder().encode(src), as: UTF8.self)
             + #","destinationTransaction":"# + String(decoding: try JSONCoding.makeEncoder().encode(dst), as: UTF8.self) + "}"
         api.setReply(.json(pair), for: "POST transfers")
 
@@ -159,8 +166,9 @@ struct SyncEnginePushTests {
         edited.description = "edit"
         try writer.update(edited, changes: .object(["description": .string("edit")]))
         try writer.create(Fixtures.transaction("good"), body: .object([:]))
-        api.setReplies([.failure(.server(status: 422, message: "Category not found")), try reply(Fixtures.transaction("good"))],
-                       for: "POST transactions")
+        api.setReplies(
+            [.failure(.server(status: 422, message: "Category not found")), try reply(Fixtures.transaction("good"))],
+            for: "POST transactions")
 
         await engine.syncNow()
 
@@ -227,7 +235,13 @@ struct SyncEnginePushTests {
         let fired = Mutex(false)
         api.setOnSend { _ in
             // Only the first request: later ones (the follow-up's pull) must not request again.
-            guard fired.withLock({ let first = !$0; $0 = true; return first }) else { return }
+            guard
+                fired.withLock({
+                    let first = !$0
+                    $0 = true
+                    return first
+                })
+            else { return }
             await MainActor.run {
                 Task { await engine.syncNow() }
                 Task { await engine.syncNow() }
@@ -334,7 +348,13 @@ struct SyncEnginePushTests {
         let engine = engine
         let fired = Mutex(false)
         api.setOnSend { _ in
-            guard fired.withLock({ let first = !$0; $0 = true; return first }) else { return }
+            guard
+                fired.withLock({
+                    let first = !$0
+                    $0 = true
+                    return first
+                })
+            else { return }
             await MainActor.run { _ = Task { await engine.syncNow() } }
         }
 

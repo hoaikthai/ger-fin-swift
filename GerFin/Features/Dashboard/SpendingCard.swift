@@ -22,9 +22,11 @@ struct SpendingCard: View {
 
             Chart {
                 ForEach(insights.months, id: \.start) { month in
-                    BarMark(x: .value(Text("dashboard.spending.chartMonth"), month.start, unit: .month),
-                            y: .value(Text("dashboard.spending.chartAmount"), month.total))
-                        .foregroundStyle(month.isCurrent ? AppColors.primary : AppColors.primary.opacity(0.35))
+                    BarMark(
+                        x: .value(Text("dashboard.spending.chartMonth"), month.start, unit: .month),
+                        y: .value(Text("dashboard.spending.chartAmount"), month.total)
+                    )
+                    .foregroundStyle(month.isCurrent ? AppColors.primary : AppColors.primary.opacity(0.35))
                 }
                 RuleMark(y: .value(Text("dashboard.spending.average"), insights.averageOfFullMonths))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))

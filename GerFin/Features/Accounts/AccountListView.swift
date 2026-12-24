@@ -48,9 +48,13 @@ struct AccountListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { route = .new } label: { Image(systemName: "plus") }
-                    .accessibilityLabel(Text("accounts.add"))
-                    .accessibilityIdentifier("accounts.add")
+                Button {
+                    route = .new
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("accounts.add"))
+                .accessibilityIdentifier("accounts.add")
             }
         }
         .task { model.reload() }
@@ -59,7 +63,9 @@ struct AccountListView: View {
     }
 
     private func row(_ item: AccountRowItem) -> some View {
-        Button { route = .edit(item.id) } label: {
+        Button {
+            route = .edit(item.id)
+        } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)

@@ -19,8 +19,10 @@ final class DashboardViewModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
 
-    init(reader: LocalReader, engine: SyncEngine, coordinator: SessionCoordinator,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(
+        reader: LocalReader, engine: SyncEngine, coordinator: SessionCoordinator,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .current
+    ) {
         self.reader = reader
         self.engine = engine
         self.coordinator = coordinator
@@ -66,8 +68,9 @@ final class DashboardViewModel {
         }
         let now = now()
         let baseCurrency = try reader.settings()?.baseCurrency ?? Self.fallbackCurrency
-        let figures = DashboardFigures(accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
-                                       rates: try reader.rates())
+        let figures = DashboardFigures(
+            accounts: try reader.all(AccountDTO.self), baseCurrency: baseCurrency,
+            rates: try reader.rates())
         let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
         let windowStart = calendar.date(byAdding: .month, value: -(SpendingInsights.monthsShown - 1), to: monthStart) ?? monthStart
         let budgets = try reader.all(BudgetDTO.self)
@@ -88,21 +91,24 @@ final class DashboardViewModel {
 
         let currencies = figures.accountsById.mapValues(\.currency)
         let recent = try reader.latestTransactions(limit: Self.recentLimit).map { tx in
-            TransactionItem(tx, categoryNames: categoryNames, currencies: currencies,
-                            fallbackCurrency: baseCurrency, status: statuses[tx.id])
+            TransactionItem(
+                tx, categoryNames: categoryNames, currencies: currencies,
+                fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
 
-        return .ready(DashboardContent(
-            baseCurrency: baseCurrency,
-            netWorth: figures.netWorth(pending: try reader.pendingEffects()),
-            cashFlow: figures.cashFlow(transactions, from: monthStart, through: now),
-            budgetLeft: budgetLeft,
-            recent: recent,
-            insights: SpendingInsights.make(transactions: transactions, categoryNames: categoryNames,
-                                            accounts: figures.accountsById, baseCurrency: baseCurrency,
-                                            converter: figures.converter, overallBudget: budgetInBase,
-                                            now: now, calendar: calendar),
-            pendingCount: statuses.values.filter { $0 == .pending }.count
-        ))
+        return .ready(
+            DashboardContent(
+                baseCurrency: baseCurrency,
+                netWorth: figures.netWorth(pending: try reader.pendingEffects()),
+                cashFlow: figures.cashFlow(transactions, from: monthStart, through: now),
+                budgetLeft: budgetLeft,
+                recent: recent,
+                insights: SpendingInsights.make(
+                    transactions: transactions, categoryNames: categoryNames,
+                    accounts: figures.accountsById, baseCurrency: baseCurrency,
+                    converter: figures.converter, overallBudget: budgetInBase,
+                    now: now, calendar: calendar),
+                pendingCount: statuses.values.filter { $0 == .pending }.count
+            ))
     }
 }

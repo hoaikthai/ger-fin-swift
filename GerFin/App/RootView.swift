@@ -18,14 +18,17 @@ struct RootView: View {
             if session.isAuthenticated {
                 let calendar = appCalendar()
                 DashboardView(
-                    model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
-                                              coordinator: environment.coordinator),
+                    model: DashboardViewModel(
+                        reader: environment.reader, engine: environment.engine,
+                        coordinator: environment.coordinator),
                     failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
-                    screens: TransactionScreens(reader: environment.reader, repository: environment.transactions,
-                                             recurring: environment.recurring),
+                    screens: TransactionScreens(
+                        reader: environment.reader, repository: environment.transactions,
+                        recurring: environment.recurring),
                     accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
-                    categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
-                                                     settings: environment.settings),
+                    categoryScreens: CategoryScreens(
+                        reader: environment.reader, categories: environment.categories,
+                        settings: environment.settings),
                     budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
                     recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
                     settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),

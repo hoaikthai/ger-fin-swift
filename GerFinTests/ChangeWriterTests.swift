@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -83,8 +84,12 @@ struct ChangeWriterTests {
         let changes = try store.changes()
         #expect(changes.map(\.changeKind) == [.create, .update])
         #expect(try body(changes.first)["description"] == .string("Lunch"))
-        #expect(try body(changes.last) == .object(["description": .string("Dinner"), "amount": .number(-1),
-                                                   "clientModifiedAt": .date(stamp)]))
+        #expect(
+            try body(changes.last)
+                == .object([
+                    "description": .string("Dinner"), "amount": .number(-1),
+                    "clientModifiedAt": .date(stamp),
+                ]))
     }
 
     @Test func consecutiveUnsentUpdatesMerge() throws {
@@ -98,33 +103,44 @@ struct ChangeWriterTests {
 
         let changes = try store.changes()
         #expect(changes.count == 1)
-        #expect(try body(changes.first) == .object(["description": .string("A"), "amount": .number(-1),
-                                                    "clientModifiedAt": .date(stamp)]))
+        #expect(
+            try body(changes.first)
+                == .object([
+                    "description": .string("A"), "amount": .number(-1),
+                    "clientModifiedAt": .date(stamp),
+                ]))
     }
 
     @Test func requeuedUpdateMovesMergedChangeToEndOfQueue() throws {
         try Fixtures.seed(store, [Fixtures.settings()])
         var settings = Fixtures.settings(hiddenCategoryIds: ["c1"])
-        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
-                          requeuesAtEnd: true)
+        try writer.update(
+            settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
+            requeuesAtEnd: true)
         _ = try createLunch()
         settings.hiddenCategoryIds = ["c1", "c2"]
 
-        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1"), .string("c2")])]),
-                          requeuesAtEnd: true)
+        try writer.update(
+            settings, changes: .object(["hiddenCategoryIds": .array([.string("c1"), .string("c2")])]),
+            requeuesAtEnd: true)
 
         let changes = try store.changes()
         #expect(changes.map(\.changeTarget) == [.transaction, .userSettings])
         #expect(changes[0].seq < changes[1].seq)
-        #expect(try body(changes.last) == .object(["hiddenCategoryIds": .array([.string("c1"), .string("c2")]),
-                                                   "clientModifiedAt": .date(stamp)]))
+        #expect(
+            try body(changes.last)
+                == .object([
+                    "hiddenCategoryIds": .array([.string("c1"), .string("c2")]),
+                    "clientModifiedAt": .date(stamp),
+                ]))
     }
 
     @Test func requeuedUpdateDoesNotMergeIntoSentChange() throws {
         try Fixtures.seed(store, [Fixtures.settings()])
         let settings = Fixtures.settings(hiddenCategoryIds: ["c1"])
-        try writer.update(settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
-                          requeuesAtEnd: true)
+        try writer.update(
+            settings, changes: .object(["hiddenCategoryIds": .array([.string("c1")])]),
+            requeuesAtEnd: true)
         try #require(try store.changes().first).attempts = 1
         try store.save()
 
@@ -220,8 +236,9 @@ struct ChangeWriterTests {
         let source = Fixtures.transaction("src", amount: -100, relatedId: "dst")
         let destination = Fixtures.transaction("dst", amount: 100, account: "acc-2", relatedId: "src")
 
-        try writer.createTransfer(source: source, destination: destination,
-                                  body: .object(["amount": .number(100)]))
+        try writer.createTransfer(
+            source: source, destination: destination,
+            body: .object(["amount": .number(100)]))
 
         #expect(try store.records(.transaction).count == 2)
         let change = try #require(try store.changes().first)
@@ -233,9 +250,10 @@ struct ChangeWriterTests {
     }
 
     @Test func deletingUnsentTransferLegRemovesBothLegs() throws {
-        try writer.createTransfer(source: Fixtures.transaction("src", amount: -100, relatedId: "dst"),
-                                  destination: Fixtures.transaction("dst", amount: 100, relatedId: "src"),
-                                  body: .object([:]))
+        try writer.createTransfer(
+            source: Fixtures.transaction("src", amount: -100, relatedId: "dst"),
+            destination: Fixtures.transaction("dst", amount: 100, relatedId: "src"),
+            body: .object([:]))
 
         try writer.delete(.transaction, id: "dst")
 
@@ -244,8 +262,12 @@ struct ChangeWriterTests {
     }
 
     @Test func deletingSyncedTransferLegHidesBothAndQueuesOneDelete() throws {
-        try Fixtures.seed(store, [Fixtures.transaction("src", amount: -100, relatedId: "dst"),
-                                  Fixtures.transaction("dst", amount: 100, relatedId: "src")])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("src", amount: -100, relatedId: "dst"),
+                Fixtures.transaction("dst", amount: 100, relatedId: "src"),
+            ])
 
         try writer.delete(.transaction, id: "src")
 
@@ -258,8 +280,9 @@ struct ChangeWriterTests {
 
     @Test func updatingLegOfUnsentTransferQueuesSeparateUpdate() throws {
         let source = Fixtures.transaction("src", amount: -100, relatedId: "dst")
-        try writer.createTransfer(source: source, destination: Fixtures.transaction("dst", amount: 100, relatedId: "src"),
-                                  body: .object([:]))
+        try writer.createTransfer(
+            source: source, destination: Fixtures.transaction("dst", amount: 100, relatedId: "src"),
+            body: .object([:]))
         var edited = source
         edited.description = "Rent share"
 
@@ -318,8 +341,12 @@ struct ChangeWriterTests {
     }
 
     @Test func discardOfTransferLegDeleteRestoresBothLegs() throws {
-        try Fixtures.seed(store, [Fixtures.transaction("src", amount: -100, relatedId: "dst"),
-                                  Fixtures.transaction("dst", amount: 100, relatedId: "src")])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("src", amount: -100, relatedId: "dst"),
+                Fixtures.transaction("dst", amount: 100, relatedId: "src"),
+            ])
         try writer.delete(.transaction, id: "src")
         let change = try #require(try store.changes().first)
         change.changeStatus = .failed

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -11,8 +12,12 @@ struct BudgetRepositoryTests {
     init() throws {
         store = try Fixtures.store()
         var counter = 0
-        repository = BudgetRepository(store: store, writer: ChangeWriter(store: store),
-                                      makeId: { counter += 1; return "ID-\(counter)" })
+        repository = BudgetRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "ID-\(counter)"
+            })
     }
 
     private func stored(_ id: String) throws -> BudgetDTO {
@@ -25,8 +30,9 @@ struct BudgetRepositoryTests {
     }
 
     private func monthly(categoryId: String? = "cat") -> NewBudget {
-        NewBudget(categoryId: categoryId, periodType: .monthly, amount: 500, rollover: true, isRepeating: true,
-                  periodEnd: nil)
+        NewBudget(
+            categoryId: categoryId, periodType: .monthly, amount: 500, rollover: true, isRepeating: true,
+            periodEnd: nil)
     }
 
     @Test func createMonthlyWritesRowAndBody() throws {
@@ -42,8 +48,11 @@ struct BudgetRepositoryTests {
         let change = try #require(try store.changes().first)
         #expect(change.changeKind == .create)
         let body = try change.payloadValue()
-        #expect(payloadKeys(body) == ["id", "amount", "categoryId", "isRepeating", "periodType", "rollover",
-                                      "clientModifiedAt"])
+        #expect(
+            payloadKeys(body) == [
+                "id", "amount", "categoryId", "isRepeating", "periodType", "rollover",
+                "clientModifiedAt",
+            ])
         #expect(body["periodType"] == .string("monthly"))
         #expect(body["categoryId"] == .string("cat"))
     }
@@ -56,8 +65,9 @@ struct BudgetRepositoryTests {
     }
 
     @Test func createCustomSendsPeriodEnd() throws {
-        let new = NewBudget(categoryId: nil, periodType: .custom, amount: 300, rollover: true, isRepeating: true,
-                            periodEnd: BudgetPeriod.utcDate(year: 2027, month: 1, day: 10))
+        let new = NewBudget(
+            categoryId: nil, periodType: .custom, amount: 300, rollover: true, isRepeating: true,
+            periodEnd: BudgetPeriod.utcDate(year: 2027, month: 1, day: 10))
 
         let row = try repository.create(new, currency: "VND", now: now)
 
@@ -86,11 +96,13 @@ struct BudgetRepositoryTests {
     }
 
     @Test func deleteSeriesDeletesAllRows() throws {
-        try Fixtures.seed(store, [
-            Fixtures.budget("a", seriesId: "s1"),
-            Fixtures.budget("b", start: "2026-11-01T00:00:00Z", end: "2026-11-30T00:00:00Z", seriesId: "s1"),
-            Fixtures.budget("c", seriesId: "s2"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.budget("a", seriesId: "s1"),
+                Fixtures.budget("b", start: "2026-11-01T00:00:00Z", end: "2026-11-30T00:00:00Z", seriesId: "s1"),
+                Fixtures.budget("c", seriesId: "s2"),
+            ])
 
         try repository.delete(seriesId: "s1")
 

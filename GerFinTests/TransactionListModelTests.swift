@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -12,8 +13,12 @@ struct TransactionListModelTests {
         store = try Fixtures.store()
         reader = LocalReader(store: store)
         var counter = 0
-        repository = TransactionRepository(store: store, writer: ChangeWriter(store: store),
-                                           makeId: { counter += 1; return "new-\(counter)" })
+        repository = TransactionRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "new-\(counter)"
+            })
         try Fixtures.seed(store, [Fixtures.account(), Fixtures.category()])
     }
 
@@ -24,8 +29,9 @@ struct TransactionListModelTests {
     }
 
     private func model(zone: String = "UTC") -> TransactionListModel {
-        TransactionListModel(reader: reader, repository: repository,
-                             now: { Fixtures.date("2026-10-20T10:30:00Z") }, calendar: calendar(zone))
+        TransactionListModel(
+            reader: reader, repository: repository,
+            now: { Fixtures.date("2026-10-20T10:30:00Z") }, calendar: calendar(zone))
     }
 
     @Test func startsOnCurrentMonthAndCannotGoForward() {
@@ -37,11 +43,13 @@ struct TransactionListModelTests {
     }
 
     @Test func groupsByDayNewestFirst() throws {
-        try Fixtures.seed(store, [
-            Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
-            Fixtures.transaction("b", date: "2026-10-05T18:00:00Z"),
-            Fixtures.transaction("c", date: "2026-10-07T12:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("b", date: "2026-10-05T18:00:00Z"),
+                Fixtures.transaction("c", date: "2026-10-07T12:00:00Z"),
+            ])
         let model = model()
         model.reload()
 
@@ -50,10 +58,12 @@ struct TransactionListModelTests {
     }
 
     @Test func previousMonthShowsItsRowsAndAllowsForward() throws {
-        try Fixtures.seed(store, [
-            Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
-            Fixtures.transaction("s", date: "2026-09-12T09:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("s", date: "2026-09-12T09:00:00Z"),
+            ])
         let model = model()
         model.previousMonth()
 
@@ -66,10 +76,12 @@ struct TransactionListModelTests {
     }
 
     @Test func monthBoundsUseCalendarTimeZone() throws {
-        try Fixtures.seed(store, [
-            Fixtures.transaction("sep", date: "2026-09-30T16:30:00Z"),
-            Fixtures.transaction("oct", date: "2026-09-30T17:30:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("sep", date: "2026-09-30T16:30:00Z"),
+                Fixtures.transaction("oct", date: "2026-09-30T17:30:00Z"),
+            ])
         let model = model(zone: "Asia/Ho_Chi_Minh")
         model.reload()
         #expect(model.sections.flatMap(\.items).map(\.id) == ["oct"])
@@ -95,8 +107,9 @@ struct TransactionListModelTests {
         model.reload()
         let before = model.revision
 
-        try repository.create(type: .expense, amount: -10, description: "Tea", categoryId: "cat-1",
-                              accountId: "acc-1", date: Fixtures.date("2026-10-08T08:00:00Z"))
+        try repository.create(
+            type: .expense, amount: -10, description: "Tea", categoryId: "cat-1",
+            accountId: "acc-1", date: Fixtures.date("2026-10-08T08:00:00Z"))
 
         #expect(model.revision != before)
         model.reload()

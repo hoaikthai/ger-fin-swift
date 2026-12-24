@@ -4,10 +4,14 @@ struct TransactionSheet: View {
     @State private var model: TransactionSheetModel
     @Environment(\.dismiss) private var dismiss
 
-    init(route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository,
-         recurring: RecurringRepository? = nil) {
-        _model = State(initialValue: TransactionSheetModel(route: route, reader: reader, repository: repository,
-                                                           recurring: recurring))
+    init(
+        route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository,
+        recurring: RecurringRepository? = nil
+    ) {
+        _model = State(
+            initialValue: TransactionSheetModel(
+                route: route, reader: reader, repository: repository,
+                recurring: recurring))
     }
 
     private var deleteAction: (() -> Void)? {
@@ -58,10 +62,13 @@ struct TransactionSheet: View {
                     }
                 }
             }
-            .alert(Text(model.alertMessage ?? ""), isPresented: Binding(
-                get: { model.isAlertShown },
-                set: { if !$0 { close(if: model.dismissAlert()) } }
-            )) {
+            .alert(
+                Text(model.alertMessage ?? ""),
+                isPresented: Binding(
+                    get: { model.isAlertShown },
+                    set: { if !$0 { close(if: model.dismissAlert()) } }
+                )
+            ) {
                 Button("common.dismiss", role: .cancel) {}
             }
         }

@@ -27,13 +27,16 @@ final class ChangeWriter {
         let record = EntityRecord(table: Row.entity, stored: try StoredRow(row), confirmed: false)
         if Row.entity == .transaction { record.markBalancePending(base: nil) }
         store.context.insert(record)
-        try enqueue(ChangeTarget(Row.entity), rowId: row.id, kind: .create,
-                    payload: body.merging(.object(["id": .string(row.id), "clientModifiedAt": .date(stamp)])))
+        try enqueue(
+            ChangeTarget(Row.entity), rowId: row.id, kind: .create,
+            payload: body.merging(.object(["id": .string(row.id), "clientModifiedAt": .date(stamp)])))
         try commit()
     }
 
-    func update<Row: SyncDTO>(_ row: Row, changes: JSONValue, mergesIntoCreate: Bool = true,
-                              requeuesAtEnd: Bool = false) throws {
+    func update<Row: SyncDTO>(
+        _ row: Row, changes: JSONValue, mergesIntoCreate: Bool = true,
+        requeuesAtEnd: Bool = false
+    ) throws {
         guard let record = try store.record(Row.entity, id: row.id), !record.deletedLocally else {
             throw ChangeWriterError.notFound
         }
@@ -46,8 +49,9 @@ final class ChangeWriter {
         let body = changes.merging(.object(["clientModifiedAt": .date(stamp)]))
         let target = ChangeTarget(Row.entity)
         if let open = try store.changes(forRow: row.id).last,
-           open.isUnsent, open.changeKind != .delete, mergesIntoCreate || open.changeKind != .create,
-           open.changeTarget == target, open.rowId == row.id {
+            open.isUnsent, open.changeKind != .delete, mergesIntoCreate || open.changeKind != .create,
+            open.changeTarget == target, open.rowId == row.id
+        {
             let merged = try open.payloadValue().merging(body)
             if requeuesAtEnd && open.changeKind == .update {
                 store.context.delete(open)
@@ -65,7 +69,8 @@ final class ChangeWriter {
         guard let record = try store.record(table, id: id), !record.deletedLocally else { return }
         var legs = [record]
         if table == .transaction, let relatedId = try record.decoded(TransactionDTO.self).relatedTransactionId,
-           let twin = try store.record(.transaction, id: relatedId) {
+            let twin = try store.record(.transaction, id: relatedId)
+        {
             legs.append(twin)
         }
         let changes = try uniqueChanges(forRows: legs.map(\.rowId))
@@ -95,11 +100,14 @@ final class ChangeWriter {
             record.markBalancePending(base: nil)
             store.context.insert(record)
         }
-        try enqueue(.transfer, rowId: source.id, kind: .create, payload: body.merging(.object([
-            "id": .string(source.id),
-            "relatedId": .string(destination.id),
-            "clientModifiedAt": .date(stamp),
-        ])))
+        try enqueue(
+            .transfer, rowId: source.id, kind: .create,
+            payload: body.merging(
+                .object([
+                    "id": .string(source.id),
+                    "relatedId": .string(destination.id),
+                    "clientModifiedAt": .date(stamp),
+                ])))
         try commit()
     }
 
@@ -125,8 +133,9 @@ final class ChangeWriter {
         if entity == .transaction {
             for id in change.rowIds {
                 if let record = try store.record(.transaction, id: id),
-                   let twin = try record.decoded(TransactionDTO.self).relatedTransactionId,
-                   try store.record(.transaction, id: twin) != nil, !rowIds.contains(twin) {
+                    let twin = try record.decoded(TransactionDTO.self).relatedTransactionId,
+                    try store.record(.transaction, id: twin) != nil, !rowIds.contains(twin)
+                {
                     rowIds.append(twin)
                 }
             }
@@ -156,8 +165,10 @@ final class ChangeWriter {
     }
 
     private func enqueue(_ target: ChangeTarget, rowId: String, kind: ChangeKind, payload: JSONValue) throws {
-        store.context.insert(try PendingChange(seq: try store.nextChangeSeq(), target: target, rowId: rowId,
-                                               kind: kind, payload: payload, createdAt: now()))
+        store.context.insert(
+            try PendingChange(
+                seq: try store.nextChangeSeq(), target: target, rowId: rowId,
+                kind: kind, payload: payload, createdAt: now()))
     }
 
     private func commit() throws {

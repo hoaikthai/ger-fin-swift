@@ -45,10 +45,11 @@ final class RecurringRepository {
     @discardableResult
     func create(_ new: NewRecurring, today: Date) throws -> RecurringTransactionDTO {
         let nextDue = RecurrenceSchedule.firstDue(start: new.startDate, today: today, frequency: new.frequency)
-        let row = RecurringTransactionDTO(id: makeId(), type: new.type, amount: new.amount,
-                                          description: new.description, categoryId: new.categoryId,
-                                          accountId: new.accountId, frequency: new.frequency.rawValue,
-                                          startDate: new.startDate, endDate: new.endDate, nextDueDate: nextDue)
+        let row = RecurringTransactionDTO(
+            id: makeId(), type: new.type, amount: new.amount,
+            description: new.description, categoryId: new.categoryId,
+            accountId: new.accountId, frequency: new.frequency.rawValue,
+            startDate: new.startDate, endDate: new.endDate, nextDueDate: nextDue)
         var body: [String: JSONValue] = [
             "type": .string(new.type.rawValue),
             "amount": .money(new.amount),
@@ -67,15 +68,28 @@ final class RecurringRepository {
     func update(_ id: String, _ edit: Edit) throws {
         var row = try liveRow(id)
         var changes: [String: JSONValue] = [:]
-        if let amount = edit.amount { row.amount = amount; changes["amount"] = .money(amount) }
-        if let description = edit.description { row.description = description; changes["description"] = .string(description) }
-        if let categoryId = edit.categoryId { row.categoryId = categoryId; changes["categoryId"] = .string(categoryId) }
-        if let accountId = edit.accountId { row.accountId = accountId; changes["accountId"] = .string(accountId) }
+        if let amount = edit.amount {
+            row.amount = amount
+            changes["amount"] = .money(amount)
+        }
+        if let description = edit.description {
+            row.description = description
+            changes["description"] = .string(description)
+        }
+        if let categoryId = edit.categoryId {
+            row.categoryId = categoryId
+            changes["categoryId"] = .string(categoryId)
+        }
+        if let accountId = edit.accountId {
+            row.accountId = accountId
+            changes["accountId"] = .string(accountId)
+        }
         if let frequency = edit.frequency {
             row.frequency = frequency.rawValue
             if let nextDue = row.nextDueDate {
-                row.nextDueDate = RecurrenceSchedule.firstOccurrence(onOrAfter: nextDue, start: row.startDate,
-                                                                     frequency: frequency)
+                row.nextDueDate = RecurrenceSchedule.firstOccurrence(
+                    onOrAfter: nextDue, start: row.startDate,
+                    frequency: frequency)
             }
             changes["frequency"] = .string(frequency.rawValue)
         }
@@ -114,7 +128,7 @@ final class RecurringRepository {
         for record in try store.records(.transaction) where templateIsUnsent && !record.deletedLocally {
             var transaction = try record.decoded(TransactionDTO.self)
             guard transaction.recurringTransactionId == id,
-                  try store.changes(forRow: transaction.id).contains(where: { $0.changeKind == .create && $0.isUnsent })
+                try store.changes(forRow: transaction.id).contains(where: { $0.changeKind == .create && $0.isUnsent })
             else { continue }
             transaction.recurringTransactionId = nil
             try writer.update(transaction, changes: .object(["recurringTransactionId": .null]))

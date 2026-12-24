@@ -32,9 +32,11 @@ actor AuthSession: AccessTokenProvider {
     private var unsaved: (pair: TokenPair, storeSnapshot: TokenPair?)?
     private let logger = Logger(subsystem: "com.gerfin.app", category: "auth")
 
-    init(store: any TokenStore, now: @escaping @Sendable () -> Date = Date.init,
-         onNeedsSignIn: @escaping @Sendable () async -> Void,
-         refresher: @escaping @Sendable (String) async throws -> LoginResponse) {
+    init(
+        store: any TokenStore, now: @escaping @Sendable () -> Date = Date.init,
+        onNeedsSignIn: @escaping @Sendable () async -> Void,
+        refresher: @escaping @Sendable (String) async throws -> LoginResponse
+    ) {
         self.store = store
         self.now = now
         self.onNeedsSignIn = onNeedsSignIn
@@ -51,7 +53,8 @@ actor AuthSession: AccessTokenProvider {
         if let inFlight { return try await inFlight.value.accessToken }
         guard let pair = latest() else { return nil }
         if pair.refreshToken != nil, let expiry = pair.accessExpiresAt,
-           expiry.timeIntervalSince(now()) < Self.refreshMargin {
+            expiry.timeIntervalSince(now()) < Self.refreshMargin
+        {
             return try await refresh().accessToken
         }
         return pair.accessToken

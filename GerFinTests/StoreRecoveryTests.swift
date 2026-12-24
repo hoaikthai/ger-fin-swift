@@ -1,6 +1,7 @@
 import CoreData
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct StoreRecoveryTests {
@@ -23,9 +24,11 @@ struct StoreRecoveryTests {
     }
 
     @Test func detailedErrorsAreSearched() {
-        let detailed = NSError(domain: "Outer", code: 1, userInfo: [
-            NSDetailedErrorsKey: [NSError(domain: "Other", code: 2), NSError(domain: "NSSQLiteErrorDomain", code: 26)],
-        ])
+        let detailed = NSError(
+            domain: "Outer", code: 1,
+            userInfo: [
+                NSDetailedErrorsKey: [NSError(domain: "Other", code: 2), NSError(domain: "NSSQLiteErrorDomain", code: 26)]
+            ])
         #expect(StoreRecovery.isCorruption(detailed))
     }
 

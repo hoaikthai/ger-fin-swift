@@ -1,6 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -13,14 +14,19 @@ struct SyncEnginePullTests {
     init() throws {
         store = try Fixtures.store()
         writer = ChangeWriter(store: store)
-        engine = SyncEngine(store: store, api: api, network: FixedNetworkMonitor(isOnline: true),
-                            sleep: { _ in throw CancellationError() })
-        api.setReply(.json(#"[{"baseCurrency":"USD","targetCurrency":"VND","rate":25000},{"baseCurrency":"USD","targetCurrency":"EUR","rate":0.9}]"#),
-                     for: "currencies/rates")
+        engine = SyncEngine(
+            store: store, api: api, network: FixedNetworkMonitor(isOnline: true),
+            sleep: { _ in throw CancellationError() })
+        api.setReply(
+            .json(
+                #"[{"baseCurrency":"USD","targetCurrency":"VND","rate":25000},{"baseCurrency":"USD","targetCurrency":"EUR","rate":0.9}]"#),
+            for: "currencies/rates")
     }
 
-    static func page(accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [],
-                     deleted: [(String, String)] = [], cursor: Int64, hasMore: Bool = false) throws -> StubAPIClient.Reply {
+    static func page(
+        accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [],
+        deleted: [(String, String)] = [], cursor: Int64, hasMore: Bool = false
+    ) throws -> StubAPIClient.Reply {
         let encoder = JSONCoding.makeEncoder()
         func list(_ rows: [some Encodable]) throws -> String {
             "[" + (try rows.map { String(decoding: try encoder.encode($0), as: UTF8.self) }).joined(separator: ",") + "]"
@@ -28,14 +34,17 @@ struct SyncEnginePullTests {
         let accountsJSON = try list(accounts)
         let transactionsJSON = try list(transactions)
         let deletedJSON = deleted.map { #"{"entity":"\#($0.0)","id":"\#($0.1)"}"# }.joined(separator: ",")
-        return .json(#"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#)
+        return .json(
+            #"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#
+        )
     }
 
     @Test func pullsEveryPageAndSavesTheCursor() async throws {
-        api.setReplies([
-            try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
-            try Self.page(transactions: [Fixtures.transaction("t1")], cursor: 9),
-        ], for: "sync/changes")
+        api.setReplies(
+            [
+                try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
+                try Self.page(transactions: [Fixtures.transaction("t1")], cursor: 9),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -71,8 +80,11 @@ struct SyncEnginePullTests {
         try repository.setCategoryHidden("c1", hidden: true)
         api.setReply(.failure(.server(status: 422, message: "nope")), for: "PATCH users/settings")
         let server = String(decoding: try JSONCoding.makeEncoder().encode(Fixtures.settings()), as: UTF8.self)
-        api.setReply(.json(#"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[\#(server)]},"deleted":[],"cursor":3,"hasMore":false}"#),
-                     for: "sync/changes")
+        api.setReply(
+            .json(
+                #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[\#(server)]},"deleted":[],"cursor":3,"hasMore":false}"#
+            ),
+            for: "sync/changes")
 
         await engine.syncNow()
 
@@ -98,8 +110,11 @@ struct SyncEnginePullTests {
     @Test func cursorAheadOfServerRestartsFromZero() async throws {
         try store.state().cursor = 99
         try store.save()
-        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
-                        try Self.page(accounts: [Fixtures.account("a1")], cursor: 3)], for: "sync/changes")
+        api.setReplies(
+            [
+                .failure(.server(status: 409, message: "cursor is ahead")),
+                try Self.page(accounts: [Fixtures.account("a1")], cursor: 3),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -112,9 +127,12 @@ struct SyncEnginePullTests {
         try Fixtures.seed(store, [Fixtures.account("gone"), Fixtures.account("kept"), Fixtures.account("removed")])
         try store.state().cursor = 99
         try store.save()
-        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
-                        try Self.page(accounts: [Fixtures.account("kept")], cursor: 3, hasMore: true),
-                        try Self.page(deleted: [("account", "removed")], cursor: 4)], for: "sync/changes")
+        api.setReplies(
+            [
+                .failure(.server(status: 409, message: "cursor is ahead")),
+                try Self.page(accounts: [Fixtures.account("kept")], cursor: 3, hasMore: true),
+                try Self.page(deleted: [("account", "removed")], cursor: 4),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -134,12 +152,21 @@ struct SyncEnginePullTests {
         api.setReply(.failure(.server(status: 422, message: "nope")), for: "POST transactions")
         try store.state().cursor = 99
         try store.save()
-        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
-                        try Self.page(cursor: 3)], for: "sync/changes")
+        api.setReplies(
+            [
+                .failure(.server(status: 409, message: "cursor is ahead")),
+                try Self.page(cursor: 3),
+            ], for: "sync/changes")
         let writer = writer
         let edited = Mutex(false)
         api.setOnSend { request in
-            guard request.path == "sync/changes", edited.withLock({ let first = !$0; $0 = true; return first }) else { return }
+            guard request.path == "sync/changes",
+                edited.withLock({
+                    let first = !$0
+                    $0 = true
+                    return first
+                })
+            else { return }
             await MainActor.run {
                 var queued = Fixtures.account("queued")
                 queued.name = "edit"
@@ -169,9 +196,12 @@ struct SyncEnginePullTests {
         try Fixtures.seed(store, [Fixtures.account("gone")])
         try store.state().cursor = 99
         try store.save()
-        api.setReplies([.failure(.server(status: 409, message: "cursor is ahead")),
-                        try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
-                        .failure(.network(.networkConnectionLost))], for: "sync/changes")
+        api.setReplies(
+            [
+                .failure(.server(status: 409, message: "cursor is ahead")),
+                try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
+                .failure(.network(.networkConnectionLost)),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -179,8 +209,11 @@ struct SyncEnginePullTests {
         #expect(try store.state().needsFullPull)
         #expect(try store.state().cursor == 0)
 
-        api.setReplies([try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
-                        try Self.page(accounts: [Fixtures.account("a2")], cursor: 6)], for: "sync/changes")
+        api.setReplies(
+            [
+                try Self.page(accounts: [Fixtures.account("a1")], cursor: 3, hasMore: true),
+                try Self.page(accounts: [Fixtures.account("a2")], cursor: 6),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -245,10 +278,11 @@ struct SyncEnginePullTests {
     }
 
     @Test func failedPageKeepsCursorOfLastAppliedPage() async throws {
-        api.setReplies([
-            try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
-            .failure(.network(.networkConnectionLost)),
-        ], for: "sync/changes")
+        api.setReplies(
+            [
+                try Self.page(accounts: [Fixtures.account("a1")], cursor: 5, hasMore: true),
+                .failure(.network(.networkConnectionLost)),
+            ], for: "sync/changes")
 
         await engine.syncNow()
 
@@ -260,8 +294,11 @@ struct SyncEnginePullTests {
 
     @Test func confirmedTransactionSettlesAfterTheNextFullPull() async throws {
         try writer.create(Fixtures.transaction("t1", amount: -100), body: .object([:]))
-        api.setReply(.json(String(decoding: try JSONCoding.makeEncoder().encode(Fixtures.transaction("t1", amount: -100)),
-                                  as: UTF8.self)), for: "POST transactions")
+        api.setReply(
+            .json(
+                String(
+                    decoding: try JSONCoding.makeEncoder().encode(Fixtures.transaction("t1", amount: -100)),
+                    as: UTF8.self)), for: "POST transactions")
         api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2), for: "sync/changes")
 
         await engine.syncNow()
@@ -306,8 +343,9 @@ struct SyncEnginePullTests {
     private func confirmTransaction(amount: Decimal) throws {
         let transaction = Fixtures.transaction("t1", amount: amount)
         try writer.create(transaction, body: .object([:]))
-        api.setReply(.json(String(decoding: try JSONCoding.makeEncoder().encode(transaction), as: UTF8.self)),
-                     for: "POST transactions")
+        api.setReply(
+            .json(String(decoding: try JSONCoding.makeEncoder().encode(transaction), as: UTF8.self)),
+            for: "POST transactions")
     }
 
     private func shownBalance(_ id: String) throws -> Decimal? {
@@ -320,8 +358,10 @@ struct SyncEnginePullTests {
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
         try confirmTransaction(amount: -100)
-        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
-                                   cursor: 2), for: "sync/changes")
+        api.setReply(
+            try Self.page(
+                accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                cursor: 2), for: "sync/changes")
 
         await engine.syncNow()
 
@@ -338,8 +378,10 @@ struct SyncEnginePullTests {
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(initialBalance: 600_000))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
         try confirmTransaction(amount: -100)
-        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
-                                   cursor: 2), for: "sync/changes")
+        api.setReply(
+            try Self.page(
+                accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                cursor: 2), for: "sync/changes")
 
         await engine.syncNow()
 
@@ -354,8 +396,9 @@ struct SyncEnginePullTests {
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
         try confirmTransaction(amount: -100)
-        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
-                     for: "sync/changes")
+        api.setReply(
+            try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
+            for: "sync/changes")
 
         await engine.syncNow()
 
@@ -369,8 +412,10 @@ struct SyncEnginePullTests {
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
         try confirmTransaction(amount: -100)
-        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
-                                   cursor: 2), for: "sync/changes")
+        api.setReply(
+            try Self.page(
+                accounts: [Fixtures.account("acc-1", balance: 999_900, initialBalance: 500_000)],
+                cursor: 2), for: "sync/changes")
 
         await engine.syncNow()
 
@@ -384,8 +429,9 @@ struct SyncEnginePullTests {
         try AccountRepository(store: store, writer: writer).update("acc-1", .init(name: "Mine"))
         api.setReply(.failure(.server(status: 400, message: "nope")), for: "PATCH accounts/acc-1")
         try confirmTransaction(amount: -100)
-        api.setReply(try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
-                     for: "sync/changes")
+        api.setReply(
+            try Self.page(accounts: [Fixtures.account("acc-1", balance: 999_900)], cursor: 2),
+            for: "sync/changes")
 
         await engine.syncNow()
 

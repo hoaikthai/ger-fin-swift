@@ -77,34 +77,34 @@ final class StubAPIClient: APIClient {
 extension StubAPIClient {
     /// One complete `GET /sync/changes` page: the demo account, categories, budget and transactions.
     static let demoSyncJSON = #"""
-    {
-      "changes": {
-        "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"initialBalance":17105000,"isActive":true}],
-        "categories": [
-          {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null},
-          {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null}
-        ],
-        "transactions": [
-          {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
-          {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z"},
-          {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z"},
-          {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z"},
-          {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
-        ],
-        "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
-        "recurringTransactions": [],
-        "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
-      },
-      "deleted": [],
-      "cursor": 100,
-      "hasMore": false
-    }
-    """#
+        {
+          "changes": {
+            "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"initialBalance":17105000,"isActive":true}],
+            "categories": [
+              {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null},
+              {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null}
+            ],
+            "transactions": [
+              {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
+              {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z"},
+              {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z"},
+              {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z"},
+              {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
+            ],
+            "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
+            "recurringTransactions": [],
+            "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
+          },
+          "deleted": [],
+          "cursor": 100,
+          "hasMore": false
+        }
+        """#
 
     static let demoReplies: [String: Reply] = [
         "auth/login": .json(#"{"access_token":"demo-token","refresh_token":"demo-refresh","expires_in":3600}"#),

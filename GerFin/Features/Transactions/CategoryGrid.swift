@@ -22,8 +22,10 @@ struct CategoryGrid: View {
                     }
                     .foregroundStyle(isSelected ? AppColors.primary : .primary)
                     .frame(maxWidth: .infinity, minHeight: 64)
-                    .background(isSelected ? AppColors.primary.opacity(0.15) : AppColors.fieldFill,
-                                in: RoundedRectangle(cornerRadius: 12))
+                    .background(
+                        isSelected ? AppColors.primary.opacity(0.15) : AppColors.fieldFill,
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
                     .overlay {
                         RoundedRectangle(cornerRadius: 12)
                             .stroke(isSelected ? AppColors.primary : .clear, lineWidth: 1.5)

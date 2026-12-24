@@ -20,9 +20,11 @@ struct DashboardView: View {
     private let settingsScreens: SettingsScreens
     private let signIn: () -> Void
 
-    init(model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
-         accountScreens: AccountScreens, categoryScreens: CategoryScreens,
-         budgetScreens: BudgetScreens, recurringScreens: RecurringScreens, settingsScreens: SettingsScreens, signIn: @escaping () -> Void) {
+    init(
+        model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
+        accountScreens: AccountScreens, categoryScreens: CategoryScreens,
+        budgetScreens: BudgetScreens, recurringScreens: RecurringScreens, settingsScreens: SettingsScreens, signIn: @escaping () -> Void
+    ) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
         self.screens = screens
@@ -69,8 +71,11 @@ struct DashboardView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {} label: { Image(systemName: "bell") }
-                        .accessibilityLabel(Text("dashboard.notifications"))
+                    Button {
+                    } label: {
+                        Image(systemName: "bell")
+                    }
+                    .accessibilityLabel(Text("dashboard.notifications"))
                     Menu {
                         Button("dashboard.categories") { showsCategories = true }
                             .accessibilityIdentifier("dashboard.categories")
@@ -95,7 +100,9 @@ struct DashboardView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                Button { route = .new(.expense) } label: {
+                Button {
+                    route = .new(.expense)
+                } label: {
                     Image(systemName: "plus")
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(.white)
@@ -133,8 +140,9 @@ struct DashboardView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             balanceCard(netWorth: nil, monthNet: nil, currency: DashboardViewModel.fallbackCurrency, pendingCount: 0)
-            MonthSummaryCard(cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency,
-                             onBudgetTap: { showsBudgets = true })
+            MonthSummaryCard(
+                cashFlow: nil, budgetLeft: nil, currency: DashboardViewModel.fallbackCurrency,
+                onBudgetTap: { showsBudgets = true })
             RecentTransactionsCard(items: nil, onSelect: { _ in }, onViewAll: {})
         case .unavailableOffline:
             Label("dashboard.unavailableOffline", systemImage: "wifi.slash")
@@ -142,10 +150,12 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
                 .cardStyle()
         case .ready(let content):
-            balanceCard(netWorth: content.netWorth, monthNet: content.cashFlow.net,
-                        currency: content.baseCurrency, pendingCount: content.pendingCount)
-            MonthSummaryCard(cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency,
-                             onBudgetTap: { showsBudgets = true })
+            balanceCard(
+                netWorth: content.netWorth, monthNet: content.cashFlow.net,
+                currency: content.baseCurrency, pendingCount: content.pendingCount)
+            MonthSummaryCard(
+                cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency,
+                onBudgetTap: { showsBudgets = true })
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
             QuickActionsCard { route = .new($0) }
             RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: { showsList = true })
@@ -153,7 +163,9 @@ struct DashboardView: View {
     }
 
     private func balanceCard(netWorth: Figure?, monthNet: Decimal?, currency: String, pendingCount: Int) -> some View {
-        Button { showsAccounts = true } label: {
+        Button {
+            showsAccounts = true
+        } label: {
             BalanceCard(netWorth: netWorth, monthNet: monthNet, currency: currency, pendingCount: pendingCount)
         }
         .buttonStyle(.plain)
@@ -162,16 +174,20 @@ struct DashboardView: View {
 
 #Preview {
     let environment = AppEnvironment.make(arguments: [AppEnvironment.stubLaunchArgument], info: [:])
-    DashboardView(model: DashboardViewModel(reader: environment.reader, engine: environment.engine,
-                                            coordinator: environment.coordinator),
-                  failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
-                  screens: TransactionScreens(reader: environment.reader, repository: environment.transactions,
-                                             recurring: environment.recurring),
-                  accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
-                  categoryScreens: CategoryScreens(reader: environment.reader, categories: environment.categories,
-                                                   settings: environment.settings),
-                  budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
-                  recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
-                  settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
-                  signIn: {})
+    DashboardView(
+        model: DashboardViewModel(
+            reader: environment.reader, engine: environment.engine,
+            coordinator: environment.coordinator),
+        failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
+        screens: TransactionScreens(
+            reader: environment.reader, repository: environment.transactions,
+            recurring: environment.recurring),
+        accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
+        categoryScreens: CategoryScreens(
+            reader: environment.reader, categories: environment.categories,
+            settings: environment.settings),
+        budgetScreens: BudgetScreens(reader: environment.reader, budgets: environment.budgets),
+        recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
+        settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
+        signIn: {})
 }

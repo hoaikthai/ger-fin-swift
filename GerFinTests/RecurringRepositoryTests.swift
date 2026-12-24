@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -13,7 +14,10 @@ struct RecurringRepositoryTests {
         store = try Fixtures.store()
         let writer = ChangeWriter(store: store)
         var counter = 0
-        let makeId = { counter += 1; return "id-\(counter)" }
+        let makeId = {
+            counter += 1
+            return "id-\(counter)"
+        }
         repository = RecurringRepository(store: store, writer: writer, makeId: makeId)
         transactions = TransactionRepository(store: store, writer: writer, makeId: makeId)
     }
@@ -28,19 +32,23 @@ struct RecurringRepositoryTests {
     }
 
     private func new(start: String = "2026-11-23T12:00:00Z", end: Date? = nil) -> NewRecurring {
-        NewRecurring(type: .expense, amount: 500, description: "Rent", categoryId: "cat-1", accountId: "acc-1",
-                     frequency: .monthly, startDate: Fixtures.date(start), endDate: end)
+        NewRecurring(
+            type: .expense, amount: 500, description: "Rent", categoryId: "cat-1", accountId: "acc-1",
+            frequency: .monthly, startDate: Fixtures.date(start), endDate: end)
     }
 
     private func seedSynced(_ template: RecurringTransactionDTO) throws {
         try Fixtures.seed(store, [template])
     }
 
-    private func synced(frequency: String = "monthly", next: String? = "2026-12-01T12:00:00Z", end: String? = nil,
-                        active: Bool = true) -> RecurringTransactionDTO {
-        RecurringTransactionDTO(id: "r", type: .expense, amount: 500, description: "Rent", categoryId: "cat-1",
-                                accountId: "acc-1", frequency: frequency, startDate: Fixtures.date("2026-10-01T12:00:00Z"),
-                                endDate: end.map(Fixtures.date), nextDueDate: next.map(Fixtures.date), isActive: active)
+    private func synced(
+        frequency: String = "monthly", next: String? = "2026-12-01T12:00:00Z", end: String? = nil,
+        active: Bool = true
+    ) -> RecurringTransactionDTO {
+        RecurringTransactionDTO(
+            id: "r", type: .expense, amount: 500, description: "Rent", categoryId: "cat-1",
+            accountId: "acc-1", frequency: frequency, startDate: Fixtures.date("2026-10-01T12:00:00Z"),
+            endDate: end.map(Fixtures.date), nextDueDate: next.map(Fixtures.date), isActive: active)
     }
 
     @Test func createQueuesBody() throws {
@@ -48,8 +56,11 @@ struct RecurringRepositoryTests {
 
         #expect(try stored(row.id).nextDueDate == Fixtures.date("2026-12-23T12:00:00Z"))
         let body = try #require(try store.changes().first).payloadValue()
-        #expect(keys(body) == ["type", "amount", "description", "categoryId", "accountId", "frequency", "startDate",
-                               "nextDueDate", "id", "clientModifiedAt"])
+        #expect(
+            keys(body) == [
+                "type", "amount", "description", "categoryId", "accountId", "frequency", "startDate",
+                "nextDueDate", "id", "clientModifiedAt",
+            ])
         #expect(body["frequency"] == .string("monthly"))
         #expect(body["nextDueDate"] == .date(Fixtures.date("2026-12-23T12:00:00Z")))
     }
@@ -110,9 +121,10 @@ struct RecurringRepositoryTests {
 
         try repository.update("r", .init(frequency: .weekly))
 
-        let expected = RecurrenceSchedule.firstOccurrence(onOrAfter: Fixtures.date("2026-12-01T12:00:00Z"),
-                                                          start: Fixtures.date("2026-10-01T12:00:00Z"),
-                                                          frequency: .weekly)
+        let expected = RecurrenceSchedule.firstOccurrence(
+            onOrAfter: Fixtures.date("2026-12-01T12:00:00Z"),
+            start: Fixtures.date("2026-10-01T12:00:00Z"),
+            frequency: .weekly)
         #expect(try stored("r").nextDueDate == expected)
         let body = try #require(try store.changes().first).payloadValue()
         #expect(keys(body) == ["frequency", "clientModifiedAt"])
@@ -171,8 +183,9 @@ struct RecurringRepositoryTests {
 
     @Test func deleteUnsentTemplateUnlinksUnsentTransaction() throws {
         let template = try repository.create(new(), today: today)
-        let transaction = try transactions.create(type: .expense, amount: -500, description: "Rent", categoryId: "cat-1",
-                                                  accountId: "acc-1", date: today, recurringTransactionId: template.id)
+        let transaction = try transactions.create(
+            type: .expense, amount: -500, description: "Rent", categoryId: "cat-1",
+            accountId: "acc-1", date: today, recurringTransactionId: template.id)
 
         try repository.delete(template.id)
 
@@ -187,8 +200,9 @@ struct RecurringRepositoryTests {
 
     @Test func deleteSyncedTemplateKeepsUnsentLinkedTransaction() throws {
         try seedSynced(synced())
-        let transaction = try transactions.create(type: .expense, amount: -500, description: "Rent", categoryId: "cat-1",
-                                                  accountId: "acc-1", date: today, recurringTransactionId: "r")
+        let transaction = try transactions.create(
+            type: .expense, amount: -500, description: "Rent", categoryId: "cat-1",
+            accountId: "acc-1", date: today, recurringTransactionId: "r")
 
         try repository.delete("r")
 

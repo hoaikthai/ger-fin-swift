@@ -37,12 +37,15 @@ final class TransactionRepository {
     }
 
     @discardableResult
-    func create(type: TransactionType, amount: Decimal, description: String, categoryId: String,
-                accountId: String, date: Date,
-                recurringTransactionId: String? = nil) throws -> TransactionDTO {
-        let row = TransactionDTO(id: makeId(), type: type, amount: amount, description: description,
-                                 categoryId: categoryId, accountId: accountId, transactionDate: date,
-                                 recurringTransactionId: recurringTransactionId)
+    func create(
+        type: TransactionType, amount: Decimal, description: String, categoryId: String,
+        accountId: String, date: Date,
+        recurringTransactionId: String? = nil
+    ) throws -> TransactionDTO {
+        let row = TransactionDTO(
+            id: makeId(), type: type, amount: amount, description: description,
+            categoryId: categoryId, accountId: accountId, transactionDate: date,
+            recurringTransactionId: recurringTransactionId)
         var body: [String: JSONValue] = [
             "type": .string(type.rawValue),
             "amount": .money(amount),
@@ -62,12 +65,30 @@ final class TransactionRepository {
         }
         var row = try record.decoded(TransactionDTO.self)
         var changes: [String: JSONValue] = [:]
-        if let type = edit.type { row.type = type; changes["type"] = .string(type.rawValue) }
-        if let amount = edit.amount { row.amount = amount; changes["amount"] = .money(amount) }
-        if let description = edit.description { row.description = description; changes["description"] = .string(description) }
-        if let categoryId = edit.categoryId { row.categoryId = categoryId; changes["categoryId"] = .string(categoryId) }
-        if let accountId = edit.accountId { row.accountId = accountId; changes["accountId"] = .string(accountId) }
-        if let date = edit.date { row.transactionDate = date; changes["transactionDate"] = .date(date) }
+        if let type = edit.type {
+            row.type = type
+            changes["type"] = .string(type.rawValue)
+        }
+        if let amount = edit.amount {
+            row.amount = amount
+            changes["amount"] = .money(amount)
+        }
+        if let description = edit.description {
+            row.description = description
+            changes["description"] = .string(description)
+        }
+        if let categoryId = edit.categoryId {
+            row.categoryId = categoryId
+            changes["categoryId"] = .string(categoryId)
+        }
+        if let accountId = edit.accountId {
+            row.accountId = accountId
+            changes["accountId"] = .string(accountId)
+        }
+        if let date = edit.date {
+            row.transactionDate = date
+            changes["transactionDate"] = .date(date)
+        }
         try writer.update(row, changes: .object(changes))
     }
 
@@ -77,24 +98,28 @@ final class TransactionRepository {
 
     /// Two linked legs (source expense, destination income) sent as one `POST /transfers`.
     @discardableResult
-    func transfer(from sourceAccountId: String, to destinationAccountId: String, amount: Decimal,
-                  destinationAmount: Decimal? = nil, description: String,
-                  date: Date) throws -> (source: TransactionDTO, destination: TransactionDTO) {
+    func transfer(
+        from sourceAccountId: String, to destinationAccountId: String, amount: Decimal,
+        destinationAmount: Decimal? = nil, description: String,
+        date: Date
+    ) throws -> (source: TransactionDTO, destination: TransactionDTO) {
         let categories = try store.records(.category).map { try $0.decoded(CategoryDTO.self) }
         guard let outgoing = categories.first(where: { $0.isDefault && $0.type == "expense" && $0.name == Self.outgoingTransferCategory }),
-              let incoming = categories.first(where: { $0.isDefault && $0.type == "income" && $0.name == Self.incomingTransferCategory })
+            let incoming = categories.first(where: { $0.isDefault && $0.type == "income" && $0.name == Self.incomingTransferCategory })
         else { throw RepositoryError.missingTransferCategories }
 
         let sourceId = makeId()
         let destinationId = makeId()
         let magnitude = abs(amount)
-        let source = TransactionDTO(id: sourceId, type: .expense, amount: -magnitude, description: description,
-                                    categoryId: outgoing.id, accountId: sourceAccountId, transactionDate: date,
-                                    relatedTransactionId: destinationId)
-        let destination = TransactionDTO(id: destinationId, type: .income, amount: abs(destinationAmount ?? magnitude),
-                                         description: description, categoryId: incoming.id,
-                                         accountId: destinationAccountId, transactionDate: date,
-                                         relatedTransactionId: sourceId)
+        let source = TransactionDTO(
+            id: sourceId, type: .expense, amount: -magnitude, description: description,
+            categoryId: outgoing.id, accountId: sourceAccountId, transactionDate: date,
+            relatedTransactionId: destinationId)
+        let destination = TransactionDTO(
+            id: destinationId, type: .income, amount: abs(destinationAmount ?? magnitude),
+            description: description, categoryId: incoming.id,
+            accountId: destinationAccountId, transactionDate: date,
+            relatedTransactionId: sourceId)
         var body: [String: JSONValue] = [
             "sourceAccountId": .string(sourceAccountId),
             "destinationAccountId": .string(destinationAccountId),

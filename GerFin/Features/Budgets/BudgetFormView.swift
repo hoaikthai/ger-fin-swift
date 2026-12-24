@@ -34,8 +34,9 @@ struct BudgetFormView: View {
                 }
                 Section {
                     HStack {
-                        AmountField(text: $model.amountText, currency: model.currency,
-                                    identifier: "budgets.form.amount", focusOnAppear: false)
+                        AmountField(
+                            text: $model.amountText, currency: model.currency,
+                            identifier: "budgets.form.amount", focusOnAppear: false)
                         Text(model.currency)
                             .foregroundStyle(.secondary)
                     }
@@ -49,14 +50,18 @@ struct BudgetFormView: View {
                 if let endDate = model.editingEndDate {
                     Section {
                         LabeledContent("budgets.form.endDate") {
-                            Text(endDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
-                                                                    timeZone: BudgetPeriod.utc.timeZone)))
+                            Text(
+                                endDate.formatted(
+                                    Date.FormatStyle(
+                                        date: .abbreviated, time: .omitted,
+                                        timeZone: BudgetPeriod.utc.timeZone)))
                         }
                     }
                 } else if model.periodType == .custom && !model.isEditing {
                     Section {
-                        DatePicker("budgets.form.endDate", selection: $model.endDate,
-                                   in: model.minimumEndDate..., displayedComponents: .date)
+                        DatePicker(
+                            "budgets.form.endDate", selection: $model.endDate,
+                            in: model.minimumEndDate..., displayedComponents: .date)
                     }
                 }
                 if model.showsRepeat {
@@ -85,8 +90,10 @@ struct BudgetFormView: View {
                     Section {
                         Button("budgets.delete", role: .destructive) { confirmsDelete = true }
                             .accessibilityIdentifier("budgets.form.delete")
-                            .confirmationDialog("budgets.delete.confirm", isPresented: $confirmsDelete,
-                                                titleVisibility: .visible) {
+                            .confirmationDialog(
+                                "budgets.delete.confirm", isPresented: $confirmsDelete,
+                                titleVisibility: .visible
+                            ) {
                                 Button("budgets.delete", role: .destructive) { close(if: model.delete()) }
                                     .accessibilityIdentifier("budgets.form.deleteConfirm")
                             }
@@ -107,10 +114,13 @@ struct BudgetFormView: View {
                     }
                 }
             }
-            .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { model.dismissError() } }
-            )) {
+            .alert(
+                Text(model.errorMessage ?? ""),
+                isPresented: Binding(
+                    get: { model.errorMessage != nil },
+                    set: { if !$0 { model.dismissError() } }
+                )
+            ) {
                 Button("common.dismiss", role: .cancel) {}
             }
         }
@@ -121,8 +131,8 @@ struct BudgetFormView: View {
     }
 }
 
-private extension BudgetPeriodType {
-    var title: LocalizedStringKey {
+extension BudgetPeriodType {
+    fileprivate var title: LocalizedStringKey {
         switch self {
         case .monthly: "budgets.type.monthly"
         case .yearly: "budgets.type.yearly"

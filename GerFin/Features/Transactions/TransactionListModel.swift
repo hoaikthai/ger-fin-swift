@@ -13,8 +13,10 @@ final class TransactionListModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
 
-    init(reader: LocalReader, repository: TransactionRepository,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(
+        reader: LocalReader, repository: TransactionRepository,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .current
+    ) {
         self.reader = reader
         self.repository = repository
         self.now = now
@@ -65,14 +67,17 @@ final class TransactionListModel {
     private func makeSections() throws -> [DaySection] {
         let end = calendar.date(byAdding: .month, value: 1, to: month) ?? month
         let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
-        let categoryNames = Dictionary(try reader.all(CategoryDTO.self).map { ($0.id, $0.name) },
-                                       uniquingKeysWith: { first, _ in first })
-        let currencies = Dictionary(try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
-                                    uniquingKeysWith: { first, _ in first })
+        let categoryNames = Dictionary(
+            try reader.all(CategoryDTO.self).map { ($0.id, $0.name) },
+            uniquingKeysWith: { first, _ in first })
+        let currencies = Dictionary(
+            try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
+            uniquingKeysWith: { first, _ in first })
         let statuses = try reader.rowStatuses()
         let items = try reader.transactions(from: month, to: end).map { tx in
-            TransactionItem(tx, categoryNames: categoryNames, currencies: currencies,
-                            fallbackCurrency: baseCurrency, status: statuses[tx.id])
+            TransactionItem(
+                tx, categoryNames: categoryNames, currencies: currencies,
+                fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
         let grouped = Dictionary(grouping: items) { calendar.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { DaySection(id: $0, items: grouped[$0] ?? []) }

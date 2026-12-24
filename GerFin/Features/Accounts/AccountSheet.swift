@@ -12,7 +12,12 @@ struct AccountSheet: View {
     }
 
     private var name: Binding<String> {
-        Binding(get: { model.name }, set: { model.name = $0; isNameEdited = true })
+        Binding(
+            get: { model.name },
+            set: {
+                model.name = $0
+                isNameEdited = true
+            })
     }
 
     private var archiveMessage: String {
@@ -42,12 +47,15 @@ struct AccountSheet: View {
                     if model.isCurrencyLocked { Text("accounts.currencyLocked") }
                 }
                 Section {
-                    AmountField(text: $model.startingBalanceText, currency: model.currency,
-                                identifier: "account.startingBalance", focusOnAppear: false)
-                        .disabled(!model.isStartingBalanceEditable)
+                    AmountField(
+                        text: $model.startingBalanceText, currency: model.currency,
+                        identifier: "account.startingBalance", focusOnAppear: false
+                    )
+                    .disabled(!model.isStartingBalanceEditable)
                     if let currentBalance = model.currentBalance {
-                        LabeledContent("accounts.currentBalance",
-                                       value: Formatters.currency(currentBalance, code: model.currency))
+                        LabeledContent(
+                            "accounts.currentBalance",
+                            value: Formatters.currency(currentBalance, code: model.currency))
                     }
                 } header: {
                     Text("accounts.startingBalance")
@@ -79,10 +87,13 @@ struct AccountSheet: View {
                         .accessibilityIdentifier("account.save")
                 }
             }
-            .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { close(if: model.dismissError()) } }
-            )) {
+            .alert(
+                Text(model.errorMessage ?? ""),
+                isPresented: Binding(
+                    get: { model.errorMessage != nil },
+                    set: { if !$0 { close(if: model.dismissError()) } }
+                )
+            ) {
                 Button("common.dismiss", role: .cancel) {}
             }
         }
@@ -97,8 +108,10 @@ struct AccountSheet: View {
             } else {
                 Button("accounts.archive") { confirmsArchive = true }
                     .accessibilityIdentifier("account.archive")
-                    .confirmationDialog("accounts.archiveTitle", isPresented: $confirmsArchive,
-                                        titleVisibility: .visible) {
+                    .confirmationDialog(
+                        "accounts.archiveTitle", isPresented: $confirmsArchive,
+                        titleVisibility: .visible
+                    ) {
                         Button("accounts.archiveConfirm", role: .destructive) { close(if: model.archive()) }
                     } message: {
                         Text(archiveMessage)
@@ -107,8 +120,10 @@ struct AccountSheet: View {
             if model.canDelete {
                 Button("accounts.delete", role: .destructive) { confirmsDelete = true }
                     .accessibilityIdentifier("account.delete")
-                    .confirmationDialog("accounts.deleteTitle", isPresented: $confirmsDelete,
-                                        titleVisibility: .visible) {
+                    .confirmationDialog(
+                        "accounts.deleteTitle", isPresented: $confirmsDelete,
+                        titleVisibility: .visible
+                    ) {
                         Button("accounts.deleteConfirm", role: .destructive) { close(if: model.delete()) }
                     } message: {
                         Text("accounts.deleteMessage")

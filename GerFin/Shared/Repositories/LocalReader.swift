@@ -138,12 +138,14 @@ final class LocalReader {
         try store.changes(status: .failed).map { change in
             let title = try title(for: change)
             guard change.lastStatus != 0 else {
-                return FailedChange(id: change.seq, title: title,
-                                    message: change.lastError ?? String(localized: "errors.unexpected"), detail: nil)
+                return FailedChange(
+                    id: change.seq, title: title,
+                    message: change.lastError ?? String(localized: "errors.unexpected"), detail: nil)
             }
             let detail = change.lastError.flatMap { $0.isEmpty ? nil : $0 }
-            return FailedChange(id: change.seq, title: title, message: APIError.message(forStatus: change.lastStatus),
-                                detail: detail)
+            return FailedChange(
+                id: change.seq, title: title, message: APIError.message(forStatus: change.lastStatus),
+                detail: detail)
         }
     }
 

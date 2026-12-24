@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct StubAPIClientTests {
@@ -27,12 +28,16 @@ struct StubAPIClientTests {
 
     @Test func missingStubIs404() async {
         let api = StubAPIClient(replies: [:])
-        await #expect(throws: APIError.server(status: 404, message: "No stub for currencies/rates")) { try await api.send(Endpoints.exchangeRates()) }
+        await #expect(throws: APIError.server(status: 404, message: "No stub for currencies/rates")) {
+            try await api.send(Endpoints.exchangeRates())
+        }
     }
 
     @Test func methodSpecificReplyWinsOverPathReply() async throws {
-        let api = StubAPIClient(replies: ["transactions/t1": .json(#"{"a":1}"#),
-                                          "DELETE transactions/t1": .json(#"{"deleted":true}"#)])
+        let api = StubAPIClient(replies: [
+            "transactions/t1": .json(#"{"a":1}"#),
+            "DELETE transactions/t1": .json(#"{"deleted":true}"#),
+        ])
         #expect(try await api.send(Endpoints.push(.delete, "transactions/t1", body: nil)) == .object(["deleted": .bool(true)]))
         #expect(try await api.send(Endpoints.push(.patch, "transactions/t1", body: nil)) == .object(["a": .number(1)]))
         #expect(api.requests.map(\.method) == [.delete, .patch])

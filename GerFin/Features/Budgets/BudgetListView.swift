@@ -40,9 +40,13 @@ struct BudgetListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { route = .new } label: { Image(systemName: "plus") }
-                    .accessibilityLabel(Text("budgets.add"))
-                    .accessibilityIdentifier("budgets.add")
+                Button {
+                    route = .new
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("budgets.add"))
+                .accessibilityIdentifier("budgets.add")
             }
         }
         .task { model.load() }
@@ -68,8 +72,8 @@ private enum BudgetFormRoute: Identifiable {
     }
 }
 
-private extension BudgetSectionKind {
-    var title: LocalizedStringKey {
+extension BudgetSectionKind {
+    fileprivate var title: LocalizedStringKey {
         switch self {
         case .overall: "budgets.section.overall"
         case .monthly: "budgets.section.monthly"
@@ -92,13 +96,17 @@ private struct BudgetRow: View {
                 if let progress = item.progress {
                     ProgressView(value: progress.spentFraction)
                         .tint(progress.isOverBudget ? AppColors.expense : AppColors.primary)
-                    Text("budgets.leftOf \(Formatters.currency(progress.left, code: progress.currency, approximate: progress.isApproximate)) \(Formatters.currency(progress.total, code: progress.currency, approximate: progress.isApproximate))")
-                        .font(.caption)
+                    Text(
+                        "budgets.leftOf \(Formatters.currency(progress.left, code: progress.currency, approximate: progress.isApproximate)) \(Formatters.currency(progress.total, code: progress.currency, approximate: progress.isApproximate))"
+                    )
+                    .font(.caption)
                     status(progress)
                     if progress.upcoming > 0 {
-                        Text("budgets.recurringDue \(Formatters.currency(progress.upcoming, code: progress.currency, approximate: progress.isApproximate))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text(
+                            "budgets.recurringDue \(Formatters.currency(progress.upcoming, code: progress.currency, approximate: progress.isApproximate))"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 } else if item.series.status == .renewing {
                     Text("budgets.renewing")
@@ -124,9 +132,11 @@ private struct BudgetRow: View {
                 .font(.caption)
                 .foregroundStyle(AppColors.expense)
         } else if let perDay = progress.perDay {
-            Text("budgets.perDay \(Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)) \(progress.daysLeft)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                "budgets.perDay \(Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)) \(progress.daysLeft)"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         } else if progress.isCommittedToRecurring {
             Text("budgets.allCommitted")
                 .font(.caption)
@@ -139,8 +149,10 @@ private struct BudgetRow: View {
     }
 
     private var endText: LocalizedStringKey {
-        let date = item.series.latest.periodEnd.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
-                                                                         timeZone: BudgetPeriod.utc.timeZone))
+        let date = item.series.latest.periodEnd.formatted(
+            Date.FormatStyle(
+                date: .abbreviated, time: .omitted,
+                timeZone: BudgetPeriod.utc.timeZone))
         return item.series.status == .ended ? "budgets.endedOn \(date)" : "budgets.ends \(date)"
     }
 }

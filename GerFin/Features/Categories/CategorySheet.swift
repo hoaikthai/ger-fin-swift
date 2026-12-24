@@ -7,12 +7,19 @@ struct CategorySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     init(route: CategorySheetRoute, reader: LocalReader, categories: CategoryRepository, settings: SettingsRepository) {
-        _model = State(initialValue: CategoryFormModel(route: route, reader: reader,
-                                                       categories: categories, settings: settings))
+        _model = State(
+            initialValue: CategoryFormModel(
+                route: route, reader: reader,
+                categories: categories, settings: settings))
     }
 
     private var name: Binding<String> {
-        Binding(get: { model.name }, set: { model.name = $0; isNameEdited = true })
+        Binding(
+            get: { model.name },
+            set: {
+                model.name = $0
+                isNameEdited = true
+            })
     }
 
     var body: some View {
@@ -36,8 +43,10 @@ struct CategorySheet: View {
                     Section {
                         Button("categories.delete", role: .destructive) { confirmsDelete = true }
                             .accessibilityIdentifier("category.delete")
-                            .confirmationDialog("categories.deleteTitle", isPresented: $confirmsDelete,
-                                                titleVisibility: .visible) {
+                            .confirmationDialog(
+                                "categories.deleteTitle", isPresented: $confirmsDelete,
+                                titleVisibility: .visible
+                            ) {
                                 Button("categories.deleteConfirm", role: .destructive) { close(if: model.delete()) }
                             } message: {
                                 Text("categories.deleteMessage")
@@ -63,10 +72,13 @@ struct CategorySheet: View {
                         .accessibilityIdentifier("category.save")
                 }
             }
-            .alert(Text(model.errorMessage ?? ""), isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { model.dismissError() } }
-            )) {
+            .alert(
+                Text(model.errorMessage ?? ""),
+                isPresented: Binding(
+                    get: { model.errorMessage != nil },
+                    set: { if !$0 { model.dismissError() } }
+                )
+            ) {
                 Button("common.dismiss", role: .cancel) {}
             }
         }

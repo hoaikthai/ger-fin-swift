@@ -46,8 +46,8 @@ private struct RecurringRoute: Identifiable {
     let id: String
 }
 
-private extension RecurringSectionKind {
-    var title: LocalizedStringKey {
+extension RecurringSectionKind {
+    fileprivate var title: LocalizedStringKey {
         switch self {
         case .active: "recurring.section.active"
         case .ended: "recurring.section.ended"

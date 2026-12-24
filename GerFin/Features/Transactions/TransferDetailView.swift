@@ -14,8 +14,9 @@ struct TransferDetailView: View {
                 LabeledContent("transactions.from", value: detail.fromAccountName)
                 LabeledContent("transactions.to", value: detail.toAccountName)
                 if detail.receivedCurrency != detail.currency {
-                    LabeledContent("transactions.received",
-                                   value: Formatters.currency(detail.receivedAmount, code: detail.receivedCurrency))
+                    LabeledContent(
+                        "transactions.received",
+                        value: Formatters.currency(detail.receivedAmount, code: detail.receivedCurrency))
                 }
                 LabeledContent("transactions.date", value: Formatters.date(detail.date))
                 LabeledContent("transactions.description", value: detail.description)
@@ -24,8 +25,10 @@ struct TransferDetailView: View {
             Button("transactions.delete", role: .destructive) { confirmsDelete = true }
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("transaction.delete")
-                .confirmationDialog("transactions.deleteTransferConfirm", isPresented: $confirmsDelete,
-                                    titleVisibility: .visible) {
+                .confirmationDialog(
+                    "transactions.deleteTransferConfirm", isPresented: $confirmsDelete,
+                    titleVisibility: .visible
+                ) {
                     Button("transactions.delete", role: .destructive, action: onDelete)
                         .accessibilityIdentifier("transaction.deleteConfirm")
                 }

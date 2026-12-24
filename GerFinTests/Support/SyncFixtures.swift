@@ -1,4 +1,5 @@
 import Foundation
+
 @testable import GerFin
 
 /// Builders for synced rows and an in-memory store. Dates default to October 2026.
@@ -14,46 +15,63 @@ enum Fixtures {
         Decimal(string: text)!
     }
 
-    static func account(_ id: String = "acc-1", currency: String = "VND", balance: Decimal = 1_000_000,
-                        initialBalance: Decimal? = nil, isActive: Bool = true) -> AccountDTO {
-        AccountDTO(id: id, name: "Account \(id)", currency: currency, balance: balance,
-                   initialBalance: initialBalance, isActive: isActive)
+    static func account(
+        _ id: String = "acc-1", currency: String = "VND", balance: Decimal = 1_000_000,
+        initialBalance: Decimal? = nil, isActive: Bool = true
+    ) -> AccountDTO {
+        AccountDTO(
+            id: id, name: "Account \(id)", currency: currency, balance: balance,
+            initialBalance: initialBalance, isActive: isActive)
     }
 
-    static func category(_ id: String = "cat-1", name: String = "Food", type: String = "expense",
-                         isDefault: Bool = false, parentId: String? = nil) -> CategoryDTO {
+    static func category(
+        _ id: String = "cat-1", name: String = "Food", type: String = "expense",
+        isDefault: Bool = false, parentId: String? = nil
+    ) -> CategoryDTO {
         CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId)
     }
 
-    static func transaction(_ id: String = "tx-1", amount: Decimal = -50_000, type: TransactionType? = nil,
-                            account: String = "acc-1", category: String = "cat-1",
-                            date: String = "2026-10-05T09:00:00Z", relatedId: String? = nil,
-                            description: String = "Lunch") -> TransactionDTO {
-        TransactionDTO(id: id, type: type ?? (amount < 0 ? .expense : .income), amount: amount, description: description,
-                       categoryId: category, accountId: account, transactionDate: self.date(date),
-                       relatedTransactionId: relatedId)
+    static func transaction(
+        _ id: String = "tx-1", amount: Decimal = -50_000, type: TransactionType? = nil,
+        account: String = "acc-1", category: String = "cat-1",
+        date: String = "2026-10-05T09:00:00Z", relatedId: String? = nil,
+        description: String = "Lunch"
+    ) -> TransactionDTO {
+        TransactionDTO(
+            id: id, type: type ?? (amount < 0 ? .expense : .income), amount: amount, description: description,
+            categoryId: category, accountId: account, transactionDate: self.date(date),
+            relatedTransactionId: relatedId)
     }
 
-    static func recurring(_ id: String = "rec-1", amount: Decimal = -50_000, account: String = "acc-1",
-                          category: String = "cat-1") -> RecurringTransactionDTO {
-        RecurringTransactionDTO(id: id, type: amount < 0 ? .expense : .income, amount: amount, description: "Rent",
-                                categoryId: category, accountId: account, frequency: "monthly",
-                                startDate: date("2026-10-01T00:00:00Z"))
+    static func recurring(
+        _ id: String = "rec-1", amount: Decimal = -50_000, account: String = "acc-1",
+        category: String = "cat-1"
+    ) -> RecurringTransactionDTO {
+        RecurringTransactionDTO(
+            id: id, type: amount < 0 ? .expense : .income, amount: amount, description: "Rent",
+            categoryId: category, accountId: account, frequency: "monthly",
+            startDate: date("2026-10-01T00:00:00Z"))
     }
 
-    static func budget(_ id: String = "bud-1", amount: Decimal = 5_000_000, currency: String = "VND",
-                       periodType: String = "monthly", start: String = "2026-10-01T00:00:00Z",
-                       end: String = "2026-10-31T00:00:00Z", carriedOver: Decimal = 0, categoryId: String? = nil,
-                       isRepeating: Bool = true, isActive: Bool = true, seriesId: String? = nil) -> BudgetDTO {
-        BudgetDTO(id: id, seriesId: seriesId ?? "series-\(id)", categoryId: categoryId, periodType: periodType,
-                  periodStart: date(start), periodEnd: date(end), amount: amount, currency: currency,
-                  carriedOver: carriedOver, isRepeating: isRepeating, isActive: isActive)
+    static func budget(
+        _ id: String = "bud-1", amount: Decimal = 5_000_000, currency: String = "VND",
+        periodType: String = "monthly", start: String = "2026-10-01T00:00:00Z",
+        end: String = "2026-10-31T00:00:00Z", carriedOver: Decimal = 0, categoryId: String? = nil,
+        isRepeating: Bool = true, isActive: Bool = true, seriesId: String? = nil
+    ) -> BudgetDTO {
+        BudgetDTO(
+            id: id, seriesId: seriesId ?? "series-\(id)", categoryId: categoryId, periodType: periodType,
+            periodStart: date(start), periodEnd: date(end), amount: amount, currency: currency,
+            carriedOver: carriedOver, isRepeating: isRepeating, isActive: isActive)
     }
 
-    static func settings(baseCurrency: String = "VND", defaultAccountId: String? = nil,
-                         hiddenCategoryIds: [String] = [], firstWeekday: Int = 0) -> UserSettingsDTO {
-        UserSettingsDTO(id: "settings-1", baseCurrency: baseCurrency, defaultAccountId: defaultAccountId,
-                        hiddenCategoryIds: hiddenCategoryIds, firstWeekday: firstWeekday)
+    static func settings(
+        baseCurrency: String = "VND", defaultAccountId: String? = nil,
+        hiddenCategoryIds: [String] = [], firstWeekday: Int = 0
+    ) -> UserSettingsDTO {
+        UserSettingsDTO(
+            id: "settings-1", baseCurrency: baseCurrency, defaultAccountId: defaultAccountId,
+            hiddenCategoryIds: hiddenCategoryIds, firstWeekday: firstWeekday)
     }
 
     /// Inserts rows as already-synced server records.

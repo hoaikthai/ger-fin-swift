@@ -1,4 +1,5 @@
 import Testing
+
 @testable import GerFin
 
 struct ValidatorsTests {
@@ -12,7 +13,9 @@ struct ValidatorsTests {
         #expect(Validators.email(email) == .emailInvalid)
     }
 
-    @Test(arguments: ["test@example.com", "user.name@domain.co.uk", "test123@gmail.com", "user+tag@test-domain.org", "  test@example.com  "])
+    @Test(arguments: [
+        "test@example.com", "user.name@domain.co.uk", "test123@gmail.com", "user+tag@test-domain.org", "  test@example.com  ",
+    ])
     func acceptsWellFormedEmail(_ email: String) {
         #expect(Validators.email(email) == nil)
     }

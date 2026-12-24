@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -24,7 +25,10 @@ struct SettingsRepositoryTests {
         #expect(try hidden() == ["c1"])
         let body = try #require(try store.changes().first).payloadValue()
         #expect(body["hiddenCategoryIds"] == .array([.string("c1")]))
-        guard case .object(let object) = body else { Issue.record("not an object"); return }
+        guard case .object(let object) = body else {
+            Issue.record("not an object")
+            return
+        }
         #expect(Set(object.keys) == ["hiddenCategoryIds", "clientModifiedAt"])
     }
 
@@ -116,7 +120,10 @@ struct SettingsRepositoryTests {
         #expect(try row().baseCurrency == "USD")
         let body = try #require(try store.changes().first).payloadValue()
         #expect(body["baseCurrency"] == .string("USD"))
-        guard case .object(let object) = body else { Issue.record("not an object"); return }
+        guard case .object(let object) = body else {
+            Issue.record("not an object")
+            return
+        }
         #expect(Set(object.keys) == ["baseCurrency", "clientModifiedAt"])
     }
 

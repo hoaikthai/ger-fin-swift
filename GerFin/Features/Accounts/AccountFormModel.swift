@@ -112,8 +112,9 @@ final class AccountFormModel {
                 guard let original, let edit = edit(from: original) else { return }
                 try repository.update(editingId, edit)
             } else {
-                try repository.create(name: trimmedName, currency: currency, initialBalance: startingBalance,
-                                      description: trimmedDescription.isEmpty ? nil : trimmedDescription)
+                try repository.create(
+                    name: trimmedName, currency: currency, initialBalance: startingBalance,
+                    description: trimmedDescription.isEmpty ? nil : trimmedDescription)
             }
         }
     }

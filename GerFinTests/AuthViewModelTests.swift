@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -86,12 +87,13 @@ struct AuthViewModelTests {
 
         await model.submitSignUp()
 
-        #expect(model.fieldErrors == [
-            .fullName: .fullNameRequired,
-            .signUpEmail: .emailInvalid,
-            .signUpPassword: .passwordTooShort,
-            .confirmPassword: .passwordsDoNotMatch,
-        ])
+        #expect(
+            model.fieldErrors == [
+                .fullName: .fullNameRequired,
+                .signUpEmail: .emailInvalid,
+                .signUpPassword: .passwordTooShort,
+                .confirmPassword: .passwordsDoNotMatch,
+            ])
         #expect(api.requests.isEmpty)
     }
 
@@ -104,7 +106,8 @@ struct AuthViewModelTests {
         await model.submitSignUp()
 
         #expect(api.requests.map(\.path) == ["auth/register", "auth/login", "users/me"])
-        #expect(try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret12", "firstName": "Nguyen", "lastName": "Van A"])
+        #expect(
+            try body(of: api.requests[0]) == ["email": "a@gerfin.app", "password": "secret12", "firstName": "Nguyen", "lastName": "Van A"])
         #expect(try body(of: api.requests[1]) == ["email": "a@gerfin.app", "password": "secret12"])
         #expect(session.isAuthenticated)
     }

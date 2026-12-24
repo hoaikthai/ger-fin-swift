@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct FormattersTests {
@@ -24,7 +25,7 @@ struct FormattersTests {
     }
 
     @Test func formatsDateInGivenTimeZone() throws {
-        let date = Date(timeIntervalSince1970: 1_705_276_800) // 2024-01-15T00:00:00Z
+        let date = Date(timeIntervalSince1970: 1_705_276_800)  // 2024-01-15T00:00:00Z
         #expect(Formatters.date(date, timeZone: try #require(TimeZone(identifier: "UTC"))) == "15/01/2024")
         #expect(Formatters.date(date, timeZone: try #require(TimeZone(identifier: "Asia/Ho_Chi_Minh"))) == "15/01/2024")
         #expect(Formatters.date(date, timeZone: try #require(TimeZone(identifier: "America/New_York"))) == "14/01/2024")

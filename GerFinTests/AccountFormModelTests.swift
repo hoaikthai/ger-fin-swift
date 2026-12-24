@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -35,8 +36,9 @@ struct AccountFormModelTests {
 
     private func addPendingTransaction(account: String) throws {
         let transactions = TransactionRepository(store: store, writer: ChangeWriter(store: store))
-        try transactions.create(type: .expense, amount: -50, description: "Lunch", categoryId: "cat-1",
-                                accountId: account, date: Fixtures.date("2026-10-05T09:00:00Z"))
+        try transactions.create(
+            type: .expense, amount: -50, description: "Lunch", categoryId: "cat-1",
+            accountId: account, date: Fixtures.date("2026-10-05T09:00:00Z"))
     }
 
     @Test func rejectsTooLongNameAndDescription() throws {
@@ -104,9 +106,11 @@ struct AccountFormModelTests {
 
         for text in ["", "0"] {
             let store = try Fixtures.store()
-            let empty = AccountFormModel(route: .new, reader: LocalReader(store: store),
-                                         repository: AccountRepository(store: store, writer: ChangeWriter(store: store),
-                                                                       makeId: { "zero" }))
+            let empty = AccountFormModel(
+                route: .new, reader: LocalReader(store: store),
+                repository: AccountRepository(
+                    store: store, writer: ChangeWriter(store: store),
+                    makeId: { "zero" }))
             empty.load()
             empty.name = "Cash"
             empty.startingBalanceText = text
@@ -187,12 +191,14 @@ struct AccountFormModelTests {
     }
 
     @Test func pendingTransactionBlocksDeleteAndLocksCurrency() throws {
-        try Fixtures.seed(store, [
-            Fixtures.account("a", initialBalance: 0),
-            Fixtures.account("b", initialBalance: 0),
-            Fixtures.account("c", initialBalance: 0),
-            Fixtures.recurring(account: "c"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("a", initialBalance: 0),
+                Fixtures.account("b", initialBalance: 0),
+                Fixtures.account("c", initialBalance: 0),
+                Fixtures.recurring(account: "c"),
+            ])
         try addPendingTransaction(account: "a")
 
         let pending = try model(.edit("a"))
@@ -323,8 +329,10 @@ struct AccountFormModelTests {
 
     @Test func unreadableTransactionsKeepGuardsClosed() throws {
         try Fixtures.seed(store, [Fixtures.account("a", initialBalance: 0)])
-        store.context.insert(EntityRecord(table: .transaction, stored: try StoredRow(Fixtures.category("bad")),
-                                          confirmed: true))
+        store.context.insert(
+            EntityRecord(
+                table: .transaction, stored: try StoredRow(Fixtures.category("bad")),
+                confirmed: true))
         try store.save()
 
         let model = try model(.edit("a"))

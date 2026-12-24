@@ -1,6 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
+
 @testable import GerFin
 
 struct AuthSessionTests {
@@ -38,19 +39,23 @@ struct AuthSessionTests {
     static let rotated = LoginResponse(accessToken: "new-access", refreshToken: "new-refresh", expiresIn: 3600)
 
     private func makeSession(tokens: TokenPair?, refresher: Refresher, flag: Flag = Flag())
-        -> (AuthSession, InMemoryTokenStore) {
+        -> (AuthSession, InMemoryTokenStore)
+    {
         let store = InMemoryTokenStore(tokens: tokens)
-        let session = AuthSession(store: store, now: { Self.now },
-                                  onNeedsSignIn: { flag.raised.withLock { $0 = true } },
-                                  refresher: { try await refresher($0) })
+        let session = AuthSession(
+            store: store, now: { Self.now },
+            onNeedsSignIn: { flag.raised.withLock { $0 = true } },
+            refresher: { try await refresher($0) })
         return (session, store)
     }
 
     @Test func freshTokenIsReturnedWithoutRefreshing() async throws {
         let refresher = Refresher(.success(Self.rotated))
-        let (session, _) = makeSession(tokens: TokenPair(accessToken: "a", refreshToken: "r",
-                                                         accessExpiresAt: Self.now.addingTimeInterval(600)),
-                                       refresher: refresher)
+        let (session, _) = makeSession(
+            tokens: TokenPair(
+                accessToken: "a", refreshToken: "r",
+                accessExpiresAt: Self.now.addingTimeInterval(600)),
+            refresher: refresher)
 
         #expect(try await session.validAccessToken() == "a")
         #expect(refresher.calls.withLock { $0 } == 0)
@@ -58,13 +63,18 @@ struct AuthSessionTests {
 
     @Test func expiringTokenIsRefreshedAndStored() async throws {
         let refresher = Refresher(.success(Self.rotated))
-        let (session, store) = makeSession(tokens: TokenPair(accessToken: "a", refreshToken: "r",
-                                                             accessExpiresAt: Self.now.addingTimeInterval(30)),
-                                           refresher: refresher)
+        let (session, store) = makeSession(
+            tokens: TokenPair(
+                accessToken: "a", refreshToken: "r",
+                accessExpiresAt: Self.now.addingTimeInterval(30)),
+            refresher: refresher)
 
         #expect(try await session.validAccessToken() == "new-access")
-        #expect(store.read() == TokenPair(accessToken: "new-access", refreshToken: "new-refresh",
-                                          accessExpiresAt: Self.now.addingTimeInterval(3600)))
+        #expect(
+            store.read()
+                == TokenPair(
+                    accessToken: "new-access", refreshToken: "new-refresh",
+                    accessExpiresAt: Self.now.addingTimeInterval(3600)))
     }
 
     @Test func concurrentCallersShareOneRefresh() async throws {
@@ -91,8 +101,9 @@ struct AuthSessionTests {
 
     @Test func networkFailureDuringRefreshIsNotASignInProblem() async {
         let flag = Flag()
-        let (session, _) = makeSession(tokens: TokenPair(accessToken: "a", refreshToken: "r"),
-                                       refresher: Refresher(.failure(.network(.notConnectedToInternet))), flag: flag)
+        let (session, _) = makeSession(
+            tokens: TokenPair(accessToken: "a", refreshToken: "r"),
+            refresher: Refresher(.failure(.network(.notConnectedToInternet))), flag: flag)
 
         await #expect(throws: APIError.network(.notConnectedToInternet)) { try await session.refreshAfterUnauthorized(rejected: nil) }
         #expect(flag.raised.withLock { $0 } == false)
@@ -100,8 +111,9 @@ struct AuthSessionTests {
 
     @Test func missingRefreshTokenAsksForSignIn() async throws {
         let flag = Flag()
-        let (session, _) = makeSession(tokens: TokenPair(accessToken: "legacy"), refresher: Refresher(.success(Self.rotated)),
-                                       flag: flag)
+        let (session, _) = makeSession(
+            tokens: TokenPair(accessToken: "legacy"), refresher: Refresher(.success(Self.rotated)),
+            flag: flag)
 
         #expect(try await session.validAccessToken() == "legacy")
         await #expect(throws: APIError.unauthorized) { try await session.refreshAfterUnauthorized(rejected: nil) }
@@ -115,9 +127,11 @@ struct AuthSessionTests {
 
     @Test func lateUnauthorizedAfterRefreshDoesNotRotateAgain() async throws {
         let refresher = Refresher(.success(Self.rotated))
-        let (session, _) = makeSession(tokens: TokenPair(accessToken: "a", refreshToken: "r",
-                                                         accessExpiresAt: Self.now.addingTimeInterval(30)),
-                                       refresher: refresher)
+        let (session, _) = makeSession(
+            tokens: TokenPair(
+                accessToken: "a", refreshToken: "r",
+                accessExpiresAt: Self.now.addingTimeInterval(30)),
+            refresher: refresher)
 
         #expect(try await session.validAccessToken() == "new-access")
         #expect(try await session.refreshAfterUnauthorized(rejected: "a") == "new-access")
@@ -150,8 +164,9 @@ struct AuthSessionTests {
 
     @Test func rotatedPairIsReturnedEvenIfSavingFails() async throws {
         let refresher = Refresher(.success(Self.rotated))
-        let session = AuthSession(store: FlakyStore(TokenPair(accessToken: "a", refreshToken: "r")),
-                                  now: { Self.now }, onNeedsSignIn: {}, refresher: { try await refresher($0) })
+        let session = AuthSession(
+            store: FlakyStore(TokenPair(accessToken: "a", refreshToken: "r")),
+            now: { Self.now }, onNeedsSignIn: {}, refresher: { try await refresher($0) })
 
         #expect(try await session.refreshAfterUnauthorized(rejected: "a") == "new-access")
         #expect(try await session.validAccessToken() == "new-access")
@@ -181,8 +196,9 @@ struct AuthSessionTests {
     @Test func failedSaveFallbackYieldsToLaterLogin() async throws {
         let refresher = Refresher(.success(Self.rotated))
         let store = FlakyStore(TokenPair(accessToken: "a", refreshToken: "r"))
-        let session = AuthSession(store: store, now: { Self.now }, onNeedsSignIn: {},
-                                  refresher: { try await refresher($0) })
+        let session = AuthSession(
+            store: store, now: { Self.now }, onNeedsSignIn: {},
+            refresher: { try await refresher($0) })
         #expect(try await session.refreshAfterUnauthorized(rejected: "a") == "new-access")
         #expect(try await session.validAccessToken() == "new-access")
 

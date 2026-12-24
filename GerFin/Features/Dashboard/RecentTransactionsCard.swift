@@ -26,7 +26,9 @@ struct RecentTransactionsCard: View {
                 } else {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { Divider() }
-                        Button { onSelect(item.id) } label: {
+                        Button {
+                            onSelect(item.id)
+                        } label: {
                             TransactionRow(item: item)
                                 .contentShape(Rectangle())
                         }

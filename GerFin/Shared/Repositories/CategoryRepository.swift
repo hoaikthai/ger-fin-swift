@@ -37,8 +37,14 @@ final class CategoryRepository {
         }
         var row = try record.decoded(CategoryDTO.self)
         var changes: [String: JSONValue] = [:]
-        if let name = edit.name, name != row.name { row.name = name; changes["name"] = .string(name) }
-        if let type = edit.type, type.rawValue != row.type { row.type = type.rawValue; changes["type"] = .string(type.rawValue) }
+        if let name = edit.name, name != row.name {
+            row.name = name
+            changes["name"] = .string(name)
+        }
+        if let type = edit.type, type.rawValue != row.type {
+            row.type = type.rawValue
+            changes["type"] = .string(type.rawValue)
+        }
         if let parentId = edit.parentId {
             if parentId.isEmpty {
                 if row.parentId != nil {

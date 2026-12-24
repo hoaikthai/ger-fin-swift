@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -29,15 +30,19 @@ struct LocalStoreTests {
 
     @Test func transactionRangeIsHalfOpenAndNewestFirst() throws {
         let store = try Fixtures.store()
-        try Fixtures.seed(store, [
-            Fixtures.transaction("sep", date: "2026-09-30T23:59:59Z"),
-            Fixtures.transaction("oct1", date: "2026-10-01T00:00:00Z"),
-            Fixtures.transaction("oct9", date: "2026-10-09T10:00:00Z"),
-            Fixtures.transaction("nov", date: "2026-11-01T00:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("sep", date: "2026-09-30T23:59:59Z"),
+                Fixtures.transaction("oct1", date: "2026-10-01T00:00:00Z"),
+                Fixtures.transaction("oct9", date: "2026-10-09T10:00:00Z"),
+                Fixtures.transaction("nov", date: "2026-11-01T00:00:00Z"),
+            ])
 
-        let ids = try store.transactionRecords(from: Fixtures.date("2026-10-01T00:00:00Z"),
-                                               to: Fixtures.date("2026-11-01T00:00:00Z")).map(\.rowId)
+        let ids = try store.transactionRecords(
+            from: Fixtures.date("2026-10-01T00:00:00Z"),
+            to: Fixtures.date("2026-11-01T00:00:00Z")
+        ).map(\.rowId)
         #expect(ids == ["oct9", "oct1"])
         #expect(try store.latestTransactionRecords(limit: 2).map(\.rowId) == ["nov", "oct9"])
     }
@@ -48,10 +53,14 @@ struct LocalStoreTests {
         let second = try store.nextChangeSeq()
         #expect(second == first + 1)
 
-        store.context.insert(try PendingChange(seq: second, target: .transaction, rowId: "t1", kind: .update,
-                                               payload: .object([:]), createdAt: .now))
-        store.context.insert(try PendingChange(seq: first, target: .transaction, rowId: "t1", kind: .create,
-                                               payload: .object(["id": .string("t1")]), createdAt: .now))
+        store.context.insert(
+            try PendingChange(
+                seq: second, target: .transaction, rowId: "t1", kind: .update,
+                payload: .object([:]), createdAt: .now))
+        store.context.insert(
+            try PendingChange(
+                seq: first, target: .transaction, rowId: "t1", kind: .create,
+                payload: .object(["id": .string("t1")]), createdAt: .now))
         try store.save()
 
         #expect(try store.changes().map(\.seq) == [first, second])
@@ -63,9 +72,11 @@ struct LocalStoreTests {
 
     @Test func transferChangeCoversBothLegs() throws {
         let store = try Fixtures.store()
-        store.context.insert(try PendingChange(seq: 1, target: .transfer, rowId: "src", kind: .create,
-                                               payload: .object(["id": .string("src"), "relatedId": .string("dst")]),
-                                               createdAt: .now))
+        store.context.insert(
+            try PendingChange(
+                seq: 1, target: .transfer, rowId: "src", kind: .create,
+                payload: .object(["id": .string("src"), "relatedId": .string("dst")]),
+                createdAt: .now))
         try store.save()
 
         #expect(try store.changes(forRow: "dst").count == 1)
@@ -73,8 +84,9 @@ struct LocalStoreTests {
     }
 
     @Test func pendingChangeStateHelpers() throws {
-        let change = try PendingChange(seq: 1, target: .account, rowId: "a1", kind: .update,
-                                       payload: .object(["name": .string("x")]), createdAt: .now)
+        let change = try PendingChange(
+            seq: 1, target: .account, rowId: "a1", kind: .update,
+            payload: .object(["name": .string("x")]), createdAt: .now)
         #expect(change.isUnsent)
         #expect(change.changeStatus == .queued)
         change.attempts = 1
@@ -99,8 +111,10 @@ struct LocalStoreTests {
         try Fixtures.seed(store, [Fixtures.account("a1")])
         #expect(store.revision > before)
         try store.state().ownerUserId = "u1"
-        store.context.insert(try PendingChange(seq: 1, target: .account, rowId: "a1", kind: .update,
-                                               payload: .object([:]), createdAt: .now))
+        store.context.insert(
+            try PendingChange(
+                seq: 1, target: .account, rowId: "a1", kind: .update,
+                payload: .object([:]), createdAt: .now))
         try store.save()
 
         try store.wipe()

@@ -27,7 +27,8 @@ enum AmountInput {
 
     static func parse(_ text: String, wholeOnly: Bool, locale: Locale = .current) -> Decimal? {
         guard let value = value(of: text, wholeOnly: wholeOnly, locale: locale), value != 0,
-              abs(value) <= .maxMoneyMagnitude else { return nil }
+            abs(value) <= .maxMoneyMagnitude
+        else { return nil }
         return value
     }
 

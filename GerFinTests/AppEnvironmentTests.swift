@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -22,9 +23,12 @@ struct AppEnvironmentTests {
     }
 
     @Test func signedInOfflineStubOpensSeededData() throws {
-        let environment = AppEnvironment.make(arguments: [AppEnvironment.stubLaunchArgument,
-                                                          AppEnvironment.signedInLaunchArgument,
-                                                          AppEnvironment.offlineLaunchArgument], info: [:])
+        let environment = AppEnvironment.make(
+            arguments: [
+                AppEnvironment.stubLaunchArgument,
+                AppEnvironment.signedInLaunchArgument,
+                AppEnvironment.offlineLaunchArgument,
+            ], info: [:])
         #expect(environment.session.isAuthenticated)
         #expect(environment.network.isOnline == false)
         #expect(try environment.reader.lastSyncedAt() != nil)
@@ -32,8 +36,11 @@ struct AppEnvironmentTests {
     }
 
     @Test func reconnectingWhileSignedOutDoesNotSync() async throws {
-        let environment = AppEnvironment.make(arguments: [AppEnvironment.stubLaunchArgument,
-                                                          AppEnvironment.offlineLaunchArgument], info: [:])
+        let environment = AppEnvironment.make(
+            arguments: [
+                AppEnvironment.stubLaunchArgument,
+                AppEnvironment.offlineLaunchArgument,
+            ], info: [:])
         let api = try #require(environment.api as? StubAPIClient)
         let network = try #require(environment.network as? FixedNetworkMonitor)
 

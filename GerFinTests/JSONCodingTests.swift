@@ -1,9 +1,10 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct JSONCodingTests {
-    private static let tenThirtyUTC: TimeInterval = 1_705_314_600 // 2024-01-15T10:30:00Z
+    private static let tenThirtyUTC: TimeInterval = 1_705_314_600  // 2024-01-15T10:30:00Z
 
     @Test(arguments: [
         ("2024-01-15T10:30:00Z", 0.0),
@@ -33,6 +34,8 @@ struct JSONCodingTests {
 
     @Test func errorBodyJoinsArrayMessage() throws {
         let json = #"{"statusCode":400,"message":["email must be an email","password should not be empty"],"error":"Bad Request"}"#
-        #expect(try JSONDecoder().decode(ErrorBody.self, from: Data(json.utf8)).message == "email must be an email\npassword should not be empty")
+        #expect(
+            try JSONDecoder().decode(ErrorBody.self, from: Data(json.utf8)).message
+                == "email must be an email\npassword should not be empty")
     }
 }

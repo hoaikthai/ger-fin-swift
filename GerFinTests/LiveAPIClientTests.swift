@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @Suite(.serialized)
@@ -67,7 +68,11 @@ struct LiveAPIClientTests {
 
     @Test func appendsQueryItems() async throws {
         let (client, _) = makeClient()
-        StubURLProtocol.respond(status: 200, body: #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#)
+        StubURLProtocol.respond(
+            status: 200,
+            body:
+                #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":0,"hasMore":false}"#
+        )
 
         _ = try await client.send(Endpoints.syncChanges(cursor: 7))
 

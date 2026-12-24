@@ -47,6 +47,10 @@ struct AuthView: View {
     let session = SessionStore(tokenStore: InMemoryTokenStore())
     let api = StubAPIClient()
     // try! is acceptable in previews only.
-    return AuthView(model: AuthViewModel(api: api, coordinator: SessionCoordinator(api: api, session: session,
-                                                                                    store: try! LocalStore(inMemory: true))))
+    return AuthView(
+        model: AuthViewModel(
+            api: api,
+            coordinator: SessionCoordinator(
+                api: api, session: session,
+                store: try! LocalStore(inMemory: true))))
 }

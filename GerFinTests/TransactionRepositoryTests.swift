@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -10,8 +11,12 @@ struct TransactionRepositoryTests {
     init() throws {
         store = try Fixtures.store()
         var counter = 0
-        repository = TransactionRepository(store: store, writer: ChangeWriter(store: store),
-                                           makeId: { counter += 1; return "id-\(counter)" })
+        repository = TransactionRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "id-\(counter)"
+            })
     }
 
     private func payload(_ index: Int = 0) throws -> JSONValue {
@@ -26,10 +31,12 @@ struct TransactionRepositoryTests {
 
     @Test func createSendsRecurringLink() throws {
         let date = Fixtures.date("2026-10-09T12:00:00Z")
-        let linked = try repository.create(type: .expense, amount: -1, description: "a", categoryId: "c",
-                                           accountId: "a", date: date, recurringTransactionId: "rec-1")
-        let plain = try repository.create(type: .expense, amount: -1, description: "b", categoryId: "c",
-                                          accountId: "a", date: date)
+        let linked = try repository.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c",
+            accountId: "a", date: date, recurringTransactionId: "rec-1")
+        let plain = try repository.create(
+            type: .expense, amount: -1, description: "b", categoryId: "c",
+            accountId: "a", date: date)
 
         #expect(linked.recurringTransactionId == "rec-1")
         #expect(try payload(0)["recurringTransactionId"] == .string("rec-1"))
@@ -39,8 +46,9 @@ struct TransactionRepositoryTests {
 
     @Test func createQueuesFullCreateBody() throws {
         let date = Fixtures.date("2026-10-09T12:00:00Z")
-        let row = try repository.create(type: .expense, amount: -45_000, description: "Lunch",
-                                        categoryId: "cat-1", accountId: "acc-1", date: date)
+        let row = try repository.create(
+            type: .expense, amount: -45_000, description: "Lunch",
+            categoryId: "cat-1", accountId: "acc-1", date: date)
 
         #expect(row.id == "id-1")
         let body = try payload()
@@ -70,14 +78,17 @@ struct TransactionRepositoryTests {
     }
 
     @Test func transferBuildsLinkedLegsWithDefaultCategories() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
-            Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+                Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+            ])
         let date = Fixtures.date("2026-10-09T12:00:00Z")
 
-        let legs = try repository.transfer(from: "acc-1", to: "acc-2", amount: 100, destinationAmount: 4,
-                                           description: "Move", date: date)
+        let legs = try repository.transfer(
+            from: "acc-1", to: "acc-2", amount: 100, destinationAmount: 4,
+            description: "Move", date: date)
 
         #expect(legs.source.amount == -100)
         #expect(legs.source.categoryId == "out")
@@ -108,8 +119,9 @@ struct TransactionRepositoryTests {
     @Test(arguments: ["0.1", "12345678901.23", "-9999999999999.99"])
     func createPayloadSendsAmountAsExactJSONNumber(text: String) throws {
         let amount = try #require(Decimal(string: text))
-        try repository.create(type: .expense, amount: amount, description: "a", categoryId: "c", accountId: "a",
-                              date: Fixtures.date("2026-10-09T12:00:00Z"))
+        try repository.create(
+            type: .expense, amount: amount, description: "a", categoryId: "c", accountId: "a",
+            date: Fixtures.date("2026-10-09T12:00:00Z"))
 
         let queued = String(decoding: try store.changes()[0].payload, as: UTF8.self)
         let sent = String(decoding: try payload().data(), as: UTF8.self)

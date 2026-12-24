@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -13,13 +14,16 @@ struct SpendingInsightsTests {
     let names = ["food": "Food", "coffee": "Coffee", "rent": "Rent"]
 
     private func insights(_ transactions: [TransactionDTO], now: String, budget: Decimal? = nil) -> SpendingInsights {
-        SpendingInsights.make(transactions: transactions, categoryNames: names, accounts: accounts, baseCurrency: "VND",
-                              converter: CurrencyConverter(rates: ["VND": 25_000]), overallBudget: budget,
-                              now: Fixtures.date(now), calendar: calendar)
+        SpendingInsights.make(
+            transactions: transactions, categoryNames: names, accounts: accounts, baseCurrency: "VND",
+            converter: CurrencyConverter(rates: ["VND": 25_000]), overallBudget: budget,
+            now: Fixtures.date(now), calendar: calendar)
     }
 
-    private func spend(_ id: String, _ amount: Decimal, _ category: String, _ date: String, account: String = "acc-1",
-                       relatedId: String? = nil) -> TransactionDTO {
+    private func spend(
+        _ id: String, _ amount: Decimal, _ category: String, _ date: String, account: String = "acc-1",
+        relatedId: String? = nil
+    ) -> TransactionDTO {
         Fixtures.transaction(id, amount: -amount, account: account, category: category, date: date, relatedId: relatedId)
     }
 
@@ -59,8 +63,11 @@ struct SpendingInsightsTests {
     @Test func topMoversCompareTheSameDayWindows() {
         let result = insights(october, now: "2026-10-07T12:00:00Z")
 
-        #expect(result.movers == [SpendingInsights.Mover(category: "Food", change: -90),
-                                  SpendingInsights.Mover(category: "Coffee", change: 30)])
+        #expect(
+            result.movers == [
+                SpendingInsights.Mover(category: "Food", change: -90),
+                SpendingInsights.Mover(category: "Coffee", change: 30),
+            ])
     }
 
     @Test func projectionFromDaySix() {
@@ -84,10 +91,11 @@ struct SpendingInsightsTests {
     }
 
     @Test func convertsAndFlagsUnknownAccounts() {
-        let result = insights([
-            spend("usd", 2, "food", "2026-10-02T09:00:00Z", account: "usd"),
-            spend("ghost", 5, "food", "2026-10-02T09:00:00Z", account: "deleted"),
-        ], now: "2026-10-07T12:00:00Z")
+        let result = insights(
+            [
+                spend("usd", 2, "food", "2026-10-02T09:00:00Z", account: "usd"),
+                spend("ghost", 5, "food", "2026-10-02T09:00:00Z", account: "deleted"),
+            ], now: "2026-10-07T12:00:00Z")
 
         #expect(result.monthToDate == 50_000)
         #expect(result.isApproximate)

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -10,8 +11,12 @@ struct CategoryRepositoryTests {
     init() throws {
         store = try Fixtures.store()
         var counter = 0
-        repository = CategoryRepository(store: store, writer: ChangeWriter(store: store),
-                                        makeId: { counter += 1; return "id-\(counter)" })
+        repository = CategoryRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "id-\(counter)"
+            })
     }
 
     private func stored(_ id: String) throws -> CategoryDTO {

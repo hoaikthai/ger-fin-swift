@@ -56,7 +56,8 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(saveEdit.isEnabled)
         saveEdit.tap()
 
-        let edited = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'budgets.row.' AND label CONTAINS 'Food & Dining' AND label CONTAINS '2,000,000'"))
+        let edited = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'budgets.row.' AND label CONTAINS 'Food & Dining' AND label CONTAINS '2,000,000'"))
         XCTAssertTrue(edited.firstMatch.waitForExistence(timeout: 5))
         edited.firstMatch.tap()
 

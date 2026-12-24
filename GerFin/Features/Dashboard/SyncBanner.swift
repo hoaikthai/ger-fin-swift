@@ -61,8 +61,9 @@ struct SyncBanner: View {
         case .offline(let lastSyncedAt):
             Group {
                 if let lastSyncedAt {
-                    Label("sync.offlineUpdated \(lastSyncedAt.formatted(.relative(presentation: .named)))",
-                          systemImage: "wifi.slash")
+                    Label(
+                        "sync.offlineUpdated \(lastSyncedAt.formatted(.relative(presentation: .named)))",
+                        systemImage: "wifi.slash")
                 } else {
                     Label("sync.offline", systemImage: "wifi.slash")
                 }

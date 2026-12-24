@@ -72,9 +72,11 @@ struct BudgetDTO: SyncDTO {
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil
 
-    init(id: String, seriesId: String, categoryId: String? = nil, periodType: String, periodStart: Date,
-         periodEnd: Date, amount: Decimal, currency: String, carriedOver: Decimal = 0, rollover: Bool = false,
-         isRepeating: Bool = true, isActive: Bool = true, clientModifiedAt: Date? = nil) {
+    init(
+        id: String, seriesId: String, categoryId: String? = nil, periodType: String, periodStart: Date,
+        periodEnd: Date, amount: Decimal, currency: String, carriedOver: Decimal = 0, rollover: Bool = false,
+        isRepeating: Bool = true, isActive: Bool = true, clientModifiedAt: Date? = nil
+    ) {
         self.id = id
         self.seriesId = seriesId
         self.categoryId = categoryId
@@ -92,7 +94,7 @@ struct BudgetDTO: SyncDTO {
 
     private enum CodingKeys: String, CodingKey {
         case id, seriesId, categoryId, periodType, periodStart, periodEnd, amount, currency, carriedOver, rollover,
-             isRepeating, isActive, clientModifiedAt
+            isRepeating, isActive, clientModifiedAt
     }
 
     init(from decoder: any Decoder) throws {
@@ -140,9 +142,11 @@ struct UserSettingsDTO: SyncDTO {
     var firstWeekday: Int = 0
     var clientModifiedAt: Date? = nil
 
-    init(id: String, cashFlowMonths: Int = 3, yearOverYearYears: Int = 2, baseCurrency: String,
-         defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], firstWeekday: Int = 0,
-         clientModifiedAt: Date? = nil) {
+    init(
+        id: String, cashFlowMonths: Int = 3, yearOverYearYears: Int = 2, baseCurrency: String,
+        defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], firstWeekday: Int = 0,
+        clientModifiedAt: Date? = nil
+    ) {
         self.id = id
         self.cashFlowMonths = cashFlowMonths
         self.yearOverYearYears = yearOverYearYears
@@ -155,7 +159,7 @@ struct UserSettingsDTO: SyncDTO {
 
     private enum CodingKeys: String, CodingKey {
         case id, cashFlowMonths, yearOverYearYears, baseCurrency, defaultAccountId, hiddenCategoryIds, firstWeekday,
-             clientModifiedAt
+            clientModifiedAt
     }
 
     init(from decoder: any Decoder) throws {

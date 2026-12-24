@@ -29,9 +29,11 @@ final class SyncEngine {
     private var generation = 0
     private(set) var backoff: Duration = .zero
 
-    init(store: LocalStore, api: any APIClient, network: any NetworkMonitoring, status: SyncStatus = SyncStatus(),
-         now: @escaping () -> Date = Date.init,
-         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+    init(
+        store: LocalStore, api: any APIClient, network: any NetworkMonitoring, status: SyncStatus = SyncStatus(),
+        now: @escaping () -> Date = Date.init,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
         self.store = store
         self.api = api
         self.network = network
@@ -212,9 +214,13 @@ final class SyncEngine {
         let isTransfer = change.changeTarget == .transfer
         let confirmedAt = now()
         // Read the reply before removing the change, so an unreadable reply leaves it queued.
-        let rows = kind == .delete ? [] : try (isTransfer
-            ? [reply["sourceTransaction"], reply["destinationTransaction"]].compactMap { $0 }
-            : [reply]).map { try entity.storedRow(from: $0) }
+        let rows =
+            kind == .delete
+            ? []
+            : try
+                (isTransfer
+                ? [reply["sourceTransaction"], reply["destinationTransaction"]].compactMap { $0 }
+                : [reply]).map { try entity.storedRow(from: $0) }
         store.context.delete(change)
         try store.save()
 
@@ -341,8 +347,9 @@ final class SyncEngine {
         }
         for ref in page.deleted {
             guard let entity = SyncEntity(rawValue: ref.entity),
-                  let record = try store.record(entity, id: ref.id),
-                  try !store.hasChanges(forRow: ref.id) else { continue }
+                let record = try store.record(entity, id: ref.id),
+                try !store.hasChanges(forRow: ref.id)
+            else { continue }
             store.context.delete(record)
         }
     }
@@ -361,7 +368,8 @@ final class SyncEngine {
     private func settleBalances(confirmedBefore start: Date) throws {
         for record in try store.records(.transaction, includeDeleted: true) where record.balancePending {
             guard let confirmedAt = record.confirmedAt, confirmedAt <= start,
-                  try !store.hasChanges(forRow: record.rowId) else { continue }
+                try !store.hasChanges(forRow: record.rowId)
+            else { continue }
             if record.deletedLocally {
                 store.context.delete(record)
             } else {

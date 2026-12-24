@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -22,10 +23,12 @@ struct TransactionSheetModelTests {
     ]
 
     static let transferLegs: [any SyncDTO] = [
-        Fixtures.transaction("leg-out", amount: -100_000, account: "acc-1", category: "out", relatedId: "leg-in",
-                             description: "Move"),
-        Fixtures.transaction("leg-in", amount: 100_000, account: "acc-2", category: "in", relatedId: "leg-out",
-                             description: "Move"),
+        Fixtures.transaction(
+            "leg-out", amount: -100_000, account: "acc-1", category: "out", relatedId: "leg-in",
+            description: "Move"),
+        Fixtures.transaction(
+            "leg-in", amount: 100_000, account: "acc-2", category: "in", relatedId: "leg-out",
+            description: "Move"),
     ]
 
     let store: LocalStore
@@ -40,8 +43,9 @@ struct TransactionSheetModelTests {
 
     private func model(_ route: TransactionSheetRoute, rows: [any SyncDTO] = rows) throws -> TransactionSheetModel {
         try Fixtures.seed(store, rows)
-        let model = TransactionSheetModel(route: route, reader: reader, repository: repository,
-                                          now: { Self.now }, calendar: Self.calendar)
+        let model = TransactionSheetModel(
+            route: route, reader: reader, repository: repository,
+            now: { Self.now }, calendar: Self.calendar)
         model.load()
         return model
     }
@@ -68,9 +72,11 @@ struct TransactionSheetModelTests {
     }
 
     @Test func editOfIncomeSelectsIncomeMode() throws {
-        let model = try model(.edit("tx-1"), rows: Self.rows + [
-            Fixtures.transaction("tx-1", amount: 200_000, category: "salary"),
-        ])
+        let model = try model(
+            .edit("tx-1"),
+            rows: Self.rows + [
+                Fixtures.transaction("tx-1", amount: 200_000, category: "salary")
+            ])
 
         #expect(model.mode == .income)
         #expect(model.modes == [.expense, .income])
@@ -154,8 +160,9 @@ struct TransactionSheetModelTests {
         let record = try #require(try store.records(.userSettings).first)
         record.json = Data("{}".utf8)
         try store.save()
-        let model = TransactionSheetModel(route: .new(.transfer), reader: reader, repository: repository,
-                                          now: { Self.now }, calendar: Self.calendar)
+        let model = TransactionSheetModel(
+            route: .new(.transfer), reader: reader, repository: repository,
+            now: { Self.now }, calendar: Self.calendar)
 
         model.load()
 
@@ -170,8 +177,9 @@ struct TransactionSheetModelTests {
         let record = try #require(try store.record(.category, id: "food"))
         record.json = Data("{}".utf8)
         try store.save()
-        let model = TransactionSheetModel(route: .new(.transfer), reader: reader, repository: repository,
-                                          now: { Self.now }, calendar: Self.calendar)
+        let model = TransactionSheetModel(
+            route: .new(.transfer), reader: reader, repository: repository,
+            now: { Self.now }, calendar: Self.calendar)
 
         model.load()
 

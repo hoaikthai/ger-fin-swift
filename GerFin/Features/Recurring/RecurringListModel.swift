@@ -33,16 +33,18 @@ final class RecurringListModel {
 
     private func makeSections() throws -> [RecurringSection] {
         let templates = try reader.all(RecurringTransactionDTO.self)
-        let currencies = Dictionary(try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
-                                    uniquingKeysWith: { first, _ in first })
+        let currencies = Dictionary(
+            try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
+            uniquingKeysWith: { first, _ in first })
         let statuses = try reader.rowStatuses()
 
         func row(_ template: RecurringTransactionDTO) -> RecurringRowItem {
-            RecurringRowItem(id: template.id, description: template.description,
-                             amount: template.type == .expense ? -abs(template.amount) : abs(template.amount),
-                             currency: currencies[template.accountId] ?? DashboardViewModel.fallbackCurrency,
-                             frequency: RecurrenceFrequency(rawValue: template.frequency),
-                             status: Self.status(of: template), syncStatus: statuses[template.id])
+            RecurringRowItem(
+                id: template.id, description: template.description,
+                amount: template.type == .expense ? -abs(template.amount) : abs(template.amount),
+                currency: currencies[template.accountId] ?? DashboardViewModel.fallbackCurrency,
+                frequency: RecurrenceFrequency(rawValue: template.frequency),
+                status: Self.status(of: template), syncStatus: statuses[template.id])
         }
 
         let byDescription: (RecurringRowItem, RecurringRowItem) -> Bool = {
@@ -60,7 +62,8 @@ final class RecurringListModel {
     private static func status(of template: RecurringTransactionDTO) -> RecurringStatus {
         if template.isActive { return .next(template.nextDueDate ?? template.startDate) }
         guard let endDate = template.endDate, let nextDue = template.nextDueDate,
-              BudgetPeriod.utc.startOfDay(for: nextDue) > BudgetPeriod.utc.startOfDay(for: endDate) else {
+            BudgetPeriod.utc.startOfDay(for: nextDue) > BudgetPeriod.utc.startOfDay(for: endDate)
+        else {
             return .paused
         }
         return .ended(endDate)

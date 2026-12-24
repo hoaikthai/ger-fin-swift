@@ -28,7 +28,8 @@ struct KeychainTokenStore: TokenStore {
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data else { return nil }
+            let data = item as? Data
+        else { return nil }
         if let pair = try? JSONDecoder().decode(TokenPair.self, from: data) { return pair }
         // Builds before refresh tokens stored the bare access token.
         let legacy = String(decoding: data, as: UTF8.self)
@@ -39,10 +40,12 @@ struct KeychainTokenStore: TokenStore {
         let data = try JSONEncoder().encode(tokens)
         let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         // Update in place: deleting first would lose the old pair if the write then failed.
-        let updated = SecItemUpdate(baseQuery as CFDictionary, [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: accessible,
-        ] as CFDictionary)
+        let updated = SecItemUpdate(
+            baseQuery as CFDictionary,
+            [
+                kSecValueData as String: data,
+                kSecAttrAccessible as String: accessible,
+            ] as CFDictionary)
         switch updated {
         case errSecSuccess:
             return

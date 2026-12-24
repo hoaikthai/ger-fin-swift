@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -60,24 +61,26 @@ struct DashboardFiguresTests {
     @Test func cashFlowCountsIncomeAndExpenseWithoutTransfers() {
         let start = Fixtures.date("2026-10-01T00:00:00Z")
         let end = Fixtures.date("2026-10-09T12:00:00Z")
-        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).cashFlow([
-            Fixtures.transaction("salary", amount: 8_000_000, date: "2026-10-05T00:00:00Z"),
-            Fixtures.transaction("food", amount: -200_000, date: "2026-10-06T00:00:00Z"),
-            Fixtures.transaction("usd", amount: -2, account: "usd", date: "2026-10-07T00:00:00Z"),
-            Fixtures.transaction("leg", amount: -500_000, date: "2026-10-07T00:00:00Z", relatedId: "other"),
-            Fixtures.transaction("sept", amount: -1, date: "2026-09-30T23:00:00Z"),
-            Fixtures.transaction("later", amount: -1, date: "2026-10-09T13:00:00Z"),
-        ], from: start, through: end)
+        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).cashFlow(
+            [
+                Fixtures.transaction("salary", amount: 8_000_000, date: "2026-10-05T00:00:00Z"),
+                Fixtures.transaction("food", amount: -200_000, date: "2026-10-06T00:00:00Z"),
+                Fixtures.transaction("usd", amount: -2, account: "usd", date: "2026-10-07T00:00:00Z"),
+                Fixtures.transaction("leg", amount: -500_000, date: "2026-10-07T00:00:00Z", relatedId: "other"),
+                Fixtures.transaction("sept", amount: -1, date: "2026-09-30T23:00:00Z"),
+                Fixtures.transaction("later", amount: -1, date: "2026-10-09T13:00:00Z"),
+            ], from: start, through: end)
 
         #expect(result == CashFlowFigure(income: 8_000_000, expense: -250_000, isApproximate: false))
         #expect(result.net == 7_750_000)
     }
 
     @Test func transactionOnUnknownAccountMakesCashFlowApproximate() {
-        let result = figures([Fixtures.account("acc-1")]).cashFlow([
-            Fixtures.transaction("ok", amount: -100, date: "2026-10-05T00:00:00Z"),
-            Fixtures.transaction("orphan", amount: -999, account: "deleted-account", date: "2026-10-05T00:00:00Z"),
-        ], from: Fixtures.date("2026-10-01T00:00:00Z"), through: Fixtures.date("2026-10-31T00:00:00Z"))
+        let result = figures([Fixtures.account("acc-1")]).cashFlow(
+            [
+                Fixtures.transaction("ok", amount: -100, date: "2026-10-05T00:00:00Z"),
+                Fixtures.transaction("orphan", amount: -999, account: "deleted-account", date: "2026-10-05T00:00:00Z"),
+            ], from: Fixtures.date("2026-10-01T00:00:00Z"), through: Fixtures.date("2026-10-31T00:00:00Z"))
 
         #expect(result == CashFlowFigure(income: 0, expense: -100, isApproximate: true))
     }
@@ -98,14 +101,16 @@ struct DashboardFiguresTests {
 
     @Test func progressSubtractsExpensesInItsPeriod() {
         let budget = Fixtures.budget(amount: 5_000_000, carriedOver: 1_000_000)
-        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).progress(budget, transactions: [
-            Fixtures.transaction("a", amount: -1_000_000, date: "2026-10-02T00:00:00Z"),
-            Fixtures.transaction("usd", amount: -4, account: "usd", date: "2026-10-03T00:00:00Z"),
-            Fixtures.transaction("last-day", amount: -500_000, date: "2026-10-31T23:00:00Z"),
-            Fixtures.transaction("income", amount: 9_000_000, date: "2026-10-04T00:00:00Z"),
-            Fixtures.transaction("leg", amount: -700_000, date: "2026-10-04T00:00:00Z", relatedId: "x"),
-            Fixtures.transaction("november", amount: -1, date: "2026-11-01T00:00:00Z"),
-        ], categories: [], now: Fixtures.date("2026-10-10T00:00:00Z"))
+        let result = figures([Fixtures.account("acc-1"), Fixtures.account("usd", currency: "USD")]).progress(
+            budget,
+            transactions: [
+                Fixtures.transaction("a", amount: -1_000_000, date: "2026-10-02T00:00:00Z"),
+                Fixtures.transaction("usd", amount: -4, account: "usd", date: "2026-10-03T00:00:00Z"),
+                Fixtures.transaction("last-day", amount: -500_000, date: "2026-10-31T23:00:00Z"),
+                Fixtures.transaction("income", amount: 9_000_000, date: "2026-10-04T00:00:00Z"),
+                Fixtures.transaction("leg", amount: -700_000, date: "2026-10-04T00:00:00Z", relatedId: "x"),
+                Fixtures.transaction("november", amount: -1, date: "2026-11-01T00:00:00Z"),
+            ], categories: [], now: Fixtures.date("2026-10-10T00:00:00Z"))
 
         #expect(result.left == 4_400_000)
         #expect(result.total == 6_000_000)
@@ -117,10 +122,12 @@ struct DashboardFiguresTests {
     private func overallRows() -> [BudgetDTO] {
         [
             Fixtures.budget("yearly", periodType: "yearly", start: "2026-01-01T00:00:00Z", end: "2026-12-31T00:00:00Z"),
-            Fixtures.budget("custom-late", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-20T00:00:00Z",
-                            isRepeating: false),
-            Fixtures.budget("custom-early", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-12T00:00:00Z",
-                            isRepeating: false),
+            Fixtures.budget(
+                "custom-late", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-20T00:00:00Z",
+                isRepeating: false),
+            Fixtures.budget(
+                "custom-early", periodType: "custom", start: "2026-10-05T00:00:00Z", end: "2026-10-12T00:00:00Z",
+                isRepeating: false),
             Fixtures.budget("monthly"),
         ]
     }
@@ -145,13 +152,16 @@ struct DashboardFiguresTests {
     }
 
     @Test func addsDecimalAmountsExactly() {
-        let accounts = [Fixtures.account("a", currency: "USD", balance: Fixtures.money("0.1")),
-                        Fixtures.account("b", currency: "USD", balance: Fixtures.money("0.2"))]
+        let accounts = [
+            Fixtures.account("a", currency: "USD", balance: Fixtures.money("0.1")),
+            Fixtures.account("b", currency: "USD", balance: Fixtures.money("0.2")),
+        ]
         let usd = DashboardFigures(accounts: accounts, baseCurrency: "USD", rates: rates)
-        let flow = usd.cashFlow([
-            Fixtures.transaction("x", amount: Fixtures.money("0.1"), account: "a"),
-            Fixtures.transaction("y", amount: Fixtures.money("0.2"), account: "b"),
-        ], from: .distantPast, through: .distantFuture)
+        let flow = usd.cashFlow(
+            [
+                Fixtures.transaction("x", amount: Fixtures.money("0.1"), account: "a"),
+                Fixtures.transaction("y", amount: Fixtures.money("0.2"), account: "b"),
+            ], from: .distantPast, through: .distantFuture)
 
         #expect(usd.netWorth(pending: []).amount == Fixtures.money("0.3"))
         #expect(flow.income == Fixtures.money("0.3"))

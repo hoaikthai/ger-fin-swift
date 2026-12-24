@@ -66,7 +66,8 @@ final class LiveAPIClient: APIClient {
         case 401:
             throw APIError.unauthorized
         default:
-            let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.message
+            let message =
+                (try? JSONDecoder().decode(ErrorBody.self, from: data))?.message
                 ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
             throw APIError.server(status: response.statusCode, message: message)
         }

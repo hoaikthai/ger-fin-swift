@@ -22,18 +22,22 @@ struct TransferFormView: View {
                         Text("transactions.received")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        AmountField(text: $model.receivedText, currency: model.toCurrency,
-                                    identifier: "transaction.received", focusOnAppear: false)
+                        AmountField(
+                            text: $model.receivedText, currency: model.toCurrency,
+                            identifier: "transaction.received", focusOnAppear: false)
                     }
                 }
-                MoreDetailsSection(description: $model.description, date: $model.date, latestDate: model.latestDate,
-                                   descriptionError: model.descriptionError)
+                MoreDetailsSection(
+                    description: $model.description, date: $model.date, latestDate: model.latestDate,
+                    descriptionError: model.descriptionError)
             }
         }
     }
 
-    private func accountPicker(_ title: LocalizedStringKey, accounts: [AccountDTO],
-                               selection: Binding<String?>) -> some View {
+    private func accountPicker(
+        _ title: LocalizedStringKey, accounts: [AccountDTO],
+        selection: Binding<String?>
+    ) -> some View {
         LabeledContent(title) {
             Picker(title, selection: selection) {
                 Text("transactions.selectAccount").tag(String?.none)

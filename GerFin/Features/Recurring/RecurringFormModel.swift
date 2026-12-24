@@ -25,8 +25,10 @@ final class RecurringFormModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
 
-    init(reader: LocalReader, repository: RecurringRepository, editingId: String,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(
+        reader: LocalReader, repository: RecurringRepository, editingId: String,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .current
+    ) {
         self.reader = reader
         self.repository = repository
         self.editingId = editingId
@@ -57,7 +59,8 @@ final class RecurringFormModel {
 
     var canSave: Bool {
         guard let original, let amount, amount > 0, categoryId != nil, accountId != nil, !savedDescription.isEmpty,
-              endDateError == nil, descriptionError == nil else {
+            endDateError == nil, descriptionError == nil
+        else {
             return false
         }
         return edit(from: original) != nil
@@ -65,7 +68,8 @@ final class RecurringFormModel {
 
     var resumeBlockedReason: String? {
         guard let original, !original.isActive, let frequency = RecurrenceFrequency(rawValue: original.frequency),
-              let endDate = original.endDate else { return nil }
+            let endDate = original.endDate
+        else { return nil }
         let from = original.nextDueDate.map { Self.utcDay($0) > Self.utcDay(today) ? $0 : today } ?? today
         let next = RecurrenceSchedule.firstOccurrence(onOrAfter: from, start: original.startDate, frequency: frequency)
         return Self.utcDay(next) > Self.utcDay(endDate) ? String(localized: "recurring.resume.unavailable") : nil
@@ -100,13 +104,15 @@ final class RecurringFormModel {
             let hiddenIds = try reader.hiddenCategoryIds()
             let allCategories = try reader.all(CategoryDTO.self)
             accounts = try reader.all(AccountDTO.self).filter { $0.isActive || $0.id == row.accountId }.sortedByName()
-            var options = allCategories
+            var options =
+                allCategories
                 .filter { $0.type == row.type.rawValue && !$0.isTransferCategory }
                 .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 .map { CategoryOption($0) }
             if !options.contains(where: { $0.id == row.categoryId }),
-               let current = allCategories.first(where: { $0.id == row.categoryId }) {
+                let current = allCategories.first(where: { $0.id == row.categoryId })
+            {
                 options.append(CategoryOption(current))
             }
             categories = options
@@ -209,7 +215,8 @@ final class RecurringFormModel {
             if Self.utcDay(wire) != Self.utcDay(stored) { edit.endDate = .set(wire) }
         case (nil, nil): break
         }
-        let isEmpty = edit.amount == nil && edit.description == nil && edit.categoryId == nil
+        let isEmpty =
+            edit.amount == nil && edit.description == nil && edit.categoryId == nil
             && edit.accountId == nil && edit.frequency == nil && edit.endDate == nil
         return isEmpty ? nil : edit
     }

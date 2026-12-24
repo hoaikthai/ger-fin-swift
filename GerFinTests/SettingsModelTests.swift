@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -18,9 +19,10 @@ struct SettingsModelTests {
     }
 
     private func makeModel(firstWeekday: Int = 1) -> SettingsModel {
-        let model = SettingsModel(reader: LocalReader(store: store),
-                                  repository: SettingsRepository(store: store, writer: ChangeWriter(store: store)),
-                                  phoneCalendar: calendar(firstWeekday: firstWeekday))
+        let model = SettingsModel(
+            reader: LocalReader(store: store),
+            repository: SettingsRepository(store: store, writer: ChangeWriter(store: store)),
+            phoneCalendar: calendar(firstWeekday: firstWeekday))
         model.load()
         return model
     }
@@ -34,8 +36,12 @@ struct SettingsModelTests {
     }
 
     @Test func loadsStoredValues() throws {
-        try Fixtures.seed(store, [account("a1", name: "Cash"),
-                                  Fixtures.settings(baseCurrency: "VND", defaultAccountId: "a1", firstWeekday: 2)])
+        try Fixtures.seed(
+            store,
+            [
+                account("a1", name: "Cash"),
+                Fixtures.settings(baseCurrency: "VND", defaultAccountId: "a1", firstWeekday: 2),
+            ])
 
         let model = makeModel()
 
@@ -53,15 +59,23 @@ struct SettingsModelTests {
     }
 
     @Test func accountsActiveSortedByName() throws {
-        try Fixtures.seed(store, [account("a", name: "Zeta"), account("b", name: "alpha"),
-                                  account("c", name: "Old", isActive: false), Fixtures.settings()])
+        try Fixtures.seed(
+            store,
+            [
+                account("a", name: "Zeta"), account("b", name: "alpha"),
+                account("c", name: "Old", isActive: false), Fixtures.settings(),
+            ])
 
         #expect(makeModel().accounts.map(\.id) == ["b", "a"])
     }
 
     @Test func archivedDefaultShowsLastUsed() throws {
-        try Fixtures.seed(store, [account("a1", name: "Old", isActive: false),
-                                  Fixtures.settings(defaultAccountId: "a1")])
+        try Fixtures.seed(
+            store,
+            [
+                account("a1", name: "Old", isActive: false),
+                Fixtures.settings(defaultAccountId: "a1"),
+            ])
 
         #expect(makeModel().defaultAccountId == nil)
     }

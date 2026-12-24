@@ -1,7 +1,7 @@
 import Foundation
 import Observation
-import os
 import SwiftData
+import os
 
 /// The app's SwiftData store. Everything runs on the main actor with one context, so the
 /// writer and the sync engine never race on stale copies of the same row.
@@ -26,8 +26,9 @@ final class LocalStore {
     }
 
     private init(configuration: ModelConfiguration) throws {
-        container = try ModelContainer(for: Self.schema, migrationPlan: LocalStoreMigrationPlan.self,
-                                       configurations: configuration)
+        container = try ModelContainer(
+            for: Self.schema, migrationPlan: LocalStoreMigrationPlan.self,
+            configurations: configuration)
     }
 
     static func configuration(url: URL?) -> ModelConfiguration {
@@ -62,7 +63,8 @@ final class LocalStore {
 
     func records(_ table: SyncEntity, includeDeleted: Bool = false) throws -> [EntityRecord] {
         let name = table.rawValue
-        let predicate = includeDeleted
+        let predicate =
+            includeDeleted
             ? #Predicate<EntityRecord> { $0.table == name }
             : #Predicate<EntityRecord> { $0.table == name && $0.deletedLocally == false }
         return try context.fetch(FetchDescriptor(predicate: predicate, sortBy: [SortDescriptor(\.rowId)]))
@@ -94,8 +96,10 @@ final class LocalStore {
 
     func changes(status: ChangeStatus) throws -> [PendingChange] {
         let raw = status.rawValue
-        return try context.fetch(FetchDescriptor<PendingChange>(predicate: #Predicate { $0.status == raw },
-                                                                sortBy: [SortDescriptor(\.seq)]))
+        return try context.fetch(
+            FetchDescriptor<PendingChange>(
+                predicate: #Predicate { $0.status == raw },
+                sortBy: [SortDescriptor(\.seq)]))
     }
 
     func change(seq: Int64) throws -> PendingChange? {

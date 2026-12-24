@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -17,22 +18,32 @@ struct RecurringFormModelTests {
         self.calendar = calendar
     }
 
-    private func template(type: TransactionType = .expense, amount: Decimal = 500, account: String = "acc-1",
-                          category: String = "cat-1", frequency: String = "monthly", start: String = "2026-11-23T12:00:00Z",
-                          next: String? = "2026-12-23T12:00:00Z", end: String? = nil,
-                          active: Bool = true) -> RecurringTransactionDTO {
-        RecurringTransactionDTO(id: "rec-1", type: type, amount: amount, description: "Rent", categoryId: category,
-                                accountId: account, frequency: frequency, startDate: Fixtures.date(start),
-                                endDate: end.map(Fixtures.date), nextDueDate: next.map(Fixtures.date), isActive: active)
+    private func template(
+        type: TransactionType = .expense, amount: Decimal = 500, account: String = "acc-1",
+        category: String = "cat-1", frequency: String = "monthly", start: String = "2026-11-23T12:00:00Z",
+        next: String? = "2026-12-23T12:00:00Z", end: String? = nil,
+        active: Bool = true
+    ) -> RecurringTransactionDTO {
+        RecurringTransactionDTO(
+            id: "rec-1", type: type, amount: amount, description: "Rent", categoryId: category,
+            accountId: account, frequency: frequency, startDate: Fixtures.date(start),
+            endDate: end.map(Fixtures.date), nextDueDate: next.map(Fixtures.date), isActive: active)
     }
 
-    private func model(_ template: RecurringTransactionDTO? = nil, extra: [any SyncDTO] = [],
-                       settings: UserSettingsDTO? = nil, now: Date? = nil) throws -> RecurringFormModel {
+    private func model(
+        _ template: RecurringTransactionDTO? = nil, extra: [any SyncDTO] = [],
+        settings: UserSettingsDTO? = nil, now: Date? = nil
+    ) throws -> RecurringFormModel {
         let now = now ?? self.now
-        try Fixtures.seed(store, [template ?? self.template(), settings ?? Fixtures.settings(), Fixtures.account("acc-1", currency: "USD"),
-                                  Fixtures.category("cat-1", name: "Rent"), Fixtures.category("cat-2", name: "Bills")] + extra)
-        let model = RecurringFormModel(reader: LocalReader(store: store), repository: repository, editingId: "rec-1",
-                                       now: { now }, calendar: calendar)
+        try Fixtures.seed(
+            store,
+            [
+                template ?? self.template(), settings ?? Fixtures.settings(), Fixtures.account("acc-1", currency: "USD"),
+                Fixtures.category("cat-1", name: "Rent"), Fixtures.category("cat-2", name: "Bills"),
+            ] + extra)
+        let model = RecurringFormModel(
+            reader: LocalReader(store: store), repository: repository, editingId: "rec-1",
+            now: { now }, calendar: calendar)
         model.load()
         return model
     }
@@ -63,12 +74,13 @@ struct RecurringFormModelTests {
     }
 
     @Test func categoriesMatchTypeExcludingTransferAndHidden() throws {
-        let model = try model(extra: [
-            Fixtures.category("cat-3", name: "Salary", type: "income"),
-            Fixtures.category("cat-4", name: "Hidden"),
-            Fixtures.category("cat-5", name: "Child", parentId: "cat-4"),
-            Fixtures.category("cat-6", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
-        ], settings: Fixtures.settings(hiddenCategoryIds: ["cat-4"]))
+        let model = try model(
+            extra: [
+                Fixtures.category("cat-3", name: "Salary", type: "income"),
+                Fixtures.category("cat-4", name: "Hidden"),
+                Fixtures.category("cat-5", name: "Child", parentId: "cat-4"),
+                Fixtures.category("cat-6", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
+            ], settings: Fixtures.settings(hiddenCategoryIds: ["cat-4"]))
 
         #expect(Set(model.categories.map(\.id)) == ["cat-1", "cat-2"])
     }
@@ -80,11 +92,13 @@ struct RecurringFormModelTests {
     }
 
     @Test func accountsAreActivePlusCurrent() throws {
-        let model = try model(template(account: "acc-old"), extra: [
-            Fixtures.account("acc-old", isActive: false),
-            Fixtures.account("acc-off", isActive: false),
-            Fixtures.account("acc-on"),
-        ])
+        let model = try model(
+            template(account: "acc-old"),
+            extra: [
+                Fixtures.account("acc-old", isActive: false),
+                Fixtures.account("acc-off", isActive: false),
+                Fixtures.account("acc-on"),
+            ])
 
         #expect(Set(model.accounts.map(\.id)) == ["acc-1", "acc-old", "acc-on"])
     }
@@ -218,16 +232,19 @@ struct RecurringFormModelTests {
     }
 
     @Test func canResumeUsesLaterOfTodayAndNextDue() throws {
-        let model = try model(template(start: "2026-01-10T12:00:00Z", next: "2027-02-10T12:00:00Z",
-                                       end: "2027-01-20T12:00:00Z", active: false))
+        let model = try model(
+            template(
+                start: "2026-01-10T12:00:00Z", next: "2027-02-10T12:00:00Z",
+                end: "2027-01-20T12:00:00Z", active: false))
 
         #expect(!model.canResume)
         #expect(model.resumeBlockedReason == String(localized: "recurring.resume.unavailable"))
     }
 
     @Test func resumeUsesUTCDayAsToday() throws {
-        let model = try model(template(frequency: "daily", next: "2026-12-01T12:00:00Z", active: false),
-                              now: Fixtures.date("2026-12-23T20:00:00Z"))
+        let model = try model(
+            template(frequency: "daily", next: "2026-12-01T12:00:00Z", active: false),
+            now: Fixtures.date("2026-12-23T20:00:00Z"))
 
         #expect(model.resume())
 

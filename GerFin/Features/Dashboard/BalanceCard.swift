@@ -42,8 +42,9 @@ struct BalanceCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            LinearGradient(colors: [AppColors.primary, AppColors.primary.opacity(0.8)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            LinearGradient(
+                colors: [AppColors.primary, AppColors.primary.opacity(0.8)],
+                startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 12)
         )
         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)

@@ -28,8 +28,9 @@ final class SettingsRepository {
             ids.removeAll { $0 == categoryId }
         }
         row.hiddenCategoryIds = ids
-        try writer.update(row, changes: .object(["hiddenCategoryIds": .array(ids.map { .string($0) })]),
-                          requeuesAtEnd: true)
+        try writer.update(
+            row, changes: .object(["hiddenCategoryIds": .array(ids.map { .string($0) })]),
+            requeuesAtEnd: true)
     }
 
     func setBaseCurrency(_ code: String) throws {
@@ -43,8 +44,9 @@ final class SettingsRepository {
         var row = try settingsRow()
         guard row.defaultAccountId != accountId else { return }
         row.defaultAccountId = accountId
-        try writer.update(row, changes: .object(["defaultAccountId": .string(accountId ?? "")]),
-                          requeuesAtEnd: true)
+        try writer.update(
+            row, changes: .object(["defaultAccountId": .string(accountId ?? "")]),
+            requeuesAtEnd: true)
     }
 
     func setFirstWeekday(_ day: Int) throws {

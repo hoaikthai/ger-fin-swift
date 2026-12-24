@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -72,8 +73,10 @@ final class LocalStoreRecoveryTests {
             let context = ModelContext(container)
             let json = try StoredRow(Fixtures.account("a1")).json
             context.insert(LocalStoreSchemaV1.EntityRecord(table: SyncEntity.account.rawValue, rowId: "a1", json: json))
-            context.insert(LocalStoreSchemaV1.PendingChange(seq: 1, target: ChangeTarget.account.rawValue, rowId: "a1",
-                                                            kind: ChangeKind.update.rawValue, payload: Data("{}".utf8)))
+            context.insert(
+                LocalStoreSchemaV1.PendingChange(
+                    seq: 1, target: ChangeTarget.account.rawValue, rowId: "a1",
+                    kind: ChangeKind.update.rawValue, payload: Data("{}".utf8)))
             let state = LocalStoreSchemaV1.SyncState()
             state.cursor = 42
             context.insert(state)

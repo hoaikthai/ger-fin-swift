@@ -55,9 +55,13 @@ struct CategoryListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { route = .new(model.type) } label: { Image(systemName: "plus") }
-                    .accessibilityLabel(Text("categories.add"))
-                    .accessibilityIdentifier("categories.add")
+                Button {
+                    route = .new(model.type)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("categories.add"))
+                .accessibilityIdentifier("categories.add")
             }
         }
         .task { model.reload() }
@@ -66,7 +70,9 @@ struct CategoryListView: View {
     }
 
     private func row(_ item: CategoryRowItem) -> some View {
-        Button { route = .edit(item.id) } label: {
+        Button {
+            route = .edit(item.id)
+        } label: {
             HStack(spacing: 12) {
                 Image(systemName: item.symbol)
                     .frame(width: 24)

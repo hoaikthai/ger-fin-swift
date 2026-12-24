@@ -32,8 +32,10 @@ final class TransactionFormModel {
     @ObservationIgnored private var usage: [String: Int] = [:]
     @ObservationIgnored private var hiddenIds: Set<String> = []
 
-    init(reader: LocalReader, repository: TransactionRepository, recurring: RecurringRepository? = nil,
-         editingId: String? = nil, type: TransactionType = .expense, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    init(
+        reader: LocalReader, repository: TransactionRepository, recurring: RecurringRepository? = nil,
+        editingId: String? = nil, type: TransactionType = .expense, now: @escaping () -> Date = Date.init, calendar: Calendar = .current
+    ) {
         self.reader = reader
         self.repository = repository
         self.recurring = recurring
@@ -81,14 +83,16 @@ final class TransactionFormModel {
 
     var nextDueDate: Date? {
         guard showsRepeat, let repeatFrequency else { return nil }
-        return RecurrenceSchedule.firstDue(start: RecurrenceSchedule.wireDay(date, calendar: calendar),
-                                           today: RecurrenceSchedule.wireDay(now(), calendar: calendar),
-                                           frequency: repeatFrequency)
+        return RecurrenceSchedule.firstDue(
+            start: RecurrenceSchedule.wireDay(date, calendar: calendar),
+            today: RecurrenceSchedule.wireDay(now(), calendar: calendar),
+            frequency: repeatFrequency)
     }
 
     var repeatError: String? {
         guard let nextDueDate, let endDate,
-              RecurrenceSchedule.wireDay(endDate, calendar: calendar) < nextDueDate else { return nil }
+            RecurrenceSchedule.wireDay(endDate, calendar: calendar) < nextDueDate
+        else { return nil }
         return String(localized: "validation.recurring.endBeforeNext")
     }
 
@@ -96,7 +100,8 @@ final class TransactionFormModel {
 
     var canSave: Bool {
         guard amount != nil, categoryId != nil, accountId != nil, !savedDescription.isEmpty,
-              descriptionError == nil else { return false }
+            descriptionError == nil
+        else { return false }
         guard repeatError == nil else { return false }
         guard isEditing else { return true }
         guard let original else { return false }
@@ -145,10 +150,12 @@ final class TransactionFormModel {
                 guard let original, let edit = edit(from: original) else { return false }
                 try repository.update(editingId, edit)
             } else {
-                try repository.create(type: type, amount: signed(amount), description: savedDescription,
-                                      categoryId: categoryId, accountId: accountId, date: savedDate,
-                                      recurringTransactionId: try createTemplate(amount: amount, categoryId: categoryId,
-                                                                                 accountId: accountId)?.id)
+                try repository.create(
+                    type: type, amount: signed(amount), description: savedDescription,
+                    categoryId: categoryId, accountId: accountId, date: savedDate,
+                    recurringTransactionId: try createTemplate(
+                        amount: amount, categoryId: categoryId,
+                        accountId: accountId)?.id)
             }
             errorMessage = nil
             return true
@@ -198,17 +205,19 @@ final class TransactionFormModel {
     static func savedDate(day: Date, now: Date, calendar: Calendar) -> Date {
         let dayParts = calendar.dateComponents([.year, .month, .day], from: day)
         let time = calendar.dateComponents([.hour, .minute, .second], from: now)
-        let parts = DateComponents(year: dayParts.year, month: dayParts.month, day: dayParts.day,
-                                   hour: time.hour, minute: time.minute, second: time.second)
+        let parts = DateComponents(
+            year: dayParts.year, month: dayParts.month, day: dayParts.day,
+            hour: time.hour, minute: time.minute, second: time.second)
         return calendar.date(from: parts) ?? day
     }
 
     private func createTemplate(amount: Decimal, categoryId: String, accountId: String) throws -> RecurringTransactionDTO? {
         guard showsRepeat, let recurring, let repeatFrequency else { return nil }
-        let new = NewRecurring(type: type, amount: abs(amount), description: savedDescription,
-                               categoryId: categoryId, accountId: accountId, frequency: repeatFrequency,
-                               startDate: RecurrenceSchedule.wireDay(date, calendar: calendar),
-                               endDate: endDate.map { RecurrenceSchedule.wireDay($0, calendar: calendar) })
+        let new = NewRecurring(
+            type: type, amount: abs(amount), description: savedDescription,
+            categoryId: categoryId, accountId: accountId, frequency: repeatFrequency,
+            startDate: RecurrenceSchedule.wireDay(date, calendar: calendar),
+            endDate: endDate.map { RecurrenceSchedule.wireDay($0, calendar: calendar) })
         return try recurring.create(new, today: RecurrenceSchedule.wireDay(now(), calendar: calendar))
     }
 
@@ -230,13 +239,15 @@ final class TransactionFormModel {
         if categoryId != original.categoryId { edit.categoryId = categoryId }
         if accountId != original.accountId { edit.accountId = accountId }
         if !calendar.isDate(date, inSameDayAs: original.transactionDate) { edit.date = savedDate }
-        let isEmpty = edit.type == nil && edit.amount == nil && edit.description == nil
+        let isEmpty =
+            edit.type == nil && edit.amount == nil && edit.description == nil
             && edit.categoryId == nil && edit.accountId == nil && edit.date == nil
         return isEmpty ? nil : edit
     }
 
     private func refreshCategories() {
-        var options = allCategories
+        var options =
+            allCategories
             .filter { $0.type == type.rawValue && !$0.isTransferCategory }
             .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
             .sorted { lhs, rhs in
@@ -247,7 +258,8 @@ final class TransactionFormModel {
             }
             .map { CategoryOption($0) }
         if let original, type == original.type, !options.contains(where: { $0.id == original.categoryId }),
-           let current = allCategories.first(where: { $0.id == original.categoryId }) {
+            let current = allCategories.first(where: { $0.id == original.categoryId })
+        {
             options.append(CategoryOption(current))
         }
         categories = options

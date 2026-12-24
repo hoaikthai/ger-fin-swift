@@ -15,7 +15,8 @@ struct TokenPair: Codable, Equatable, Sendable {
     }
 
     init(response: LoginResponse, now: Date) {
-        self.init(accessToken: response.accessToken, refreshToken: response.refreshToken,
-                  accessExpiresAt: response.expiresIn.map { now.addingTimeInterval(TimeInterval($0)) })
+        self.init(
+            accessToken: response.accessToken, refreshToken: response.refreshToken,
+            accessExpiresAt: response.expiresIn.map { now.addingTimeInterval(TimeInterval($0)) })
     }
 }

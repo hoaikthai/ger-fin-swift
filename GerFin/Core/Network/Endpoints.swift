@@ -2,13 +2,15 @@ import Foundation
 
 enum Endpoints {
     static func login(email: String, password: String) -> Endpoint<LoginResponse> {
-        Endpoint(method: .post, path: "auth/login",
-                 body: encode(LoginRequest(email: email, password: password)), requiresAuth: false)
+        Endpoint(
+            method: .post, path: "auth/login",
+            body: encode(LoginRequest(email: email, password: password)), requiresAuth: false)
     }
 
     static func register(email: String, password: String, name: PersonName) -> Endpoint<EmptyResponse> {
-        let request = RegisterRequest(email: email, password: password,
-                                      firstName: name.firstName, lastName: name.lastName)
+        let request = RegisterRequest(
+            email: email, password: password,
+            firstName: name.firstName, lastName: name.lastName)
         return Endpoint(method: .post, path: "auth/register", body: encode(request), requiresAuth: false)
     }
 
@@ -26,10 +28,12 @@ enum Endpoints {
     }
 
     static func syncChanges(cursor: Int64, limit: Int = 500) -> Endpoint<SyncChanges> {
-        Endpoint(method: .get, path: "sync/changes", queryItems: [
-            URLQueryItem(name: "cursor", value: String(cursor)),
-            URLQueryItem(name: "limit", value: String(limit)),
-        ])
+        Endpoint(
+            method: .get, path: "sync/changes",
+            queryItems: [
+                URLQueryItem(name: "cursor", value: String(cursor)),
+                URLQueryItem(name: "limit", value: String(limit)),
+            ])
     }
 
     static func exchangeRates() -> Endpoint<[ExchangeRateDTO]> {

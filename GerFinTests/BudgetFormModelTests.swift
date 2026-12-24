@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -11,8 +12,12 @@ struct BudgetFormModelTests {
     init() throws {
         store = try Fixtures.store()
         var counter = 0
-        repository = BudgetRepository(store: store, writer: ChangeWriter(store: store),
-                                      makeId: { counter += 1; return "id-\(counter)" })
+        repository = BudgetRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "id-\(counter)"
+            })
     }
 
     private func calendar(offsetHours: Int) -> Calendar {
@@ -21,11 +26,14 @@ struct BudgetFormModelTests {
         return calendar
     }
 
-    private func model(rows: [any SyncDTO] = [], editing: BudgetSeries? = nil, at date: Date? = nil,
-                       calendar: Calendar? = nil) throws -> BudgetFormModel {
+    private func model(
+        rows: [any SyncDTO] = [], editing: BudgetSeries? = nil, at date: Date? = nil,
+        calendar: Calendar? = nil
+    ) throws -> BudgetFormModel {
         try Fixtures.seed(store, rows + [Fixtures.settings()])
-        return BudgetFormModel(reader: LocalReader(store: store), repository: repository, editing: editing,
-                               now: { date ?? now }, calendar: calendar ?? self.calendar(offsetHours: 7))
+        return BudgetFormModel(
+            reader: LocalReader(store: store), repository: repository, editing: editing,
+            now: { date ?? now }, calendar: calendar ?? self.calendar(offsetHours: 7))
     }
 
     private func series(_ row: BudgetDTO, status: BudgetSeriesStatus = .current) -> BudgetSeries {
@@ -33,8 +41,9 @@ struct BudgetFormModelTests {
     }
 
     private func decembers(_ id: String = "dec", categoryId: String? = nil, periodType: String = "monthly") -> BudgetDTO {
-        Fixtures.budget(id, periodType: periodType, start: "2026-12-01T00:00:00Z", end: "2026-12-31T00:00:00Z",
-                        categoryId: categoryId)
+        Fixtures.budget(
+            id, periodType: periodType, start: "2026-12-01T00:00:00Z", end: "2026-12-31T00:00:00Z",
+            categoryId: categoryId)
     }
 
     private func payloads() throws -> [[String: JSONValue]] {
@@ -64,7 +73,7 @@ struct BudgetFormModelTests {
             Fixtures.category("a", name: "Auto"),
             Fixtures.category("i", name: "Salary", type: "income"),
             Fixtures.category("h", name: "Hidden"),
-            Fixtures.settings(hiddenCategoryIds: ["h"])
+            Fixtures.settings(hiddenCategoryIds: ["h"]),
         ])
 
         #expect(model.targets.map(\.id) == ["a", "b", "h"])
@@ -208,8 +217,9 @@ struct BudgetFormModelTests {
     }
 
     @Test func editCustomIgnoresRepeatAndRollover() throws {
-        let row = Fixtures.budget("cus", periodType: "custom", start: "2026-12-20T00:00:00Z",
-                                  end: "2027-01-10T00:00:00Z", isRepeating: false)
+        let row = Fixtures.budget(
+            "cus", periodType: "custom", start: "2026-12-20T00:00:00Z",
+            end: "2027-01-10T00:00:00Z", isRepeating: false)
         let model = try model(rows: [row], editing: series(row))
 
         #expect(!model.showsRepeat)
@@ -221,8 +231,9 @@ struct BudgetFormModelTests {
     }
 
     @Test func editCustomShowsEndDate() throws {
-        let row = Fixtures.budget("cus", periodType: "custom", start: "2026-12-20T00:00:00Z",
-                                  end: "2027-01-10T00:00:00Z", isRepeating: false)
+        let row = Fixtures.budget(
+            "cus", periodType: "custom", start: "2026-12-20T00:00:00Z",
+            end: "2027-01-10T00:00:00Z", isRepeating: false)
         let model = try model(rows: [row], editing: series(row))
 
         #expect(model.editingEndDate == row.periodEnd)

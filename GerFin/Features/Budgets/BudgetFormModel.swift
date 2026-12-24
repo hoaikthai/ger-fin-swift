@@ -26,8 +26,10 @@ final class BudgetFormModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
 
-    init(reader: LocalReader, repository: BudgetRepository, editing: BudgetSeries? = nil,
-         now: @escaping () -> Date = Date.init, calendar: Calendar = .autoupdatingCurrent) {
+    init(
+        reader: LocalReader, repository: BudgetRepository, editing: BudgetSeries? = nil,
+        now: @escaping () -> Date = Date.init, calendar: Calendar = .autoupdatingCurrent
+    ) {
         self.reader = reader
         self.repository = repository
         self.now = now
@@ -87,13 +89,15 @@ final class BudgetFormModel {
         do {
             if let original {
                 if let edit {
-                    try repository.update(original.id, amount: edit.amount, rollover: edit.rollover,
-                                          isRepeating: edit.isRepeating)
+                    try repository.update(
+                        original.id, amount: edit.amount, rollover: edit.rollover,
+                        isRepeating: edit.isRepeating)
                 }
             } else if let amount {
-                let new = NewBudget(categoryId: categoryId, periodType: periodType, amount: amount,
-                                    rollover: showsRollover && rollover, isRepeating: showsRepeat && isRepeating,
-                                    periodEnd: periodType == .custom ? sentEndDate : nil)
+                let new = NewBudget(
+                    categoryId: categoryId, periodType: periodType, amount: amount,
+                    rollover: showsRollover && rollover, isRepeating: showsRepeat && isRepeating,
+                    periodEnd: periodType == .custom ? sentEndDate : nil)
                 try repository.create(new, currency: currency, now: now())
             }
             errorMessage = nil

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -16,11 +17,13 @@ struct AccountListModelTests {
     }
 
     @Test func splitsAndSortsByName() throws {
-        try Fixtures.seed(store, [
-            AccountDTO(id: "1", name: "b Savings", currency: "VND", balance: 10),
-            AccountDTO(id: "2", name: "A Main", currency: "VND", balance: 20),
-            AccountDTO(id: "3", name: "Old", currency: "VND", balance: 0, isActive: false),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                AccountDTO(id: "1", name: "b Savings", currency: "VND", balance: 10),
+                AccountDTO(id: "2", name: "A Main", currency: "VND", balance: 20),
+                AccountDTO(id: "3", name: "Old", currency: "VND", balance: 0, isActive: false),
+            ])
 
         model.reload()
 
@@ -31,13 +34,16 @@ struct AccountListModelTests {
     }
 
     @Test func balancesIncludePendingEffects() throws {
-        try Fixtures.seed(store, [
-            AccountDTO(id: "main", name: "A Main", currency: "VND", balance: 1_000_000),
-            Fixtures.category(),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                AccountDTO(id: "main", name: "A Main", currency: "VND", balance: 1_000_000),
+                Fixtures.category(),
+            ])
         let transactions = TransactionRepository(store: store, writer: ChangeWriter(store: store))
-        try transactions.create(type: .expense, amount: -50_000, description: "Lunch", categoryId: "cat-1",
-                                accountId: "main", date: Date())
+        try transactions.create(
+            type: .expense, amount: -50_000, description: "Lunch", categoryId: "cat-1",
+            accountId: "main", date: Date())
 
         model.reload()
 

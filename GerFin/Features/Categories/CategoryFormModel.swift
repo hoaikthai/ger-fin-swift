@@ -153,7 +153,8 @@ final class CategoryFormModel {
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func refreshParentOptions() {
-        parentOptions = categories
+        parentOptions =
+            categories
             .filter { $0.parentId == nil && $0.type == storedType.rawValue && $0.id != editingId && !$0.isTransferCategory }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .map { ParentOption(id: $0.id, name: $0.name) }

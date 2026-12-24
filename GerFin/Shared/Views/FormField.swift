@@ -50,7 +50,9 @@ struct FormField: View {
                     .focused($isFocused)
                     .accessibilityIdentifier(identifier)
                 if isSecure {
-                    Button { isRevealed.toggle() } label: {
+                    Button {
+                        isRevealed.toggle()
+                    } label: {
                         Image(systemName: isRevealed ? "eye" : "eye.slash")
                     }
                     .foregroundStyle(.secondary)
@@ -62,8 +64,9 @@ struct FormField: View {
             .background(AppColors.fieldFill, in: RoundedRectangle(cornerRadius: 8))
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(error == nil ? AppColors.primary : AppColors.expense,
-                            lineWidth: isFocused || error != nil ? 2 : 0)
+                    .stroke(
+                        error == nil ? AppColors.primary : AppColors.expense,
+                        lineWidth: isFocused || error != nil ? 2 : 0)
             }
 
             if let error {

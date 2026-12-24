@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -14,8 +15,9 @@ struct AccountBalancesTests {
         let accounts = [Fixtures.account("a", balance: 1_000_000), Fixtures.account("b", balance: 500_000)]
         let pending = [
             PendingEffect(current: Fixtures.transaction("created", amount: -50_000, account: "a"), base: nil),
-            PendingEffect(current: Fixtures.transaction("moved", amount: -30_000, account: "b"),
-                          base: Fixtures.transaction("moved", amount: -20_000, account: "a")),
+            PendingEffect(
+                current: Fixtures.transaction("moved", amount: -30_000, account: "b"),
+                base: Fixtures.transaction("moved", amount: -20_000, account: "a")),
             PendingEffect(current: nil, base: Fixtures.transaction("deleted", amount: 10_000, account: "b")),
         ]
 

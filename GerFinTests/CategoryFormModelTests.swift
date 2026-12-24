@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -12,12 +13,15 @@ struct CategoryFormModelTests {
         repository = CategoryRepository(store: store, writer: ChangeWriter(store: store), makeId: { "new-id" })
     }
 
-    private func model(_ route: CategorySheetRoute, _ rows: [any SyncDTO] = [], settings: UserSettingsDTO? = Fixtures.settings()) throws -> CategoryFormModel {
+    private func model(_ route: CategorySheetRoute, _ rows: [any SyncDTO] = [], settings: UserSettingsDTO? = Fixtures.settings()) throws
+        -> CategoryFormModel
+    {
         var all = rows
         if let settings { all.append(settings) }
         try Fixtures.seed(store, all)
-        let model = CategoryFormModel(route: route, reader: LocalReader(store: store), categories: repository,
-                                      settings: SettingsRepository(store: store, writer: ChangeWriter(store: store)))
+        let model = CategoryFormModel(
+            route: route, reader: LocalReader(store: store), categories: repository,
+            settings: SettingsRepository(store: store, writer: ChangeWriter(store: store)))
         model.load()
         return model
     }
@@ -110,25 +114,34 @@ struct CategoryFormModelTests {
     }
 
     @Test func parentOptionsTopLevelSameTypeNotSelf() throws {
-        let model = try model(.edit("c"), [
-            Fixtures.category("c", name: "Self"),
-            Fixtures.category("b", name: "Bills"),
-            Fixtures.category("a", name: "Auto", isDefault: true),
-            Fixtures.category("h", name: "Hidden"),
-            Fixtures.category("kid", name: "Kid", parentId: "b"),
-            Fixtures.category("inc", name: "Salary", type: "income"),
-            Fixtures.category("t1", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
-            Fixtures.category("t2", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
-            Fixtures.settings(hiddenCategoryIds: ["h"])
-        ], settings: nil)
+        let model = try model(
+            .edit("c"),
+            [
+                Fixtures.category("c", name: "Self"),
+                Fixtures.category("b", name: "Bills"),
+                Fixtures.category("a", name: "Auto", isDefault: true),
+                Fixtures.category("h", name: "Hidden"),
+                Fixtures.category("kid", name: "Kid", parentId: "b"),
+                Fixtures.category("inc", name: "Salary", type: "income"),
+                Fixtures.category("t1", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
+                Fixtures.category("t2", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+                Fixtures.settings(hiddenCategoryIds: ["h"]),
+            ], settings: nil)
 
-        #expect(model.parentOptions == [ParentOption(id: "a", name: "Auto"), ParentOption(id: "b", name: "Bills"),
-                                        ParentOption(id: "h", name: "Hidden")])
+        #expect(
+            model.parentOptions == [
+                ParentOption(id: "a", name: "Auto"), ParentOption(id: "b", name: "Bills"),
+                ParentOption(id: "h", name: "Hidden"),
+            ])
     }
 
     @Test func changingTypeClearsParent() throws {
-        let model = try model(.new(.expense), [Fixtures.category("p", name: "Bills"),
-                                               Fixtures.category("q", name: "Work", type: "income")])
+        let model = try model(
+            .new(.expense),
+            [
+                Fixtures.category("p", name: "Bills"),
+                Fixtures.category("q", name: "Work", type: "income"),
+            ])
 
         model.parentId = "p"
         model.type = .income

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -13,8 +14,9 @@ struct SessionCoordinatorTests {
     init() throws {
         session = SessionStore(tokenStore: tokens)
         store = try Fixtures.store()
-        coordinator = SessionCoordinator(api: api, session: session, store: store,
-                                         now: { Date(timeIntervalSince1970: 1_800_000_000) })
+        coordinator = SessionCoordinator(
+            api: api, session: session, store: store,
+            now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
     private let login = LoginResponse(accessToken: "a", refreshToken: "r", expiresIn: 3600)
@@ -32,8 +34,11 @@ struct SessionCoordinatorTests {
 
         try await coordinator.signIn(with: login)
 
-        #expect(tokens.read() == TokenPair(accessToken: "a", refreshToken: "r",
-                                           accessExpiresAt: Date(timeIntervalSince1970: 1_800_003_600)))
+        #expect(
+            tokens.read()
+                == TokenPair(
+                    accessToken: "a", refreshToken: "r",
+                    accessExpiresAt: Date(timeIntervalSince1970: 1_800_003_600)))
         #expect(session.isAuthenticated)
         #expect(try store.state().ownerUserId == "demo-user")
         #expect(signedIn)

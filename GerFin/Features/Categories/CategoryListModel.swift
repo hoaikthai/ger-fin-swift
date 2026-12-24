@@ -27,16 +27,18 @@ final class CategoryListModel {
                 .filter { $0.type == type.rawValue && !$0.isTransferCategory }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let ids = Set(categories.map(\.id))
-            let childrenByParent = Dictionary(grouping: categories.filter { $0.parentId.map(ids.contains) ?? false },
-                                              by: { $0.parentId ?? "" })
+            let childrenByParent = Dictionary(
+                grouping: categories.filter { $0.parentId.map(ids.contains) ?? false },
+                by: { $0.parentId ?? "" })
             let topLevel = categories.filter { !($0.parentId.map(ids.contains) ?? false) }
 
             func item(_ category: CategoryDTO) -> CategoryRowItem {
-                CategoryRowItem(id: category.id, name: category.name,
-                                symbol: CategoryIcon.symbol(for: category.name),
-                                isDefault: category.isDefault,
-                                isChild: category.parentId.map(ids.contains) ?? false,
-                                isHidden: hiddenIds.contains(category.id), status: statuses[category.id])
+                CategoryRowItem(
+                    id: category.id, name: category.name,
+                    symbol: CategoryIcon.symbol(for: category.name),
+                    isDefault: category.isDefault,
+                    isChild: category.parentId.map(ids.contains) ?? false,
+                    isHidden: hiddenIds.contains(category.id), status: statuses[category.id])
             }
 
             var visibleRows: [CategoryRowItem] = []
@@ -54,9 +56,11 @@ final class CategoryListModel {
                 }
             }
             let hiddenIdsInRows = Set(hiddenRows.map(\.id))
-            hiddenRows.append(contentsOf: categories
-                .filter { hiddenIds.contains($0.id) && !hiddenIdsInRows.contains($0.id) }
-                .map(item))
+            hiddenRows.append(
+                contentsOf:
+                    categories
+                    .filter { hiddenIds.contains($0.id) && !hiddenIdsInRows.contains($0.id) }
+                    .map(item))
             visible = visibleRows
             hidden = hiddenRows
             errorMessage = nil

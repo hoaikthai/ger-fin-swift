@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -10,8 +11,12 @@ struct AccountRepositoryTests {
     init() throws {
         store = try Fixtures.store()
         var counter = 0
-        repository = AccountRepository(store: store, writer: ChangeWriter(store: store),
-                                       makeId: { counter += 1; return "id-\(counter)" })
+        repository = AccountRepository(
+            store: store, writer: ChangeWriter(store: store),
+            makeId: {
+                counter += 1
+                return "id-\(counter)"
+            })
     }
 
     private func stored(_ id: String) throws -> AccountDTO {
@@ -192,8 +197,12 @@ struct AccountRepositoryTests {
     }
 
     @Test func deletingOtherAccountKeepsDefault() throws {
-        try Fixtures.seed(store, [Fixtures.settings(defaultAccountId: "acc-1"), Fixtures.account("acc-1"),
-                                  Fixtures.account("acc-2")])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.settings(defaultAccountId: "acc-1"), Fixtures.account("acc-1"),
+                Fixtures.account("acc-2"),
+            ])
 
         try repository.delete("acc-2")
 

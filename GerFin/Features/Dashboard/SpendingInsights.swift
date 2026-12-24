@@ -44,14 +44,17 @@ struct SpendingInsights: Equatable, Sendable {
         return full.isEmpty ? 0 : full.map(\.total).reduce(0, +) / Decimal(full.count)
     }
 
-    static func make(transactions: [TransactionDTO], categoryNames: [String: String], accounts: [String: AccountDTO],
-                     baseCurrency: String, converter: CurrencyConverter, overallBudget: Decimal?,
-                     now: Date, calendar: Calendar) -> SpendingInsights {
+    static func make(
+        transactions: [TransactionDTO], categoryNames: [String: String], accounts: [String: AccountDTO],
+        baseCurrency: String, converter: CurrencyConverter, overallBudget: Decimal?,
+        now: Date, calendar: Calendar
+    ) -> SpendingInsights {
         var approximate = false
         let spends: [(date: Date, category: String, amount: Decimal)] = transactions.compactMap { tx in
             guard tx.type == .expense, !tx.isTransferLeg else { return nil }
             guard let currency = accounts[tx.accountId]?.currency,
-                  let amount = converter.convert(abs(tx.amount), from: currency, to: baseCurrency) else {
+                let amount = converter.convert(abs(tx.amount), from: currency, to: baseCurrency)
+            else {
                 approximate = true
                 return nil
             }
@@ -86,19 +89,24 @@ struct SpendingInsights: Equatable, Sendable {
             Mover(category: category, change: currentByCategory[category, default: 0] - lastByCategory[category, default: 0])
         }
         let movers = changes.filter { $0.change != 0 }.sorted { first, second in
-            let a = abs(first.change), b = abs(second.change)
+            let a = abs(first.change)
+            let b = abs(second.change)
             return a != b ? a > b : first.category < second.category
         }
 
         let monthToDate = total(current)
-        let projection = day < firstProjectedDay ? nil : Projection(
-            total: monthToDate / Decimal(day) * Decimal(daysInMonth),
-            lastMonthTotal: months[monthsShown - 2].total,
-            budget: overallBudget
-        )
+        let projection =
+            day < firstProjectedDay
+            ? nil
+            : Projection(
+                total: monthToDate / Decimal(day) * Decimal(daysInMonth),
+                lastMonthTotal: months[monthsShown - 2].total,
+                budget: overallBudget
+            )
 
-        return SpendingInsights(monthToDate: monthToDate, sameDaysLastMonth: total(comparable), months: months,
-                                movers: Array(movers.prefix(moverCount)), projection: projection,
-                                isApproximate: approximate)
+        return SpendingInsights(
+            monthToDate: monthToDate, sameDaysLastMonth: total(comparable), months: months,
+            movers: Array(movers.prefix(moverCount)), projection: projection,
+            isApproximate: approximate)
     }
 }

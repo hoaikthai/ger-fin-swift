@@ -29,8 +29,9 @@ final class AccountRepository {
 
     @discardableResult
     func create(name: String, currency: String, initialBalance: Decimal, description: String?) throws -> AccountDTO {
-        let row = AccountDTO(id: makeId(), name: name, currency: currency, balance: initialBalance,
-                             initialBalance: initialBalance, description: description)
+        let row = AccountDTO(
+            id: makeId(), name: name, currency: currency, balance: initialBalance,
+            initialBalance: initialBalance, description: description)
         var body: [String: JSONValue] = [
             "name": .string(name),
             "currency": .string(currency),
@@ -62,8 +63,14 @@ final class AccountRepository {
                 }
             }
         }
-        if let name = edit.name, name != row.name { row.name = name; changes["name"] = .string(name) }
-        if let currency = edit.currency, currency != row.currency { row.currency = currency; changes["currency"] = .string(currency) }
+        if let name = edit.name, name != row.name {
+            row.name = name
+            changes["name"] = .string(name)
+        }
+        if let currency = edit.currency, currency != row.currency {
+            row.currency = currency
+            changes["currency"] = .string(currency)
+        }
         if let description = edit.description, description != row.description {
             row.description = description
             changes["description"] = .string(description)

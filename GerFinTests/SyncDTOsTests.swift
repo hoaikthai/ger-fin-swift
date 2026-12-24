@@ -1,33 +1,34 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 struct SyncDTOsTests {
     /// Shaped like `GET /sync/changes` from the Go API (raw model rows; `clientModifiedAt` omitted when null).
     static let feedJSON = #"""
-    {
-      "changes": {
-        "accounts": [{"id":"a1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":11,
-                      "name":"Wallet","currency":"VND","balance":1500000,"isActive":true,"userId":"u1"}],
-        "categories": [{"id":"c1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":3,
-                        "name":"Food","type":"expense","isDefault":true,"userId":null,"parentId":null}],
-        "transactions": [{"id":"t1","createdAt":"2026-10-02T00:00:00Z","updatedAt":"2026-10-02T00:00:00Z","seq":12,
-                          "clientModifiedAt":"2026-10-02T08:00:00.123456Z","type":"expense","amount":-45000,
-                          "description":"Lunch","categoryId":"c1","userId":"u1","accountId":"a1",
-                          "transactionDate":"2026-10-02T07:30:00Z"}],
-        "budgets": [{"id":"b1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":5,
-                     "seriesId":"s1","categoryId":null,"userId":"u1","periodType":"monthly",
-                     "periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,
-                     "currency":"VND","carriedOver":0,"rollover":false,"isActive":true}],
-        "recurringTransactions": [],
-        "userSettings": [{"id":"s1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":2,
-                          "userId":"u1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null}]
-      },
-      "deleted": [{"entity":"transaction","id":"t0"}],
-      "cursor": 12,
-      "hasMore": false
-    }
-    """#
+        {
+          "changes": {
+            "accounts": [{"id":"a1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":11,
+                          "name":"Wallet","currency":"VND","balance":1500000,"isActive":true,"userId":"u1"}],
+            "categories": [{"id":"c1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":3,
+                            "name":"Food","type":"expense","isDefault":true,"userId":null,"parentId":null}],
+            "transactions": [{"id":"t1","createdAt":"2026-10-02T00:00:00Z","updatedAt":"2026-10-02T00:00:00Z","seq":12,
+                              "clientModifiedAt":"2026-10-02T08:00:00.123456Z","type":"expense","amount":-45000,
+                              "description":"Lunch","categoryId":"c1","userId":"u1","accountId":"a1",
+                              "transactionDate":"2026-10-02T07:30:00Z"}],
+            "budgets": [{"id":"b1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":5,
+                         "seriesId":"s1","categoryId":null,"userId":"u1","periodType":"monthly",
+                         "periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,
+                         "currency":"VND","carriedOver":0,"rollover":false,"isActive":true}],
+            "recurringTransactions": [],
+            "userSettings": [{"id":"s1","createdAt":"2026-10-01T00:00:00Z","updatedAt":"2026-10-01T00:00:00Z","seq":2,
+                              "userId":"u1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null}]
+          },
+          "deleted": [{"entity":"transaction","id":"t0"}],
+          "cursor": 12,
+          "hasMore": false
+        }
+        """#
 
     @Test func decodesFeedPage() throws {
         let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(Self.feedJSON.utf8))
@@ -54,14 +55,16 @@ struct SyncDTOsTests {
     }
 
     @Test func decodesMissingIsRepeatingAsTrue() throws {
-        let json = #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND"}"#
+        let json =
+            #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND"}"#
         let budget = try JSONCoding.decoder.decode(BudgetDTO.self, from: Data(json.utf8))
 
         #expect(budget.isRepeating)
     }
 
     @Test func decodesIsRepeatingFalse() throws {
-        let json = #"{"id":"b","seriesId":"s","periodType":"custom","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND","isRepeating":false}"#
+        let json =
+            #"{"id":"b","seriesId":"s","periodType":"custom","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":10,"currency":"VND","isRepeating":false}"#
         let budget = try JSONCoding.decoder.decode(BudgetDTO.self, from: Data(json.utf8))
 
         #expect(budget.isRepeating == false)
@@ -102,10 +105,12 @@ struct SyncDTOsTests {
     }
 
     @Test func storedRowFromPushReplyIgnoresNestedObjects() throws {
-        let reply = try JSONValue.decode(from: Data(#"""
-        {"id":"t9","type":"income","amount":10,"description":"Gift","categoryId":"c2","accountId":"a1",
-         "transactionDate":"2026-10-03T00:00:00Z","account":{"id":"a1","currency":"VND"},"baseAmount":10,"baseCurrency":"VND"}
-        """#.utf8))
+        let reply = try JSONValue.decode(
+            from: Data(
+                #"""
+                {"id":"t9","type":"income","amount":10,"description":"Gift","categoryId":"c2","accountId":"a1",
+                 "transactionDate":"2026-10-03T00:00:00Z","account":{"id":"a1","currency":"VND"},"baseAmount":10,"baseCurrency":"VND"}
+                """#.utf8))
 
         let row = try SyncEntity.transaction.storedRow(from: reply)
         let decoded = try JSONCoding.decoder.decode(TransactionDTO.self, from: row.json)
@@ -116,8 +121,9 @@ struct SyncDTOsTests {
     }
 
     @Test func nilOptionalsAreOmittedWhenEncoding() throws {
-        let row = TransactionDTO(id: "t1", type: .expense, amount: -1, description: "x", categoryId: "c", accountId: "a",
-                                 transactionDate: Date(timeIntervalSince1970: 0))
+        let row = TransactionDTO(
+            id: "t1", type: .expense, amount: -1, description: "x", categoryId: "c", accountId: "a",
+            transactionDate: Date(timeIntervalSince1970: 0))
         let value = try JSONValue.encoded(row)
         #expect(value["relatedTransactionId"] == nil)
         #expect(value["clientModifiedAt"] == nil)
@@ -150,7 +156,8 @@ struct SyncDTOsTests {
     @Test(arguments: ["0.1", "-50000", "12345678901.23", "-9999999999999.99"])
     func decodesMoneyExactly(text: String) throws {
         let expected = try #require(Decimal(string: text))
-        let json = #"{"id":"t","type":"expense","amount":\#(text),"description":"d","categoryId":"c","accountId":"a","transactionDate":"2026-10-02T07:30:00Z"}"#
+        let json =
+            #"{"id":"t","type":"expense","amount":\#(text),"description":"d","categoryId":"c","accountId":"a","transactionDate":"2026-10-02T07:30:00Z"}"#
         let decoded = try JSONCoding.decoder.decode(TransactionDTO.self, from: Data(json.utf8))
         let stored = try JSONCoding.decoder.decode(TransactionDTO.self, from: StoredRow(decoded).json)
         let throughJSONValue = try JSONValue.decode(from: Data(json.utf8)).decoded(as: TransactionDTO.self)
@@ -162,7 +169,8 @@ struct SyncDTOsTests {
 
     @Test func decodesBalancesAndBudgetAmountsExactly() throws {
         let account = #"{"id":"a","name":"W","currency":"USD","balance":0.3,"initialBalance":0.1,"isActive":true}"#
-        let budget = #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":12345678901.23,"currency":"USD","carriedOver":0.7}"#
+        let budget =
+            #"{"id":"b","seriesId":"s","periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":12345678901.23,"currency":"USD","carriedOver":0.7}"#
         let decodedAccount = try JSONCoding.decoder.decode(AccountDTO.self, from: Data(account.utf8))
         let decodedBudget = try JSONCoding.decoder.decode(BudgetDTO.self, from: Data(budget.utf8))
 

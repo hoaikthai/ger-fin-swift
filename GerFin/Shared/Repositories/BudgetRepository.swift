@@ -29,10 +29,11 @@ final class BudgetRepository {
     func create(_ new: NewBudget, currency: String, now: Date = .now) throws -> BudgetDTO {
         let bounds = BudgetPeriod.bounds(new.periodType, now: now, customEnd: new.periodEnd)
         let isCustom = new.periodType == .custom
-        let row = BudgetDTO(id: makeId(), seriesId: makeId().lowercased(), categoryId: new.categoryId,
-                            periodType: new.periodType.rawValue, periodStart: bounds.start, periodEnd: bounds.end,
-                            amount: new.amount, currency: currency, rollover: isCustom ? false : new.rollover,
-                            isRepeating: isCustom ? false : new.isRepeating)
+        let row = BudgetDTO(
+            id: makeId(), seriesId: makeId().lowercased(), categoryId: new.categoryId,
+            periodType: new.periodType.rawValue, periodStart: bounds.start, periodEnd: bounds.end,
+            amount: new.amount, currency: currency, rollover: isCustom ? false : new.rollover,
+            isRepeating: isCustom ? false : new.isRepeating)
         var body: [String: JSONValue] = ["periodType": .string(new.periodType.rawValue), "amount": .money(new.amount)]
         if let categoryId = new.categoryId { body["categoryId"] = .string(categoryId) }
         if isCustom {
@@ -51,8 +52,14 @@ final class BudgetRepository {
         }
         var row = try record.decoded(BudgetDTO.self)
         var changes: [String: JSONValue] = [:]
-        if let amount, amount != row.amount { row.amount = amount; changes["amount"] = .money(amount) }
-        if let rollover, rollover != row.rollover { row.rollover = rollover; changes["rollover"] = .bool(rollover) }
+        if let amount, amount != row.amount {
+            row.amount = amount
+            changes["amount"] = .money(amount)
+        }
+        if let rollover, rollover != row.rollover {
+            row.rollover = rollover
+            changes["rollover"] = .bool(rollover)
+        }
         if let isRepeating, isRepeating != row.isRepeating {
             row.isRepeating = isRepeating
             changes["isRepeating"] = .bool(isRepeating)

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -32,11 +33,13 @@ struct LocalReaderTests {
     }
 
     @Test func categoryUsageCountsEveryKind() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("c"), Fixtures.category("child", parentId: "c"),
-            Fixtures.transaction("t", category: "c"), Fixtures.recurring("r", category: "c"),
-            Fixtures.budget("b", categoryId: "c"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("c"), Fixtures.category("child", parentId: "c"),
+                Fixtures.transaction("t", category: "c"), Fixtures.recurring("r", category: "c"),
+                Fixtures.budget("b", categoryId: "c"),
+            ])
 
         let usage = try reader.categoryUsage(categoryId: "c")
 
@@ -45,11 +48,13 @@ struct LocalReaderTests {
     }
 
     @Test func categoryUsageIgnoresOtherCategories() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("c"), Fixtures.category("other"),
-            Fixtures.transaction("t", category: "other"), Fixtures.recurring("r", category: "other"),
-            Fixtures.budget("b", categoryId: "other"), Fixtures.category("child", parentId: "other"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("c"), Fixtures.category("other"),
+                Fixtures.transaction("t", category: "other"), Fixtures.recurring("r", category: "other"),
+                Fixtures.budget("b", categoryId: "other"), Fixtures.category("child", parentId: "other"),
+            ])
 
         let usage = try reader.categoryUsage(categoryId: "c")
 
@@ -64,10 +69,12 @@ struct LocalReaderTests {
     }
 
     @Test func transactionsInRangeAndLatest() throws {
-        try Fixtures.seed(store, [
-            Fixtures.transaction("old", date: "2026-08-01T00:00:00Z"),
-            Fixtures.transaction("new", date: "2026-10-08T00:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("old", date: "2026-08-01T00:00:00Z"),
+                Fixtures.transaction("new", date: "2026-10-08T00:00:00Z"),
+            ])
 
         #expect(try reader.transactions(from: Fixtures.date("2026-10-01T00:00:00Z"), to: .distantFuture).map(\.id) == ["new"])
         #expect(try reader.latestTransactions(limit: 5).map(\.id) == ["new", "old"])
@@ -102,9 +109,10 @@ struct LocalReaderTests {
     }
 
     @Test func rowStatusesMarkPendingTransferLegsAndFailedRows() throws {
-        try writer.createTransfer(source: Fixtures.transaction("src", amount: -1, relatedId: "dst"),
-                                  destination: Fixtures.transaction("dst", amount: 1, relatedId: "src"),
-                                  body: .object([:]))
+        try writer.createTransfer(
+            source: Fixtures.transaction("src", amount: -1, relatedId: "dst"),
+            destination: Fixtures.transaction("dst", amount: 1, relatedId: "src"),
+            body: .object([:]))
         try writer.create(Fixtures.transaction("bad"), body: .object([:]))
         try #require(try store.changes(forRow: "bad").first).changeStatus = .failed
         try store.save()
@@ -123,10 +131,12 @@ struct LocalReaderTests {
         change.lastStatus = 422
         try store.save()
 
-        #expect(try reader.failedChanges() == [
-            FailedChange(id: change.seq, title: "Coffee", message: "The server rejected this request",
-                         detail: "Category not found"),
-        ])
+        #expect(
+            try reader.failedChanges() == [
+                FailedChange(
+                    id: change.seq, title: "Coffee", message: "The server rejected this request",
+                    detail: "Category not found")
+            ])
     }
 
     @Test func localTextWithoutStatusShowsAsMainLineWithoutDetail() throws {
@@ -136,9 +146,10 @@ struct LocalReaderTests {
         change.lastError = "Server said no"
         try store.save()
 
-        #expect(try reader.failedChanges() == [
-            FailedChange(id: change.seq, title: "Coffee", message: "Server said no", detail: nil),
-        ])
+        #expect(
+            try reader.failedChanges() == [
+                FailedChange(id: change.seq, title: "Coffee", message: "Server said no", detail: nil)
+            ])
     }
 
     @Test func blockedChangeShowsItsOwnMessageWithoutDetail() throws {
@@ -148,20 +159,27 @@ struct LocalReaderTests {
         change.lastError = SyncEngine.blockedMessage
         try store.save()
 
-        #expect(try reader.failedChanges() == [
-            FailedChange(id: change.seq, title: "Coffee", message: SyncEngine.blockedMessage, detail: nil),
-        ])
+        #expect(
+            try reader.failedChanges() == [
+                FailedChange(id: change.seq, title: "Coffee", message: SyncEngine.blockedMessage, detail: nil)
+            ])
     }
 
     @Test func accountCountsIncludePendingCreates() throws {
-        try Fixtures.seed(store, [Fixtures.account("a"), Fixtures.transaction("t1", account: "a"),
-                                  Fixtures.recurring("r1", account: "a")])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("a"), Fixtures.transaction("t1", account: "a"),
+                Fixtures.recurring("r1", account: "a"),
+            ])
         let repository = TransactionRepository(store: store, writer: writer)
         let date = Fixtures.date("2026-10-09T12:00:00Z")
-        try repository.create(type: .expense, amount: -1, description: "x", categoryId: "cat-1",
-                              accountId: "a", date: date)
-        try repository.create(type: .expense, amount: -1, description: "y", categoryId: "cat-1",
-                              accountId: "b", date: date)
+        try repository.create(
+            type: .expense, amount: -1, description: "x", categoryId: "cat-1",
+            accountId: "a", date: date)
+        try repository.create(
+            type: .expense, amount: -1, description: "y", categoryId: "cat-1",
+            accountId: "b", date: date)
 
         #expect(try reader.transactionCount(accountId: "a") == 2)
         #expect(try reader.recurringCount(accountId: "a") == 1)
@@ -180,18 +198,23 @@ struct LocalReaderTests {
     }
 
     @Test func listReadsSkipUndecodableRecords() throws {
-        try Fixtures.seed(store, [
-            Fixtures.transaction("good", date: "2026-10-05T09:00:00Z"),
-            Fixtures.transaction("bad", date: "2026-10-06T09:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("good", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("bad", date: "2026-10-06T09:00:00Z"),
+            ])
         let bad = try #require(try store.record(.transaction, id: "bad"))
         bad.json = Data(#"{"id":"bad"}"#.utf8)
         bad.balancePending = true
         try store.save()
 
         #expect(try reader.all(TransactionDTO.self).map(\.id) == ["good"])
-        #expect(try reader.transactions(from: Fixtures.date("2026-10-01T00:00:00Z"),
-                                        to: Fixtures.date("2026-11-01T00:00:00Z")).map(\.id) == ["good"])
+        #expect(
+            try reader.transactions(
+                from: Fixtures.date("2026-10-01T00:00:00Z"),
+                to: Fixtures.date("2026-11-01T00:00:00Z")
+            ).map(\.id) == ["good"])
         #expect(try reader.latestTransactions(limit: 5).map(\.id) == ["good"])
         #expect(try reader.pendingEffects().isEmpty)
         #expect(throws: DecodingError.self) { try reader.categoryUsage(categoryId: "cat-1") }

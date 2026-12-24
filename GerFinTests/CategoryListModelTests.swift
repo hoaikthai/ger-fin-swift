@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -13,10 +14,12 @@ struct CategoryListModelTests {
     }
 
     @Test func filtersBySelectedType() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("a", name: "Food", type: "expense"),
-            Fixtures.category("b", name: "Salary", type: "income"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("a", name: "Food", type: "expense"),
+                Fixtures.category("b", name: "Salary", type: "income"),
+            ])
 
         model.reload()
         #expect(model.visible.map(\.name) == ["Food"])
@@ -26,10 +29,12 @@ struct CategoryListModelTests {
     }
 
     @Test func leavesOutTransferCategories() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("a", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
-            Fixtures.category("b", name: "Food"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("a", name: TransactionRepository.outgoingTransferCategory, isDefault: true),
+                Fixtures.category("b", name: "Food"),
+            ])
 
         model.reload()
 
@@ -37,12 +42,14 @@ struct CategoryListModelTests {
     }
 
     @Test func childrenFollowParentSorted() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("p2", name: "Zoo"),
-            Fixtures.category("p1", name: "Food"),
-            Fixtures.category("c2", name: "Snacks", parentId: "p1"),
-            Fixtures.category("c1", name: "Dining", parentId: "p1"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("p2", name: "Zoo"),
+                Fixtures.category("p1", name: "Food"),
+                Fixtures.category("c2", name: "Snacks", parentId: "p1"),
+                Fixtures.category("c1", name: "Dining", parentId: "p1"),
+            ])
 
         model.reload()
 
@@ -51,11 +58,13 @@ struct CategoryListModelTests {
     }
 
     @Test func hiddenGoToHiddenSection() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("a", name: "Food"),
-            Fixtures.category("b", name: "Games"),
-            Fixtures.settings(hiddenCategoryIds: ["b"]),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("a", name: "Food"),
+                Fixtures.category("b", name: "Games"),
+                Fixtures.settings(hiddenCategoryIds: ["b"]),
+            ])
 
         model.reload()
 
@@ -65,12 +74,14 @@ struct CategoryListModelTests {
     }
 
     @Test func hiddenParentWithVisibleChildStaysAsContext() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("p", name: "Food"),
-            Fixtures.category("c", name: "Dining", parentId: "p"),
-            Fixtures.category("h", name: "Games", parentId: "p"),
-            Fixtures.settings(hiddenCategoryIds: ["p", "h"]),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("p", name: "Food"),
+                Fixtures.category("c", name: "Dining", parentId: "p"),
+                Fixtures.category("h", name: "Games", parentId: "p"),
+                Fixtures.settings(hiddenCategoryIds: ["p", "h"]),
+            ])
 
         model.reload()
 
@@ -81,9 +92,11 @@ struct CategoryListModelTests {
     }
 
     @Test func orphanChildTreatedAsTopLevel() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("c", name: "Dining", parentId: "missing"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("c", name: "Dining", parentId: "missing")
+            ])
 
         model.reload()
 

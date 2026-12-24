@@ -46,7 +46,8 @@ struct DashboardFigures {
         var figure = CashFlowFigure()
         for tx in transactions where !tx.isTransferLeg && tx.transactionDate >= start && tx.transactionDate <= end {
             guard let currency = accountsById[tx.accountId]?.currency,
-                  let amount = converter.convert(tx.amount, from: currency, to: baseCurrency) else {
+                let amount = converter.convert(tx.amount, from: currency, to: baseCurrency)
+            else {
                 figure.isApproximate = true
                 continue
             }
@@ -80,29 +81,37 @@ struct DashboardFigures {
         budget.periodEnd.addingTimeInterval(24 * 60 * 60)
     }
 
-    func progress(_ budget: BudgetDTO, transactions: [TransactionDTO], categories: [CategoryDTO],
-                  templates: [RecurringTransactionDTO] = [], now: Date) -> BudgetProgress {
+    func progress(
+        _ budget: BudgetDTO, transactions: [TransactionDTO], categories: [CategoryDTO],
+        templates: [RecurringTransactionDTO] = [], now: Date
+    ) -> BudgetProgress {
         let end = Self.periodEnd(of: budget)
         let targets = targetCategoryIds(of: budget, categories: categories)
         var spent: Decimal = 0
         var approximate = false
-        for tx in transactions where tx.type == .expense && !tx.isTransferLeg
+        for tx in transactions
+        where tx.type == .expense && !tx.isTransferLeg
             && tx.transactionDate >= budget.periodStart && tx.transactionDate < end
-            && (targets?.contains(tx.categoryId) ?? true) {
+            && (targets?.contains(tx.categoryId) ?? true)
+        {
             guard let currency = accountsById[tx.accountId]?.currency,
-                  let amount = converter.convert(abs(tx.amount), from: currency, to: budget.currency) else {
+                let amount = converter.convert(abs(tx.amount), from: currency, to: budget.currency)
+            else {
                 approximate = true
                 continue
             }
             spent += amount
         }
         var upcoming: Decimal = 0
-        for template in templates where template.type == .expense && template.isActive
-            && (targets?.contains(template.categoryId) ?? true) {
+        for template in templates
+        where template.type == .expense && template.isActive
+            && (targets?.contains(template.categoryId) ?? true)
+        {
             let count = RecurrenceSchedule.occurrences(of: template, from: budget.periodStart, before: end).count
             guard count > 0 else { continue }
             guard let currency = accountsById[template.accountId]?.currency,
-                  let amount = converter.convert(abs(template.amount), from: currency, to: budget.currency) else {
+                let amount = converter.convert(abs(template.amount), from: currency, to: budget.currency)
+            else {
                 approximate = true
                 continue
             }
@@ -112,10 +121,11 @@ struct DashboardFigures {
         let left = total - spent
         let perDayBase = left - upcoming
         let daysLeft = max(0, BudgetPeriod.utc.dateComponents([.day], from: BudgetPeriod.utcToday(now), to: end).day ?? 0)
-        return BudgetProgress(spent: spent, total: total, left: left, currency: budget.currency, daysLeft: daysLeft,
-                              upcoming: upcoming,
-                              perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Decimal(daysLeft) : nil,
-                              isOverBudget: spent > total, isApproximate: approximate)
+        return BudgetProgress(
+            spent: spent, total: total, left: left, currency: budget.currency, daysLeft: daysLeft,
+            upcoming: upcoming,
+            perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Decimal(daysLeft) : nil,
+            isOverBudget: spent > total, isApproximate: approximate)
     }
 
     private func targetCategoryIds(of budget: BudgetDTO, categories: [CategoryDTO]) -> Set<String>? {

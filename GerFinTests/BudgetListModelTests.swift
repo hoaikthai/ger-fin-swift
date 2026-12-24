@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import GerFin
 
 @MainActor
@@ -17,19 +18,24 @@ struct BudgetListModelTests {
     }
 
     @Test func groupsIntoSections() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("food", name: "Food"),
-            Fixtures.category("travel", name: "Travel"),
-            Fixtures.category("gym", name: "Gym"),
-            Fixtures.budget("overall"),
-            Fixtures.budget("b-food", categoryId: "food"),
-            Fixtures.budget("b-travel", periodType: "custom", start: "2026-10-01T00:00:00Z",
-                            end: "2026-12-31T00:00:00Z", categoryId: "travel", isRepeating: false),
-            Fixtures.budget("b-gym", periodType: "yearly", start: "2026-01-01T00:00:00Z",
-                            end: "2026-12-31T00:00:00Z", categoryId: "gym"),
-            Fixtures.budget("b-old", periodType: "custom", start: "2026-08-01T00:00:00Z",
-                            end: "2026-08-31T00:00:00Z", categoryId: "food", isRepeating: false),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("food", name: "Food"),
+                Fixtures.category("travel", name: "Travel"),
+                Fixtures.category("gym", name: "Gym"),
+                Fixtures.budget("overall"),
+                Fixtures.budget("b-food", categoryId: "food"),
+                Fixtures.budget(
+                    "b-travel", periodType: "custom", start: "2026-10-01T00:00:00Z",
+                    end: "2026-12-31T00:00:00Z", categoryId: "travel", isRepeating: false),
+                Fixtures.budget(
+                    "b-gym", periodType: "yearly", start: "2026-01-01T00:00:00Z",
+                    end: "2026-12-31T00:00:00Z", categoryId: "gym"),
+                Fixtures.budget(
+                    "b-old", periodType: "custom", start: "2026-08-01T00:00:00Z",
+                    end: "2026-08-31T00:00:00Z", categoryId: "food", isRepeating: false),
+            ])
 
         model.load()
 
@@ -43,12 +49,14 @@ struct BudgetListModelTests {
     }
 
     @Test func categoryRowsSortedByName() throws {
-        try Fixtures.seed(store, [
-            Fixtures.category("a", name: "Zoo"),
-            Fixtures.category("b", name: "Food"),
-            Fixtures.budget("1", categoryId: "a"),
-            Fixtures.budget("2", categoryId: "b"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("a", name: "Zoo"),
+                Fixtures.category("b", name: "Food"),
+                Fixtures.budget("1", categoryId: "a"),
+                Fixtures.budget("2", categoryId: "b"),
+            ])
 
         model.load()
 
@@ -56,11 +64,13 @@ struct BudgetListModelTests {
     }
 
     @Test func endedNewestFirst() throws {
-        try Fixtures.seed(store, [
-            Fixtures.budget("old", start: "2026-06-01T00:00:00Z", end: "2026-06-30T00:00:00Z", isRepeating: false),
-            Fixtures.budget("new", start: "2026-08-01T00:00:00Z", end: "2026-08-31T00:00:00Z", isRepeating: false),
-            Fixtures.budget("mid", start: "2026-07-01T00:00:00Z", end: "2026-07-31T00:00:00Z", isRepeating: false),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.budget("old", start: "2026-06-01T00:00:00Z", end: "2026-06-30T00:00:00Z", isRepeating: false),
+                Fixtures.budget("new", start: "2026-08-01T00:00:00Z", end: "2026-08-31T00:00:00Z", isRepeating: false),
+                Fixtures.budget("mid", start: "2026-07-01T00:00:00Z", end: "2026-07-31T00:00:00Z", isRepeating: false),
+            ])
 
         model.load()
 
@@ -68,9 +78,11 @@ struct BudgetListModelTests {
     }
 
     @Test func renewingStaysInItsSection() throws {
-        try Fixtures.seed(store, [
-            Fixtures.budget("a", start: "2026-09-01T00:00:00Z", end: "2026-09-30T00:00:00Z"),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.budget("a", start: "2026-09-01T00:00:00Z", end: "2026-09-30T00:00:00Z")
+            ])
 
         model.load()
 
@@ -80,12 +92,14 @@ struct BudgetListModelTests {
     }
 
     @Test func currentRowHasProgress() throws {
-        try Fixtures.seed(store, [
-            Fixtures.account(),
-            Fixtures.budget("a", amount: 1_000),
-            Fixtures.transaction("t", amount: -400, date: "2026-10-05T00:00:00Z"),
-            Fixtures.settings(),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account(),
+                Fixtures.budget("a", amount: 1_000),
+                Fixtures.transaction("t", amount: -400, date: "2026-10-05T00:00:00Z"),
+                Fixtures.settings(),
+            ])
 
         model.load()
 
@@ -120,14 +134,17 @@ struct BudgetListModelTests {
     }
 
     @Test func rowProgressCarriesUpcomingFromTemplates() throws {
-        try Fixtures.seed(store, [
-            Fixtures.account("acc-1"),
-            Fixtures.budget("overall"),
-            RecurringTransactionDTO(id: "r", type: .expense, amount: 100_000, description: "Rent", categoryId: "cat-1",
-                                    accountId: "acc-1", frequency: "weekly",
-                                    startDate: Fixtures.date("2026-10-01T12:00:00Z"),
-                                    nextDueDate: Fixtures.date("2026-10-10T12:00:00Z")),
-        ])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-1"),
+                Fixtures.budget("overall"),
+                RecurringTransactionDTO(
+                    id: "r", type: .expense, amount: 100_000, description: "Rent", categoryId: "cat-1",
+                    accountId: "acc-1", frequency: "weekly",
+                    startDate: Fixtures.date("2026-10-01T12:00:00Z"),
+                    nextDueDate: Fixtures.date("2026-10-10T12:00:00Z")),
+            ])
 
         model.load()
 
