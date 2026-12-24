@@ -277,9 +277,11 @@ struct ChangeWriterTests {
         change.changeStatus = .failed
         change.attempts = 1
         change.lastError = "nope"
+        change.lastStatus = 422
         try store.save()
 
         try writer.retry(seq: change.seq)
+        #expect(change.lastStatus == 0)
 
         #expect(change.changeStatus == .queued)
         #expect(change.attempts == 0)

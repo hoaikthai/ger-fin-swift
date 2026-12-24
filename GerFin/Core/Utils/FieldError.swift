@@ -8,6 +8,7 @@ enum FieldError: Equatable, Sendable, CaseIterable {
     case confirmPasswordRequired
     case passwordsDoNotMatch
     case fullNameRequired
+    case fullNameTooLong
 
     var message: LocalizedStringResource {
         switch self {
@@ -18,6 +19,7 @@ enum FieldError: Equatable, Sendable, CaseIterable {
         case .confirmPasswordRequired: "validation.confirmPasswordRequired"
         case .passwordsDoNotMatch: "validation.passwordsDoNotMatch"
         case .fullNameRequired: "validation.fullNameRequired"
+        case .fullNameTooLong: "validation.fullNameTooLong"
         }
     }
 }

@@ -129,6 +129,18 @@ struct LocalReaderTests {
         ])
     }
 
+    @Test func localTextWithoutStatusShowsAsMainLineWithoutDetail() throws {
+        try writer.create(Fixtures.transaction("t1", description: "Coffee"), body: .object([:]))
+        let change = try #require(try store.changes().first)
+        change.changeStatus = .failed
+        change.lastError = "Server said no"
+        try store.save()
+
+        #expect(try reader.failedChanges() == [
+            FailedChange(id: change.seq, title: "Coffee", message: "Server said no", detail: nil),
+        ])
+    }
+
     @Test func blockedChangeShowsItsOwnMessageWithoutDetail() throws {
         try writer.create(Fixtures.transaction("t1", description: "Coffee"), body: .object([:]))
         let change = try #require(try store.changes().first)

@@ -49,6 +49,17 @@ struct ValidatorsTests {
         #expect(Validators.fullName(name) == .fullNameRequired)
     }
 
+    @Test func limitsEachNamePartToFiftyCharacters() {
+        let fifty = String(repeating: "a", count: 50)
+        let tooLong = String(repeating: "a", count: 51)
+        #expect(Validators.fullName("\(fifty) \(fifty)") == nil)
+        #expect(Validators.fullName("\(tooLong) Van") == .fullNameTooLong)
+        #expect(Validators.fullName("Nguyen \(tooLong)") == .fullNameTooLong)
+        #expect(Validators.fullName(tooLong) == .fullNameTooLong)
+        #expect(FieldError.fullNameTooLong.message.key == "validation.fullNameTooLong")
+        #expect(String(localized: FieldError.fullNameTooLong.message) == "Each part of your name must be 50 characters or fewer")
+    }
+
     @Test func acceptsFullName() {
         #expect(Validators.fullName("Nguyen Van A") == nil)
     }

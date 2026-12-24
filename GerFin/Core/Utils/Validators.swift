@@ -3,6 +3,7 @@ import Foundation
 enum Validators {
     static let minPasswordLength = 8
     static let maxNameLength = 100
+    static let maxNamePartLength = 50
     static let maxDescriptionLength = 255
 
     static func nameLengthError(_ value: String) -> String? {
@@ -36,6 +37,9 @@ enum Validators {
     }
 
     static func fullName(_ value: String) -> FieldError? {
-        value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .fullNameRequired : nil
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .fullNameRequired }
+        let name = PersonName(fullName: value)
+        let tooLong = name.firstName.count > maxNamePartLength || (name.lastName?.count ?? 0) > maxNamePartLength
+        return tooLong ? .fullNameTooLong : nil
     }
 }

@@ -67,6 +67,18 @@ struct AuthViewModelTests {
         #expect(model.bannerMessage == "Connection timeout. Please check your internet connection.")
     }
 
+    @Test func signUpRejectsOverlongNamePartWithoutCallingApi() async {
+        model.fullName = String(repeating: "a", count: 51)
+        model.signUpEmail = "a@gerfin.app"
+        model.signUpPassword = "secret12"
+        model.confirmPassword = "secret12"
+
+        await model.submitSignUp()
+
+        #expect(model.fieldErrors == [.fullName: .fullNameTooLong])
+        #expect(api.requests.isEmpty)
+    }
+
     @Test func signUpValidationReportsEveryField() async {
         model.signUpEmail = "bad"
         model.signUpPassword = "1234567"

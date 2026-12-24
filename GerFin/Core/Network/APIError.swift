@@ -20,10 +20,6 @@ enum APIError: Error, Equatable, Sendable {
 }
 
 extension APIError {
-    var serverMessage: String? {
-        if case .server(_, let message) = self { message } else { nil }
-    }
-
     static func message(forStatus status: Int) -> String {
         switch status {
         case 400, 422: String(localized: "errors.rejected")

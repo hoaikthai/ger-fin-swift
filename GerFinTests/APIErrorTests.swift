@@ -22,10 +22,4 @@ struct APIErrorTests {
     func mapsServerStatusToLocalizedMessage(status: Int, expected: String) {
         #expect(APIError.server(status: status, message: "raw server text").userMessage == expected)
     }
-
-    @Test func exposesRawServerMessage() {
-        #expect(APIError.server(status: 400, message: "raw server text").serverMessage == "raw server text")
-        #expect(APIError.unauthorized.serverMessage == nil)
-        #expect(APIError.network(.timedOut).serverMessage == nil)
-    }
 }
