@@ -22,6 +22,8 @@ struct AppEnvironment {
     let engine: SyncEngine
     let network: any NetworkMonitoring
     let coordinator: SessionCoordinator
+    let importFileReader: any ImportFileReading
+    let importPicksFile: Bool
 
     static func make(
         arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -39,7 +41,9 @@ struct AppEnvironment {
                 }
             }
             let network = FixedNetworkMonitor(isOnline: !arguments.contains(offlineLaunchArgument))
-            return assemble(session: SessionStore(tokenStore: tokens), api: StubAPIClient(), store: store, network: network)
+            return assemble(
+                session: SessionStore(tokenStore: tokens), api: StubAPIClient(), store: store, network: network,
+                importFileReader: FixedImportFile(data: Data("PK".utf8)), importPicksFile: false)
         }
         let tokenStore = KeychainTokenStore()
         let session = SessionStore(tokenStore: tokenStore)
@@ -64,7 +68,8 @@ struct AppEnvironment {
 
     static func assemble(
         session: SessionStore, api: any APIClient, store: LocalStore,
-        network: any NetworkMonitoring
+        network: any NetworkMonitoring, importFileReader: any ImportFileReading = LiveImportFileReader(),
+        importPicksFile: Bool = true
     ) -> AppEnvironment {
         let writer = ChangeWriter(store: store)
         let engine = SyncEngine(store: store, api: api, network: network)
@@ -88,7 +93,8 @@ struct AppEnvironment {
             recurring: RecurringRepository(store: store, writer: writer),
             events: EventRepository(store: store, writer: writer, transactions: transactions),
             settings: SettingsRepository(store: store, writer: writer),
-            engine: engine, network: network, coordinator: coordinator)
+            engine: engine, network: network, coordinator: coordinator, importFileReader: importFileReader,
+            importPicksFile: importPicksFile)
     }
 
     private static func openStore(inMemory: Bool) -> LocalStore {

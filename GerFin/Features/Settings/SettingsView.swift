@@ -2,9 +2,11 @@ import SwiftUI
 
 struct SettingsView: View {
     @State private var model: SettingsModel
+    private let importFlow: () -> ImportSourceListView
 
-    init(model: SettingsModel) {
+    init(model: SettingsModel, importFlow: @escaping () -> ImportSourceListView) {
         _model = State(initialValue: model)
+        self.importFlow = importFlow
     }
 
     var body: some View {
@@ -53,6 +55,15 @@ struct SettingsView: View {
                 if !model.isAvailable { Text("settings.unavailable") }
             }
             .disabled(!model.isAvailable)
+
+            Section {
+                NavigationLink {
+                    importFlow()
+                } label: {
+                    Text("import.title")
+                }
+                .accessibilityIdentifier("settings.import")
+            }
         }
         .navigationTitle("settings.title")
         .navigationBarTitleDisplayMode(.inline)

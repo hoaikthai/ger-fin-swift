@@ -36,7 +36,9 @@ struct RootView: View {
                         transactionScreens: TransactionScreens(
                             reader: environment.reader, repository: environment.transactions,
                             recurring: environment.recurring)),
-                    settingsScreens: SettingsScreens(reader: environment.reader, settings: environment.settings),
+                    settingsScreens: SettingsScreens(
+                        reader: environment.reader, settings: environment.settings,
+                        imports: ImportScreens(environment: environment)),
                     signIn: { environment.session.needsSignIn = true }
                 )
                 .environment(\.calendar, calendar)
