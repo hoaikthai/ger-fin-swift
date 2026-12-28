@@ -15,6 +15,7 @@ final class TransactionFormModel {
     var date: Date
     var repeatFrequency: RecurrenceFrequency?
     var endDate: Date?
+    var isExcludedFromReports = false
 
     private var storedType: TransactionType
     private var storedAmountText = ""
@@ -131,6 +132,7 @@ final class TransactionFormModel {
                 categoryId = row.categoryId
                 description = row.description
                 date = row.transactionDate
+                isExcludedFromReports = row.isExcludedFromReports
             } else {
                 accounts = allAccounts.filter(\.isActive).sortedByName()
                 isAvailable = !accounts.isEmpty
@@ -153,6 +155,7 @@ final class TransactionFormModel {
                 try repository.create(
                     type: type, amount: signed(amount), description: savedDescription,
                     categoryId: categoryId, accountId: accountId, date: savedDate,
+                    isExcludedFromReports: isExcludedFromReports,
                     recurringTransactionId: try createTemplate(
                         amount: amount, categoryId: categoryId,
                         accountId: accountId)?.id)
@@ -217,7 +220,8 @@ final class TransactionFormModel {
             type: type, amount: abs(amount), description: savedDescription,
             categoryId: categoryId, accountId: accountId, frequency: repeatFrequency,
             startDate: RecurrenceSchedule.wireDay(date, calendar: calendar),
-            endDate: endDate.map { RecurrenceSchedule.wireDay($0, calendar: calendar) })
+            endDate: endDate.map { RecurrenceSchedule.wireDay($0, calendar: calendar) },
+            isExcludedFromReports: isExcludedFromReports)
         return try recurring.create(new, today: RecurrenceSchedule.wireDay(now(), calendar: calendar))
     }
 
@@ -239,9 +243,11 @@ final class TransactionFormModel {
         if categoryId != original.categoryId { edit.categoryId = categoryId }
         if accountId != original.accountId { edit.accountId = accountId }
         if !calendar.isDate(date, inSameDayAs: original.transactionDate) { edit.date = savedDate }
+        if isExcludedFromReports != original.isExcludedFromReports { edit.isExcludedFromReports = isExcludedFromReports }
         let isEmpty =
             edit.type == nil && edit.amount == nil && edit.description == nil
             && edit.categoryId == nil && edit.accountId == nil && edit.date == nil
+            && edit.isExcludedFromReports == nil
         return isEmpty ? nil : edit
     }
 

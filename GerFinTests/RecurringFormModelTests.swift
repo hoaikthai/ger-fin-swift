@@ -127,6 +127,38 @@ struct RecurringFormModelTests {
         #expect(model.canSave)
     }
 
+    @Test func recurringFormSavesExcludedFlag() throws {
+        var row = template()
+        row.isExcludedFromReports = true
+        let model = try model(row)
+
+        #expect(model.isExcludedFromReports)
+        #expect(!model.canSave)
+
+        model.isExcludedFromReports = false
+        #expect(model.canSave)
+        #expect(model.save())
+
+        let body = try #require(try payloads().last)
+        #expect(Set(body.keys) == ["isExcludedFromReports", "clientModifiedAt"])
+        #expect(body["isExcludedFromReports"] == .bool(false))
+        #expect(try !stored().isExcludedFromReports)
+    }
+
+    @Test func recurringFormDefaultsToIncludedAndSendsFlagOnlyWhenChanged() throws {
+        let model = try model()
+        #expect(!model.isExcludedFromReports)
+
+        model.description = "Flat"
+        #expect(model.save())
+        #expect(try #require(try payloads().last)["isExcludedFromReports"] == nil)
+
+        model.isExcludedFromReports = true
+        #expect(model.save())
+        #expect(try #require(try payloads().last)["isExcludedFromReports"] == .bool(true))
+        #expect(try stored().isExcludedFromReports)
+    }
+
     @Test func saveSendsOnlyChangedFields() throws {
         let model = try model()
         model.amountText = "650.50"

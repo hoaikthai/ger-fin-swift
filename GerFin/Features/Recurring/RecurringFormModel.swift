@@ -13,6 +13,7 @@ final class RecurringFormModel {
     var categoryId: String?
     var frequency: RecurrenceFrequency = .monthly
     var endDate: Date?
+    var isExcludedFromReports = false
 
     private var storedAmountText = ""
     private var storedAccountId: String?
@@ -188,6 +189,7 @@ final class RecurringFormModel {
         description = row.description
         frequency = RecurrenceFrequency(rawValue: row.frequency) ?? .monthly
         endDate = row.endDate.map(localDay)
+        isExcludedFromReports = row.isExcludedFromReports
     }
 
     private func localDay(_ date: Date) -> Date {
@@ -207,6 +209,7 @@ final class RecurringFormModel {
         if categoryId != original.categoryId { edit.categoryId = categoryId }
         if accountId != original.accountId { edit.accountId = accountId }
         if frequency.rawValue != original.frequency { edit.frequency = frequency }
+        if isExcludedFromReports != original.isExcludedFromReports { edit.isExcludedFromReports = isExcludedFromReports }
         switch (endDate, original.endDate) {
         case (nil, .some): edit.endDate = .clear
         case (.some(let picked), nil): edit.endDate = .set(RecurrenceSchedule.wireDay(picked, calendar: calendar))
@@ -218,6 +221,7 @@ final class RecurringFormModel {
         let isEmpty =
             edit.amount == nil && edit.description == nil && edit.categoryId == nil
             && edit.accountId == nil && edit.frequency == nil && edit.endDate == nil
+            && edit.isExcludedFromReports == nil
         return isEmpty ? nil : edit
     }
 }

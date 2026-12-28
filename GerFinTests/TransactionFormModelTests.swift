@@ -378,6 +378,67 @@ struct TransactionFormModelTests {
         #expect(Set(model.categories.map(\.name)) == ["Taxi", "Food"])
     }
 
+    @Test func newExcludedTransactionSavesFlag() throws {
+        let model = try model(Self.accounts + Self.categories)
+        #expect(!model.isExcludedFromReports)
+        model.amountText = "45000"
+        model.categoryId = "coffee"
+        model.isExcludedFromReports = true
+
+        #expect(model.save())
+
+        #expect(try payload()["isExcludedFromReports"] == .bool(true))
+    }
+
+    @Test func editLoadsAndChangesExcludedFlag() throws {
+        var row = Fixtures.transaction("tx-1", category: "food")
+        row.isExcludedFromReports = true
+        let model = try model(Self.accounts + Self.categories + [row], editingId: "tx-1")
+
+        #expect(model.isExcludedFromReports)
+        #expect(!model.canSave)
+
+        model.isExcludedFromReports = false
+        #expect(model.canSave)
+        #expect(model.save())
+
+        let body = try payload()
+        #expect(Set(body.keys) == ["isExcludedFromReports", "clientModifiedAt"])
+        #expect(body["isExcludedFromReports"] == .bool(false))
+    }
+
+    @Test func editWithoutFlagChangeDoesNotSendIt() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "food")],
+            editingId: "tx-1")
+        model.description = "Dinner"
+
+        #expect(model.save())
+
+        #expect(try payload()["isExcludedFromReports"] == nil)
+    }
+
+    @Test func repeatingExcludedTransactionFlagsTemplateToo() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.amountText = "45000"
+        model.categoryId = "coffee"
+        model.repeatFrequency = .monthly
+        model.isExcludedFromReports = true
+
+        #expect(model.save())
+
+        let changes = try store.changes()
+        #expect(changes.count == 2)
+        guard case .object(let template) = try changes[0].payloadValue(),
+            case .object(let transaction) = try changes[1].payloadValue()
+        else {
+            Issue.record("payload is not an object")
+            return
+        }
+        #expect(template["isExcludedFromReports"] == .bool(true))
+        #expect(transaction["isExcludedFromReports"] == .bool(true))
+    }
+
     @Test func repeatSaveCreatesTemplateThenLinkedTransaction() throws {
         let model = try repeatModel(Self.accounts + Self.categories)
         model.amountText = "45000"
