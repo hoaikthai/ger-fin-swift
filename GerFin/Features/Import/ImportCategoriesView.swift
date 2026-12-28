@@ -83,9 +83,9 @@ struct ImportCategoriesView: View {
     }
 
     static func ordered(_ categories: [CategoryDTO], for name: String) -> [CategoryDTO] {
-        let target = Array(fold(name))
+        let target = Array(ImportListIndex.fold(name))
         let ranked = categories.map { category in
-            (category: category, shared: zip(Array(fold(category.name)), target).prefix { $0 == $1 }.count)
+            (category: category, shared: zip(Array(ImportListIndex.fold(category.name)), target).prefix { $0 == $1 }.count)
         }
         return
             ranked
@@ -94,9 +94,5 @@ struct ImportCategoriesView: View {
                 return lhs.category.name.localizedStandardCompare(rhs.category.name) == .orderedAscending
             }
             .map(\.category)
-    }
-
-    private static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 }

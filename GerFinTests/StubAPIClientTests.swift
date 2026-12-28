@@ -22,6 +22,8 @@ struct StubAPIClientTests {
             ImportEndpoints.preview(source: "moneylover", file: Data(), filename: "a.xlsx", timeZone: "UTC", decisions: ImportDecisions()))
 
         #expect(preview.summary.rowsToImport == 120)
+        #expect(preview.summary.lastDate == "2026-10-04")
+        #expect(preview.wallets.reduce(0) { $0 + $1.rowCount } == 122)
         let cash = try #require(preview.wallets.first { $0.name == "Cash" })
         #expect(cash.currency == account.currency)
         #expect(cash.choice == .merge(accountId: account.id))

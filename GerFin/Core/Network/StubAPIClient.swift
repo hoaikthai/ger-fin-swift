@@ -115,10 +115,10 @@ extension StubAPIClient {
     static let demoImportPreviewJSON = #"""
         {
           "previewToken": "demo-preview-token",
-          "summary": {"rowsToImport": 120, "skipped": 2, "invalid": 1, "duplicates": 2, "firstDate": "2026-08-01", "lastDate": "2026-09-30",
+          "summary": {"rowsToImport": 120, "skipped": 2, "invalid": 1, "duplicates": 2, "firstDate": "2026-08-01", "lastDate": "2026-10-04",
                       "totals": [{"currency": "VND", "income": 42000000, "expense": -18350000}, {"currency": "THB", "income": 0, "expense": -12450.5}]},
           "wallets": [
-            {"name": "Cash", "currency": "VND", "rowCount": 96, "net": 23650000, "defaultChoice": {"merge": "acc-main"}, "choice": {"merge": "acc-main"}, "warnings": []},
+            {"name": "Cash", "currency": "VND", "rowCount": 92, "net": 23650000, "defaultChoice": {"merge": "acc-main"}, "choice": {"merge": "acc-main"}, "warnings": []},
             {"name": "Bangkok trip", "currency": "THB", "rowCount": 30, "net": -12450.5, "defaultChoice": {"create": {}}, "choice": {"create": {}}, "warnings": []}
           ],
           "categories": [

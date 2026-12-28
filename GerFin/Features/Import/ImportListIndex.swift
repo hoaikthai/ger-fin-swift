@@ -48,8 +48,9 @@ struct ImportListIndex: Sendable {
             .map { (month: $0, items: grouped[$0] ?? []) }
     }
 
-    private static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "đ", with: "d")
     }
 
     private static func monthKey(_ date: String) -> String {

@@ -4,6 +4,8 @@ import Testing
 @testable import GerFin
 
 struct ImportListIndexTests {
+    static let groupedAmount = String(Formatters.currency(75000, code: "VND").drop { !$0.isNumber })
+
     static func item(
         _ id: String, date: String, title: String = "t", subtitle: String = "s", amount: Decimal = -1000,
         currency: String = "VND"
@@ -37,11 +39,21 @@ struct ImportListIndexTests {
         #expect(ids("PHỞ") == ["1"])
         #expect(ids("taxi") == ["2"])
         #expect(ids("food") == ["1"])
-        #expect(ids("75,000") == ["1"])
+        #expect(ids(Self.groupedAmount) == ["1"])
         #expect(ids("75000") == ["1"])
         #expect(ids("12.5") == ["2"])
         #expect(ids("  ").count == 3)
         #expect(ids("zzz").isEmpty)
+    }
+
+    @Test func searchFoldsVietnameseD() {
+        let index = ImportListIndex(items: [
+            Self.item("1", date: "2026-08-05", title: "Đà Lạt", subtitle: "Travel"),
+            Self.item("2", date: "2026-08-06", title: "Hà Nội", subtitle: "Travel"),
+        ])
+        #expect(index.sections(search: "da lat", only: nil).flatMap(\.items).map(\.id) == ["1"])
+        #expect(index.sections(search: "ĐÀ", only: nil).flatMap(\.items).map(\.id) == ["1"])
+        #expect(ImportListIndex.fold("Đà Lạt đi") == "da lat di")
     }
 
     @Test func onlyFilter() {
@@ -90,7 +102,7 @@ struct ImportListIndexTests {
             try JSONCoding.decoder.decode(ImportPreview.self, from: Data(json.utf8))
         }.value
         let index = ImportListIndex(items: preview.duplicateItems())
-        let counts = ["lunch 99", "food", "75,000", "pho", "zzz"].map {
+        let counts = ["lunch 99", "food", Self.groupedAmount, "pho", "zzz"].map {
             index.sections(search: $0, only: nil).reduce(0) { $0 + $1.items.count }
         }
         let elapsed = clock.now - start
@@ -98,7 +110,6 @@ struct ImportListIndexTests {
         #expect(counts[1] == 10_000)
         #expect(counts[4] == 0)
         #expect(elapsed < .seconds(3))
-        print("ImportListIndex 10k elapsed: \(elapsed)")
     }
 
     static func row(_ id: String, index: Int, note: String) -> String {

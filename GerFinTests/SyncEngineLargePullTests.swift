@@ -20,8 +20,7 @@ struct SyncEngineLargePullTests {
         var pages: [StubAPIClient.Reply] = []
         for index in 0..<Self.pageCount {
             let first = index * Self.pageSize
-            let count = index == Self.pageCount - 1 ? 500 : Self.pageSize
-            let rows = (first..<first + count).map { Fixtures.transaction("tx-\($0)", amount: -Decimal($0 + 1)) }
+            let rows = (first..<first + Self.pageSize).map { Fixtures.transaction("tx-\($0)", amount: -Decimal($0 + 1)) }
             pages.append(
                 try SyncEnginePullTests.page(
                     accounts: index == 0 ? [Fixtures.account("acc-1")] : [],
