@@ -57,6 +57,44 @@ struct EventFormModelTests {
         #expect(!model.save())
     }
 
+    @Test func nameLengthCountsUnicodeScalarsLikeTheAPI() throws {
+        let model = try model()
+        let family = "👨‍👩‍👧"
+        #expect(family.unicodeScalars.count == 5)
+        model.name = String(repeating: family, count: 20)
+        #expect(model.nameError == nil)
+        model.name = String(repeating: family, count: 21)
+        #expect(model.nameError == String(localized: "validation.event.nameTooLong"))
+        #expect(!model.canSave)
+    }
+
+    @Test func newEventNameTakenIgnoringCaseCannotSave() throws {
+        let model = try model([Fixtures.event("e1", name: "Thai Trip")])
+        model.name = "  thai TRIP "
+        #expect(model.nameError == String(localized: "validation.event.nameTaken"))
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+        model.name = "Japan"
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+    }
+
+    @Test func editedEventNameTakenByAnotherEventCannotSave() throws {
+        let model = try model([Fixtures.event("e1", name: "Thai Trip"), Fixtures.event("e2", name: "Japan")], editing: "e2")
+        model.name = "THAI TRIP"
+        #expect(model.nameError == String(localized: "validation.event.nameTaken"))
+        #expect(!model.canSave)
+    }
+
+    @Test func editedEventMayKeepOrRecaseItsOwnName() throws {
+        let model = try model([Fixtures.event("e1", name: "Thai Trip")], editing: "e1")
+        #expect(model.nameError == nil)
+        model.name = "thai trip"
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+    }
+
     @Test func endBeforeStartIsRejectedOnlyWithDates() throws {
         let model = try model()
         model.name = "Trip"
@@ -91,15 +129,6 @@ struct EventFormModelTests {
         let body = try payload()
         #expect(body["startDate"] == nil)
         #expect(body["endDate"] == nil)
-    }
-
-    @Test func serverDuplicateIsNotAFormError() throws {
-        let model = try model([Fixtures.event("e", name: "Trip")])
-        model.name = "Trip"
-        #expect(model.nameError == nil)
-        #expect(model.canSave)
-        #expect(model.save())
-        #expect(model.errorMessage == nil)
     }
 
     @Test func editLoadsValuesAndUnlinkCount() throws {

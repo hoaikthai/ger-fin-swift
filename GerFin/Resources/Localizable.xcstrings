@@ -256,6 +256,7 @@
     "recurring.delete.confirm" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this recurring transaction? Entries already created stay." } } } },
     "validation.recurring.endBeforeNext" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the next due date" } } } },
     "validation.event.endBeforeStart" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the start date" } } } },
+    "validation.event.nameTaken" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "An event with this name already exists." } } } },
     "validation.event.nameTooLong" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Name must be 100 characters or fewer" } } } },
     "dashboard.events" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Events" } } } },
     "events.title" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Events" } } } },

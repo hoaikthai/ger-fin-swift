@@ -19,6 +19,7 @@ final class EventFormModel {
     @ObservationIgnored private let repository: EventRepository
     @ObservationIgnored private let original: EventDTO?
     @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let takenNames: Set<String>
 
     init(
         reader: LocalReader, repository: EventRepository, editing: EventDTO? = nil,
@@ -28,6 +29,8 @@ final class EventFormModel {
         self.calendar = calendar
         original = editing
         isEditing = editing != nil
+        takenNames = Set(
+            ((try? reader.events()) ?? []).filter { $0.id != editing?.id }.map { $0.name.lowercased() })
         let today = calendar.startOfDay(for: now())
         startDate = today
         endDate = today
@@ -46,7 +49,9 @@ final class EventFormModel {
     }
 
     var nameError: String? {
-        trimmedName.count > Self.maxNameLength ? String(localized: "validation.event.nameTooLong") : nil
+        if trimmedName.unicodeScalars.count > Self.maxNameLength { return String(localized: "validation.event.nameTooLong") }
+        if takenNames.contains(trimmedName.lowercased()) { return String(localized: "validation.event.nameTaken") }
+        return nil
     }
 
     var dateError: String? {
