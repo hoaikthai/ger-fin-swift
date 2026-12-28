@@ -17,4 +17,32 @@ struct ModelDecodingTests {
         _ = try decode(EmptyResponse.self, #"{"message":"If this email is not already registered, an account has been created."}"#)
     }
 
+    private let transactionJSON =
+        #"{"id":"t1","type":"expense","amount":-5,"description":"x","categoryId":"c","accountId":"a","transactionDate":"2026-10-05T09:00:00Z"#
+
+    @Test func transactionDecodesWithoutExcludedKey() throws {
+        let missing = try decode(TransactionDTO.self, transactionJSON + #""}"#)
+        let excluded = try decode(TransactionDTO.self, transactionJSON + #"","isExcludedFromReports":true}"#)
+
+        #expect(missing.isExcludedFromReports == false)
+        #expect(excluded.isExcludedFromReports)
+    }
+
+    @Test @MainActor func transactionEncodesExcludedKey() throws {
+        var tx = Fixtures.transaction()
+        tx.isExcludedFromReports = true
+        let data = try JSONCoding.makeEncoder().encode(tx)
+
+        #expect(try JSONCoding.decoder.decode(TransactionDTO.self, from: data).isExcludedFromReports)
+    }
+
+    @Test func recurringDecodesWithoutExcludedKey() throws {
+        let base =
+            #"{"id":"r1","type":"expense","amount":-5,"description":"x","categoryId":"c","accountId":"a","frequency":"weekly","startDate":"2026-10-05T09:00:00Z""#
+        let missing = try decode(RecurringTransactionDTO.self, base + "}")
+        let excluded = try decode(RecurringTransactionDTO.self, base + #","isExcludedFromReports":true}"#)
+
+        #expect(missing.isExcludedFromReports == false)
+        #expect(excluded.isExcludedFromReports)
+    }
 }

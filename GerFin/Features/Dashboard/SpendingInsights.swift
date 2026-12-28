@@ -51,7 +51,7 @@ struct SpendingInsights: Equatable, Sendable {
     ) -> SpendingInsights {
         var approximate = false
         let spends: [(date: Date, category: String, amount: Decimal)] = transactions.compactMap { tx in
-            guard tx.type == .expense, !tx.isTransferLeg else { return nil }
+            guard tx.type == .expense, tx.countsInReports else { return nil }
             guard let currency = accounts[tx.accountId]?.currency,
                 let amount = converter.convert(abs(tx.amount), from: currency, to: baseCurrency)
             else {

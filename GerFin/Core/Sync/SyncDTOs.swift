@@ -50,10 +50,34 @@ struct TransactionDTO: SyncDTO {
     var relatedTransactionId: String? = nil
     var recurringTransactionId: String? = nil
     var clientModifiedAt: Date? = nil
+    var isExcludedFromReports: Bool = false
 
     var indexDate: Date { transactionDate }
     /// One side of a transfer; excluded from cash flow, budgets and spending.
     var isTransferLeg: Bool { relatedTransactionId != nil }
+    var countsInReports: Bool { !isTransferLeg && !isExcludedFromReports }
+}
+
+extension TransactionDTO {
+    private enum CodingKeys: String, CodingKey {
+        case id, type, amount, description, categoryId, accountId, transactionDate, relatedTransactionId,
+            recurringTransactionId, clientModifiedAt, isExcludedFromReports
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        type = try container.decode(TransactionType.self, forKey: .type)
+        amount = try container.decode(Decimal.self, forKey: .amount)
+        description = try container.decode(String.self, forKey: .description)
+        categoryId = try container.decode(String.self, forKey: .categoryId)
+        accountId = try container.decode(String.self, forKey: .accountId)
+        transactionDate = try container.decode(Date.self, forKey: .transactionDate)
+        relatedTransactionId = try container.decodeIfPresent(String.self, forKey: .relatedTransactionId)
+        recurringTransactionId = try container.decodeIfPresent(String.self, forKey: .recurringTransactionId)
+        clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
+        isExcludedFromReports = try container.decodeIfPresent(Bool.self, forKey: .isExcludedFromReports) ?? false
+    }
 }
 
 struct BudgetDTO: SyncDTO {
@@ -129,6 +153,31 @@ struct RecurringTransactionDTO: SyncDTO {
     var nextDueDate: Date? = nil
     var isActive: Bool = true
     var clientModifiedAt: Date? = nil
+    var isExcludedFromReports: Bool = false
+}
+
+extension RecurringTransactionDTO {
+    private enum CodingKeys: String, CodingKey {
+        case id, type, amount, description, categoryId, accountId, frequency, startDate, endDate, nextDueDate,
+            isActive, clientModifiedAt, isExcludedFromReports
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        type = try container.decode(TransactionType.self, forKey: .type)
+        amount = try container.decode(Decimal.self, forKey: .amount)
+        description = try container.decode(String.self, forKey: .description)
+        categoryId = try container.decode(String.self, forKey: .categoryId)
+        accountId = try container.decode(String.self, forKey: .accountId)
+        frequency = try container.decode(String.self, forKey: .frequency)
+        startDate = try container.decode(Date.self, forKey: .startDate)
+        endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
+        nextDueDate = try container.decodeIfPresent(Date.self, forKey: .nextDueDate)
+        isActive = try container.decodeIfPresent(Bool.self, forKey: .isActive) ?? true
+        clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
+        isExcludedFromReports = try container.decodeIfPresent(Bool.self, forKey: .isExcludedFromReports) ?? false
+    }
 }
 
 struct UserSettingsDTO: SyncDTO {

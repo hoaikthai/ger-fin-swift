@@ -44,7 +44,7 @@ struct DashboardFigures {
     /// Non-transfer income and expense with `start <= date <= end`, in the base currency.
     func cashFlow(_ transactions: [TransactionDTO], from start: Date, through end: Date) -> CashFlowFigure {
         var figure = CashFlowFigure()
-        for tx in transactions where !tx.isTransferLeg && tx.transactionDate >= start && tx.transactionDate <= end {
+        for tx in transactions where tx.countsInReports && tx.transactionDate >= start && tx.transactionDate <= end {
             guard let currency = accountsById[tx.accountId]?.currency,
                 let amount = converter.convert(tx.amount, from: currency, to: baseCurrency)
             else {
@@ -90,7 +90,7 @@ struct DashboardFigures {
         var spent: Decimal = 0
         var approximate = false
         for tx in transactions
-        where tx.type == .expense && !tx.isTransferLeg
+        where tx.type == .expense && tx.countsInReports
             && tx.transactionDate >= budget.periodStart && tx.transactionDate < end
             && (targets?.contains(tx.categoryId) ?? true)
         {
@@ -104,7 +104,7 @@ struct DashboardFigures {
         }
         var upcoming: Decimal = 0
         for template in templates
-        where template.type == .expense && template.isActive
+        where template.type == .expense && template.isActive && !template.isExcludedFromReports
             && (targets?.contains(template.categoryId) ?? true)
         {
             let count = RecurrenceSchedule.occurrences(of: template, from: budget.periodStart, before: end).count

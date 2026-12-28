@@ -75,6 +75,45 @@ struct DashboardFiguresTests {
         #expect(result.net == 7_750_000)
     }
 
+    @Test func cashFlowIgnoresExcludedTransactions() {
+        var excludedIncome = Fixtures.transaction("gift", amount: 300, date: "2026-10-06T00:00:00Z")
+        excludedIncome.isExcludedFromReports = true
+        var excludedExpense = Fixtures.transaction("loan", amount: -200, date: "2026-10-06T00:00:00Z")
+        excludedExpense.isExcludedFromReports = true
+        let result = figures([Fixtures.account("acc-1")]).cashFlow(
+            [Fixtures.transaction("salary", amount: 1_000, date: "2026-10-05T00:00:00Z"), excludedIncome, excludedExpense],
+            from: Fixtures.date("2026-10-01T00:00:00Z"), through: Fixtures.date("2026-10-31T00:00:00Z"))
+
+        #expect(result == CashFlowFigure(income: 1_000, expense: 0, isApproximate: false))
+    }
+
+    @Test func budgetSpendingIgnoresExcludedTransactions() {
+        var excluded = Fixtures.transaction("loan", amount: -40, date: "2026-10-03T00:00:00Z")
+        excluded.isExcludedFromReports = true
+        let result = figures([Fixtures.account("acc-1")]).progress(
+            Fixtures.budget(amount: 1_000),
+            transactions: [Fixtures.transaction("a", amount: -100, date: "2026-10-02T00:00:00Z"), excluded],
+            categories: [], now: Fixtures.date("2026-10-10T00:00:00Z"))
+
+        #expect(result.spent == 100)
+    }
+
+    @Test func budgetUpcomingSkipsExcludedTemplates() {
+        var excluded = RecurringTransactionDTO(
+            id: "ex", type: .expense, amount: -50, description: "x", categoryId: "cat-1", accountId: "acc-1",
+            frequency: "monthly", startDate: Fixtures.date("2026-10-12T12:00:00Z"),
+            nextDueDate: Fixtures.date("2026-10-12T12:00:00Z"))
+        let counted = excluded
+        excluded.isExcludedFromReports = true
+        var other = counted
+        other.id = "other"
+        let result = figures([Fixtures.account("acc-1")]).progress(
+            Fixtures.budget(amount: 1_000), transactions: [], categories: [], templates: [counted, other, excluded],
+            now: Fixtures.date("2026-10-10T00:00:00Z"))
+
+        #expect(result.upcoming == 100)
+    }
+
     @Test func transactionOnUnknownAccountMakesCashFlowApproximate() {
         let result = figures([Fixtures.account("acc-1")]).cashFlow(
             [

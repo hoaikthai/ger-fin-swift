@@ -42,6 +42,15 @@ struct SpendingInsightsTests {
         ]
     }
 
+    @Test func insightsIgnoreExcludedTransactions() {
+        var excluded = spend("excluded", 5_000, "food", "2026-10-02T09:00:00Z")
+        excluded.isExcludedFromReports = true
+        let result = insights(october + [excluded], now: "2026-10-07T12:00:00Z")
+
+        #expect(result.monthToDate == 160)
+        #expect(result.months.map(\.total) == [0, 0, 0, 300, 720, 160])
+    }
+
     @Test func comparesMonthToDateWithSameDaysLastMonth() {
         let result = insights(october, now: "2026-10-07T12:00:00Z")
 
