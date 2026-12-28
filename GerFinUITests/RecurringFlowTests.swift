@@ -70,6 +70,11 @@ final class RecurringFlowTests: XCTestCase {
         rows.firstMatch.tap()
 
         let delete = app.buttons["recurring.delete"]
+        var swipes = 0
+        while !delete.isHittable && swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
         let confirm = app.buttons["recurring.deleteConfirm"].firstMatch

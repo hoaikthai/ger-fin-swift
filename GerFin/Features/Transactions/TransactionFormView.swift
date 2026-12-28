@@ -13,6 +13,7 @@ struct TransactionFormView: View {
                 MoreDetailsSection(
                     description: $model.description, date: $model.date, latestDate: model.latestDate,
                     accounts: model.accounts, accountId: $model.accountId,
+                    isExcludedFromReports: $model.isExcludedFromReports,
                     repeatFrequency: model.showsRepeat ? $model.repeatFrequency : nil,
                     endDate: model.showsRepeat ? $model.endDate : nil,
                     nextDueDate: model.nextDueDate, repeatError: model.repeatError,

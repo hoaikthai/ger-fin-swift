@@ -6,6 +6,7 @@ struct MoreDetailsSection: View {
     let latestDate: Date
     var accounts: [AccountDTO] = []
     var accountId: Binding<String?>?
+    var isExcludedFromReports: Binding<Bool>?
     var repeatFrequency: Binding<RecurrenceFrequency?>?
     var endDate: Binding<Date?>?
     var nextDueDate: Date?
@@ -16,6 +17,7 @@ struct MoreDetailsSection: View {
     init(
         description: Binding<String>, date: Binding<Date>, latestDate: Date,
         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
+        isExcludedFromReports: Binding<Bool>? = nil,
         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
         nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false
     ) {
@@ -24,6 +26,7 @@ struct MoreDetailsSection: View {
         self.latestDate = latestDate
         self.accounts = accounts
         self.accountId = accountId
+        self.isExcludedFromReports = isExcludedFromReports
         self.repeatFrequency = repeatFrequency
         self.endDate = endDate
         self.nextDueDate = nextDueDate
@@ -40,8 +43,13 @@ struct MoreDetailsSection: View {
         } else {
             base = dateText
         }
-        guard let frequency = repeatFrequency?.wrappedValue else { return base }
-        return String(localized: "transactions.moreDetails.summary \(base) \(Self.title(frequency))")
+        var result = base
+        if let frequency = repeatFrequency?.wrappedValue {
+            result = String(localized: "transactions.moreDetails.summary \(base) \(Self.title(frequency))")
+        }
+        guard isExcludedFromReports?.wrappedValue == true else { return result }
+        let excluded = String(localized: "transactions.excludedFromReports")
+        return String(localized: "transactions.moreDetails.summary \(result) \(excluded)")
     }
 
     var body: some View {
@@ -67,6 +75,15 @@ struct MoreDetailsSection: View {
                     }
                 }
                 DatePicker("transactions.date", selection: $date, in: ...latestDate, displayedComponents: .date)
+                if let isExcludedFromReports {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("transactions.excludeFromReports", isOn: isExcludedFromReports)
+                            .accessibilityIdentifier("transaction.excludeFromReports")
+                        Text("transactions.excludeFromReports.footer")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 if let repeatFrequency {
                     repeatRows(repeatFrequency)
                 }

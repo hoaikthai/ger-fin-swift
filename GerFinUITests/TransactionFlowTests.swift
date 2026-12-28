@@ -63,6 +63,19 @@ final class TransactionFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testExcludedTransactionShowsIcon() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Coffee Shop"].waitForExistence(timeout: 10))
+
+        let icon = app.images["Excluded from reports"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAmountFieldShowsOnlyTheKeptCharacters() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]

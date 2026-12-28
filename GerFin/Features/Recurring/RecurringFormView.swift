@@ -35,6 +35,12 @@ struct RecurringFormView: View {
                     }
                 }
                 Section {
+                    Toggle("transactions.excludeFromReports", isOn: $model.isExcludedFromReports)
+                        .accessibilityIdentifier("recurring.excludeFromReports")
+                } footer: {
+                    Text("transactions.excludeFromReports.footer")
+                }
+                Section {
                     Picker("transactions.repeat", selection: $model.frequency) {
                         ForEach(RecurrenceFrequency.allCases, id: \.self) {
                             Text(MoreDetailsSection.title($0)).tag($0)

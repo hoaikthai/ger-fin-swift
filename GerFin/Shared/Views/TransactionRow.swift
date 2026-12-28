@@ -19,6 +19,10 @@ struct TransactionRow: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     Text(item.categoryName ?? "")
+                    if item.isExcludedFromReports {
+                        Image(systemName: "eye.slash")
+                            .accessibilityLabel(Text("transactions.excludedFromReports"))
+                    }
                     if item.isRecurring {
                         Image(systemName: "repeat")
                             .accessibilityLabel(Text("recurring.repeatIcon"))
