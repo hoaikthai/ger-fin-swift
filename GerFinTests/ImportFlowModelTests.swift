@@ -168,6 +168,30 @@ struct ImportFlowModelTests {
         #expect(try body(previews().last).contains(decisionsField(expected)))
     }
 
+    @Test func mergeTargetChangeResetsDependants() async throws {
+        let model = await opened(Self.previewJSON())
+        model.setWallet("Bank", .mergeWallet(name: "Cash"))
+        model.setWallet("Card", .mergeWallet(name: "Cash"))
+        model.setWallet("Trip", .mergeWallet(name: "Other"))
+        await model.settled()
+        let before = previews().count
+
+        model.setWallet("Cash", .create)
+        await model.settled()
+        #expect(model.decisions.wallets["Bank"] == .mergeWallet(name: "Cash"))
+        #expect(previews().count == before + 1)
+
+        model.setWallet("Cash", .mergeWallet(name: "Trip"))
+        await model.settled()
+
+        let expected: [String: WalletChoice] = [
+            "Cash": .mergeWallet(name: "Trip"), "Bank": .create, "Card": .create, "Trip": .mergeWallet(name: "Other"),
+        ]
+        #expect(model.decisions.wallets == expected)
+        #expect(previews().count == before + 2)
+        #expect(try body(previews().last).contains(decisionsField(ImportDecisions(wallets: expected))))
+    }
+
     @Test func staleResponseIsDropped() async {
         let model = await opened(Self.previewJSON())
         let gate = Gate()

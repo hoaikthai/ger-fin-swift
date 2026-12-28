@@ -3,11 +3,20 @@ import SwiftUI
 struct ImportPreviewView: View {
     let model: ImportFlowModel
     let preview: ImportPreview
+    let retry: () -> Void
     let show: (ImportDetail) -> Void
 
     var body: some View {
         List {
-            if let notice = model.notice {
+            if case .failed(let message) = model.phase {
+                Section {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("import.notice")
+                    Button("import.retry") { retry() }
+                        .accessibilityIdentifier("import.retry")
+                }
+            } else if let notice = model.notice {
                 Section {
                     Label(notice, systemImage: "info.circle")
                         .foregroundStyle(.orange)

@@ -49,7 +49,7 @@ struct ImportSourceListView: View {
         switch model.phase {
         case .idle:
             sources
-        case .failed(let message):
+        case .failed(let message) where model.preview == nil:
             failure(message)
         case .reading:
             ImportProgressView(title: "import.reading")
@@ -57,7 +57,7 @@ struct ImportSourceListView: View {
             ImportProgressView(title: "import.previewing")
         default:
             if let preview = model.preview {
-                ImportPreviewView(model: model, preview: preview) { detail = $0 }
+                ImportPreviewView(model: model, preview: preview, retry: retry) { detail = $0 }
             } else {
                 ImportProgressView(title: "import.previewing")
             }

@@ -113,6 +113,11 @@ final class ImportFlowModel {
     func setWallet(_ name: String, _ choice: WalletChoice) {
         guard canEdit else { return }
         decisions.wallets[name] = choice
+        if choice != .create {
+            for (other, value) in decisions.wallets where value == .mergeWallet(name: name) {
+                decisions.wallets[other] = .create
+            }
+        }
         notice = nil
         scheduleDryRun()
     }
