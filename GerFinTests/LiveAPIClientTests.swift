@@ -94,6 +94,53 @@ struct LiveAPIClientTests {
         #expect(request.url?.absoluteString == "http://localhost:3000/api/v1/users/me")
     }
 
+    @Test func multipartEndpointSendsItsContentTypeAndTimeout() {
+        let (client, _) = makeClient()
+        let endpoint = ImportEndpoints.preview(
+            source: "moneylover", file: Data("abc".utf8), filename: "a.xlsx", timeZone: "UTC", decisions: ImportDecisions())
+
+        let request = client.makeRequest(for: endpoint, token: "tok")
+
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == endpoint.contentType)
+        #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
+        #expect(request.timeoutInterval == 120)
+        #expect(request.httpBody == endpoint.body)
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+    }
+
+    @Test func jsonEndpointKeepsJSONContentTypeAndDefaultTimeout() {
+        let (client, _) = makeClient()
+
+        let request = client.makeRequest(for: Endpoints.login(email: "a@b.co", password: "pw"), token: nil)
+
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(request.timeoutInterval == 30)
+    }
+
+    @Test func bodylessEndpointSendsNoContentType() {
+        let (client, _) = makeClient()
+        let request = client.makeRequest(for: Endpoints.me(), token: nil)
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == nil)
+    }
+
+    struct ThreadProbe: Decodable, Sendable {
+        let decodedOnMainThread: Bool
+
+        init(from decoder: any Decoder) throws {
+            decodedOnMainThread = Thread.isMainThread
+        }
+    }
+
+    @MainActor
+    @Test func liveClientDecodesOffMainActor() async throws {
+        let (client, _) = makeClient()
+        StubURLProtocol.respond(status: 200, body: "{}")
+
+        let probe = try await client.send(Endpoint<ThreadProbe>(method: .get, path: "probe"))
+
+        #expect(probe.decodedOnMainThread == false)
+    }
+
     @Test func unauthorizedRefreshesOnceAndRetriesWithNewToken() async throws {
         let (client, tokens) = makeClient()
         StubURLProtocol.respond(sequence: [(401, unauthorizedJSON), (200, profileJSON)])

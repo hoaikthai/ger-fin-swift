@@ -14,4 +14,6 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
     var queryItems: [URLQueryItem] = []
     var body: Data? = nil
     var requiresAuth = true
+    var contentType: String? = nil
+    var timeout: TimeInterval = 30
 }

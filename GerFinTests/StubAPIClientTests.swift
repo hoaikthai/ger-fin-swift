@@ -13,6 +13,58 @@ struct StubAPIClientTests {
         _ = try await api.send(Endpoints.register(email: "a@b.co", password: "secret12", name: PersonName(fullName: "A")))
     }
 
+    @Test func demoImportPreviewMatchesDemoAccount() async throws {
+        let api = StubAPIClient()
+        let demo = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(StubAPIClient.demoSyncJSON.utf8))
+        let account = try #require(demo.changes.accounts.first)
+
+        let preview = try await api.send(
+            ImportEndpoints.preview(source: "moneylover", file: Data(), filename: "a.xlsx", timeZone: "UTC", decisions: ImportDecisions()))
+
+        #expect(preview.summary.rowsToImport == 120)
+        let cash = try #require(preview.wallets.first { $0.name == "Cash" })
+        #expect(cash.currency == account.currency)
+        #expect(cash.choice == .merge(accountId: account.id))
+        let trip = try #require(preview.wallets.first { $0.name == "Bangkok trip" })
+        #expect(trip.currency == "THB")
+        #expect(trip.choice == .create)
+        #expect(preview.categories.count == 3)
+        #expect(preview.categories.contains { $0.matchId != nil && $0.choice == .existing($0.matchId!) })
+        #expect(preview.categories.contains { $0.suggestedParentId != nil && $0.choice == .create(parentId: $0.suggestedParentId) })
+        #expect(preview.categories.contains { $0.name == "Other Income" && $0.type == .income })
+        #expect(preview.events.count == 1)
+        #expect(preview.events.first?.eventId == nil)
+        #expect(preview.transfers.sameCurrencyPairs == 4)
+        #expect(preview.transfers.crossCurrencyPairs.count == 1)
+        #expect(preview.transfers.unpairedLegs.count == 1)
+        #expect(preview.duplicates.count == 2)
+        #expect(preview.summary.duplicates == 2)
+        #expect(preview.invalidRows.map(\.reason) == [.known(.badDate)])
+        #expect(preview.summary.invalid == 1)
+        #expect(preview.warnings.map(\.code) == [.known(.amountRounded)])
+    }
+
+    @Test func demoImportCommitMatchesDemoPreview() async throws {
+        let api = StubAPIClient()
+        let preview = try await api.send(
+            ImportEndpoints.preview(source: "moneylover", file: Data(), filename: "a.xlsx", timeZone: "UTC", decisions: ImportDecisions()))
+
+        let result = try await api.send(
+            ImportEndpoints.commit(
+                source: "moneylover", file: Data(), filename: "a.xlsx", timeZone: "UTC", decisions: ImportDecisions(),
+                previewToken: preview.previewToken))
+
+        #expect(result.accountsCreated == preview.wallets.filter { $0.choice == .create }.count)
+        #expect(result.categoriesCreated == preview.categories.filter { $0.matchId == nil }.count)
+        #expect(result.eventsCreated == preview.events.filter { $0.eventId == nil }.count)
+        #expect(result.transactionsCreated == preview.summary.rowsToImport)
+        #expect(result.transfersCreated == preview.transfers.sameCurrencyPairs + preview.transfers.crossCurrencyPairs.count)
+        let keptDuplicates = preview.duplicates.filter { $0.choice == .keepExisting }.count
+        let skippedLegs = preview.transfers.unpairedLegs.filter { $0.choice == .skip }.count
+        #expect(result.skipped == keptDuplicates + skippedLegs)
+        #expect(result.skipped == preview.summary.skipped)
+    }
+
     @Test func recordsRequestsInOrder() async throws {
         let api = StubAPIClient()
         _ = try await api.send(Endpoints.me())

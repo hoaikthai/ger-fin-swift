@@ -112,6 +112,46 @@ extension StubAPIClient {
         }
         """#
 
+    static let demoImportPreviewJSON = #"""
+        {
+          "previewToken": "demo-preview-token",
+          "summary": {"rowsToImport": 120, "skipped": 2, "invalid": 1, "duplicates": 2, "firstDate": "2026-08-01", "lastDate": "2026-09-30",
+                      "totals": [{"currency": "VND", "income": 42000000, "expense": -18350000}, {"currency": "THB", "income": 0, "expense": -12450.5}]},
+          "wallets": [
+            {"name": "Cash", "currency": "VND", "rowCount": 96, "net": 23650000, "defaultChoice": {"merge": "acc-main"}, "choice": {"merge": "acc-main"}, "warnings": []},
+            {"name": "Bangkok trip", "currency": "THB", "rowCount": 30, "net": -12450.5, "defaultChoice": {"create": {}}, "choice": {"create": {}}, "warnings": []}
+          ],
+          "categories": [
+            {"name": "Food & Dining", "type": "expense", "rowCount": 70, "matchId": "cat-food", "suggestedParentId": null, "defaultChoice": {"existing": "cat-food"}, "choice": {"existing": "cat-food"}},
+            {"name": "Street food", "type": "expense", "rowCount": 25, "matchId": null, "suggestedParentId": "cat-food", "defaultChoice": {"create": {"parentId": "cat-food"}}, "choice": {"create": {"parentId": "cat-food"}}},
+            {"name": "Other Income", "type": "income", "rowCount": 1, "matchId": null, "suggestedParentId": null, "defaultChoice": {"create": {"parentId": null}}, "choice": {"create": {"parentId": null}}}
+          ],
+          "events": [{"name": "Bangkok 2026", "rowCount": 30, "eventId": null}],
+          "transfers": {
+            "sameCurrencyPairs": 4, "fees": 1,
+            "crossCurrencyPairs": [
+              {"out": {"sourceId": "41", "date": "2026-09-01", "amount": -7000000, "currency": "VND", "wallet": "Cash", "category": "Transfer", "note": "Exchange"},
+               "in": {"sourceId": "42", "date": "2026-09-01", "amount": 9520, "currency": "THB", "wallet": "Bangkok trip", "category": "Transfer", "note": "Exchange"},
+               "impliedRate": 0.00136}
+            ],
+            "unpairedLegs": [
+              {"row": {"sourceId": "77", "date": "2026-09-12", "amount": 500000, "currency": "VND", "wallet": "Cash", "category": "Transfer", "note": "From savings"}, "reason": "noMatch", "choice": "import"}
+            ]
+          },
+          "duplicates": [
+            {"row": {"sourceId": "12", "date": "2026-10-03", "amount": -75000, "currency": "VND", "wallet": "Cash", "category": "Coffee", "note": "Coffee Shop"},
+             "pairRow": null, "existingId": "t4", "existing": {"date": "2026-10-03", "amount": -75000, "description": "Coffee Shop"}, "choice": "keepExisting"},
+            {"row": {"sourceId": "13", "date": "2026-10-04", "amount": -450000, "currency": "VND", "wallet": "Cash", "category": "Food & Dining", "note": "Grocery Shopping"},
+             "pairRow": null, "existingId": "t2", "existing": {"date": "2026-10-04", "amount": -450000, "description": "Grocery Shopping"}, "choice": "keepExisting"}
+          ],
+          "invalidRows": [{"sourceId": "99", "reason": "badDate"}],
+          "warnings": [{"code": "amountRounded", "sourceId": "58", "wallet": null, "currency": null}]
+        }
+        """#
+
+    static let demoImportResultJSON =
+        #"{"accountsCreated":1,"categoriesCreated":2,"eventsCreated":1,"transactionsCreated":120,"transfersCreated":5,"skipped":2}"#
+
     static let demoReplies: [String: Reply] = [
         "auth/login": .json(#"{"access_token":"demo-token","refresh_token":"demo-refresh","expires_in":3600}"#),
         "users/me": .json(#"{"id":"demo-user","email":"demo@gerfin.app"}"#),
@@ -119,5 +159,7 @@ extension StubAPIClient {
         "auth/register": .json(#"{"message":"If this email is not already registered, an account has been created."}"#),
         "sync/changes": .json(StubAPIClient.demoSyncJSON),
         "currencies/rates": .json("[]"),
+        "POST imports/moneylover/preview": .json(StubAPIClient.demoImportPreviewJSON),
+        "POST imports/moneylover/commit": .json(StubAPIClient.demoImportResultJSON),
     ]
 }
