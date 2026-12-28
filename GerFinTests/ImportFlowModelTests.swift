@@ -9,6 +9,8 @@ struct ImportFlowModelTests {
     static let url = URL(fileURLWithPath: "/tmp/export.xlsx")
     static let previewKey = "POST imports/moneylover/preview"
     static let commitKey = "POST imports/moneylover/commit"
+    static let staleMessage = "Your data changed since the preview. Preview again."
+    static let runningMessage = "An import is already running"
     static let resultJSON =
         #"{"accountsCreated":1,"categoriesCreated":2,"eventsCreated":0,"transactionsCreated":10,"transfersCreated":1,"skipped":0}"#
 
@@ -314,7 +316,7 @@ struct ImportFlowModelTests {
             .json(
                 Self.previewJSON(token: "tok-2", duplicates: [Duplicate(id: "12"), Duplicate(id: "13")], unpaired: [Unpaired(id: "77")])),
             for: Self.previewKey)
-        api.setReply(.failure(.server(status: 409, message: "stale")), for: Self.commitKey)
+        api.setReply(.failure(.server(status: 409, message: Self.staleMessage)), for: Self.commitKey)
 
         model.commit()
         await model.settled()
@@ -334,7 +336,7 @@ struct ImportFlowModelTests {
 
     @Test func walletChangeClearsNotice() async {
         let model = await opened(Self.previewJSON())
-        api.setReply(.failure(.server(status: 409, message: "stale")), for: Self.commitKey)
+        api.setReply(.failure(.server(status: 409, message: Self.staleMessage)), for: Self.commitKey)
         model.commit()
         await model.settled()
         #expect(model.notice == String(localized: "import.stale"))
@@ -403,6 +405,62 @@ struct ImportFlowModelTests {
 
         #expect(model.phase == .preview)
         #expect(model.preview?.previewToken == "tok-2")
+        #expect(commits().count == 1)
+    }
+
+    @Test func retryAfterCommitFailureResetsDuplicateChoices() async throws {
+        let model = await opened(
+            Self.previewJSON(duplicates: [Duplicate(id: "12"), Duplicate(id: "13")], unpaired: [Unpaired(id: "77")]))
+        model.setWallet("Cash", .skip)
+        await model.settled()
+        model.setAllDuplicates(.addSeparate)
+        model.setDuplicate("13", .keepExisting)
+        model.setUnpaired("77", .skip)
+        api.setReply(.failure(.network(.timedOut)), for: Self.commitKey)
+        model.commit()
+        await model.settled()
+        #expect(model.phase == .failed(APIError.network(.timedOut).userMessage))
+        api.setReply(.json(Self.previewJSON(token: "tok-3", duplicates: [Duplicate(id: "12")])), for: Self.previewKey)
+
+        model.retry()
+        await model.settled()
+
+        let expected = ImportDecisions(wallets: ["Cash": .skip])
+        #expect(model.phase == .preview)
+        #expect(model.preview?.previewToken == "tok-3")
+        #expect(model.decisions == expected)
+        #expect(model.notice == String(localized: "import.retryReset"))
+        #expect(try body(previews().last).contains(decisionsField(expected)))
+        #expect(commits().count == 1)
+
+        api.setReply(.failure(.network(.timedOut)), for: Self.previewKey)
+        model.setDuplicate("12", .addSeparate)
+        model.setWallet("Cash", .create)
+        await model.settled()
+        api.setReply(.json(Self.previewJSON(token: "tok-4", duplicates: [Duplicate(id: "12")])), for: Self.previewKey)
+        model.retry()
+        await model.settled()
+        #expect(model.decisions.duplicates.exceptions == ["12": .addSeparate])
+    }
+
+    @Test func alreadyRunningConflictIsTreatedAsFailure() async throws {
+        let model = await opened(Self.previewJSON(duplicates: [Duplicate(id: "12")]))
+        model.setDuplicate("12", .addSeparate)
+        api.setReply(.failure(.server(status: 409, message: Self.runningMessage)), for: Self.commitKey)
+
+        model.commit()
+        await model.settled()
+
+        #expect(model.phase == .failed(APIError.server(status: 409, message: Self.runningMessage).userMessage))
+        #expect(previews().count == 1)
+        #expect(model.notice == nil)
+
+        model.retry()
+        await model.settled()
+
+        #expect(model.phase == .preview)
+        #expect(model.decisions == ImportDecisions())
+        #expect(model.notice == String(localized: "import.retryReset"))
         #expect(commits().count == 1)
     }
 

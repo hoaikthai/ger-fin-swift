@@ -283,6 +283,7 @@
     "import.error.fileTooLarge" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The file is larger than 10 MB." } } } },
     "import.error.unreadable" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The file cannot be read." } } } },
     "import.stale" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Your data changed. The preview was updated." } } } },
+    "import.retryReset" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Duplicate and transfer choices were reset. Check the preview before you import." } } } },
     "import.title" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Import data" } } } },
     "import.source.moneyLover" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Money Lover (.xlsx)" } } } },
     "import.offline" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect to the internet to import" } } } },

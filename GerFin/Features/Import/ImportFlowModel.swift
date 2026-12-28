@@ -11,6 +11,7 @@ final class ImportFlowModel {
     }
 
     nonisolated static let maxFileSize = 10 << 20
+    nonisolated static let staleMessage = "Your data changed since the preview. Preview again."
 
     private(set) var phase: Phase = .idle
     private(set) var preview: ImportPreview?
@@ -30,6 +31,7 @@ final class ImportFlowModel {
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
     @ObservationIgnored private var dryRunTask: Task<Void, Never>?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var commitFailed = false
 
     init(
         api: any APIClient, reader: any ImportFileReading, source: String = "moneylover",
@@ -167,6 +169,12 @@ final class ImportFlowModel {
     func retry() {
         guard case .failed = phase, file != nil else { return }
         debounceTask?.cancel()
+        if commitFailed {
+            commitFailed = false
+            decisions.duplicates = Exceptions()
+            decisions.unpairedLegs = Exceptions()
+            notice = String(localized: "import.retryReset")
+        }
         runDryRun()
     }
 
@@ -195,6 +203,7 @@ final class ImportFlowModel {
         decisions = ImportDecisions()
         notice = nil
         isDryRunPending = false
+        commitFailed = false
     }
 
     private func track(_ task: Task<Void, Never>) {
@@ -278,10 +287,11 @@ final class ImportFlowModel {
 
     private func commitFailed(_ error: APIError, generation current: Int) {
         guard isCurrent(current) else { return }
-        if case .server(status: 409, _) = error {
+        if case .server(status: 409, let message) = error, message == Self.staleMessage {
             runDryRun()
             notice = String(localized: "import.stale")
         } else {
+            commitFailed = true
             phase = .failed(error.userMessage)
         }
     }
