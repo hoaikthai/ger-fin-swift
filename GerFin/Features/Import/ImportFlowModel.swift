@@ -195,12 +195,6 @@ final class ImportFlowModel {
     func retry() {
         guard case .failed = phase, file != nil else { return }
         debounceTask?.cancel()
-        if commitFailed {
-            commitFailed = false
-            decisions.duplicates = Exceptions()
-            decisions.unpairedLegs = Exceptions()
-            notice = String(localized: "import.retryReset")
-        }
         runDryRun()
     }
 
@@ -280,6 +274,12 @@ final class ImportFlowModel {
         guard !Task.isCancelled, let file else { return }
         debounceTask = nil
         isDryRunPending = false
+        if commitFailed {
+            commitFailed = false
+            decisions.duplicates = Exceptions()
+            decisions.unpairedLegs = Exceptions()
+            notice = String(localized: "import.retryReset")
+        }
         generation += 1
         let current = generation
         phase = .previewing

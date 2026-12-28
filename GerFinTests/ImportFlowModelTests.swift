@@ -518,6 +518,40 @@ struct ImportFlowModelTests {
         #expect(model.decisions.duplicates.exceptions == ["12": .addSeparate])
     }
 
+    @Test func walletEditAfterCommitFailureResetsChoices() async throws {
+        let model = await opened(Self.previewJSON(duplicates: [Duplicate(id: "12")], unpaired: [Unpaired(id: "77")]))
+        model.setDuplicate("12", .addSeparate)
+        model.setUnpaired("77", .skip)
+        api.setReply(.failure(.network(.timedOut)), for: Self.commitKey)
+        model.commit()
+        await model.settled()
+        api.setReply(
+            .json(Self.previewJSON(token: "tok-2", duplicates: [Duplicate(id: "12")], unpaired: [Unpaired(id: "77")])),
+            for: Self.previewKey)
+
+        model.setWallet("Cash", .skip)
+        await model.settled()
+
+        let expected = ImportDecisions(wallets: ["Cash": .skip])
+        #expect(model.phase == .preview)
+        #expect(model.decisions == expected)
+        #expect(model.notice == String(localized: "import.retryReset"))
+        #expect(try body(previews().last).contains(decisionsField(expected)))
+
+        model.setDuplicate("12", .addSeparate)
+        model.setCategory("Coffee", .create(parentId: nil))
+        #expect(model.notice == nil)
+        api.setReply(.failure(.network(.timedOut)), for: Self.previewKey)
+        await model.settled()
+        api.setReply(.json(Self.previewJSON(token: "tok-3", duplicates: [Duplicate(id: "12")])), for: Self.previewKey)
+        model.retry()
+        await model.settled()
+
+        #expect(model.phase == .preview)
+        #expect(model.decisions.duplicates.exceptions == ["12": .addSeparate])
+        #expect(model.notice == nil)
+    }
+
     @Test func alreadyRunningConflictIsTreatedAsFailure() async throws {
         let model = await opened(Self.previewJSON(duplicates: [Duplicate(id: "12")]))
         model.setDuplicate("12", .addSeparate)
