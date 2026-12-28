@@ -68,7 +68,8 @@ struct EventRepositoryTests {
 
         #expect(try stored("e1").startDate == start)
         let body = try #require(try store.changes().first).payloadValue()
-        #expect(keys(body) == ["startDate", "endDate", "clientModifiedAt"])
+        #expect(keys(body) == ["startDate", "endDate", "clearDates", "clientModifiedAt"])
+        #expect(body["clearDates"] == .bool(false))
     }
 
     @Test func updateClearDatesSendsOnlyClearFlag() throws {
@@ -80,8 +81,40 @@ struct EventRepositoryTests {
         let saved = try stored("e1")
         #expect(saved.startDate == nil && saved.endDate == nil)
         let body = try #require(try store.changes().first).payloadValue()
-        #expect(keys(body) == ["clearDates", "clientModifiedAt"])
+        #expect(keys(body) == ["startDate", "endDate", "clearDates", "clientModifiedAt"])
         #expect(body["clearDates"] == .bool(true))
+        #expect(body["startDate"] == .null && body["endDate"] == .null)
+    }
+
+    @Test func setThenClearDatesBeforeSyncMergesIntoNeutralClear() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1")])
+        let start = Fixtures.date("2026-12-01T00:00:00Z")
+        try repository.update("e1", EventRepository.Edit(dates: .set(start: start, end: start)))
+        try repository.update("e1", EventRepository.Edit(dates: .clear))
+
+        #expect(try store.changes().count == 1)
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(body["clearDates"] == .bool(true))
+        #expect(body["startDate"] == .null && body["endDate"] == .null)
+    }
+
+    @Test func deleteEventLinkedToUnsentTransactionCreateNullsEventIdInCreate() throws {
+        let writer = ChangeWriter(store: store)
+        let transactions = TransactionRepository(store: store, writer: writer, makeId: { "tx-new" })
+        let events = EventRepository(store: store, writer: writer, transactions: transactions, makeId: { "ev-new" })
+        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false)
+        try transactions.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c", accountId: "a",
+            date: Fixtures.date("2026-12-02T00:00:00Z"), eventId: "ev-new")
+
+        try events.delete("ev-new")
+
+        let changes = try store.changes()
+        #expect(changes.count == 1)
+        #expect(changes[0].changeKind == .create)
+        let body = try changes[0].payloadValue()
+        #expect(body["eventId"] == .null)
+        #expect(body["clearEventId"] == .bool(true))
     }
 
     @Test func updateWithoutChangesQueuesNothing() throws {

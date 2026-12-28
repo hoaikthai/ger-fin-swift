@@ -57,9 +57,12 @@ final class EventRepository {
             row.endDate = end
             changes["startDate"] = .date(start)
             changes["endDate"] = .date(end)
+            changes["clearDates"] = .bool(false)
         case .clear:
             row.startDate = nil
             row.endDate = nil
+            changes["startDate"] = .null
+            changes["endDate"] = .null
             changes["clearDates"] = .bool(true)
         case nil:
             break

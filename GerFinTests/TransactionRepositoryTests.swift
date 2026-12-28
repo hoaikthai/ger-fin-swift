@@ -174,7 +174,7 @@ struct TransactionRepositoryTests {
         #expect(row.eventId == "ev-1")
         let body = try payload()
         #expect(body["eventId"] == .string("ev-1"))
-        #expect(body["clearEventId"] == nil)
+        #expect(body["clearEventId"] == .bool(false))
     }
 
     @Test func updateClearEventIdSendsOnlyClearFlag() throws {
@@ -185,7 +185,29 @@ struct TransactionRepositoryTests {
         #expect(row.eventId == nil)
         let body = try payload()
         #expect(body["clearEventId"] == .bool(true))
-        #expect(body["eventId"] == nil)
+        #expect(body["eventId"] == .null)
+    }
+
+    @Test func setThenClearBeforeSyncMergesIntoNeutralClear() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        try repository.update("t1", TransactionRepository.Edit(eventId: .set("ev-1")))
+        try repository.update("t1", TransactionRepository.Edit(eventId: .clear))
+
+        #expect(try store.changes().count == 1)
+        let body = try payload()
+        #expect(body["eventId"] == .null)
+        #expect(body["clearEventId"] == .bool(true))
+    }
+
+    @Test func clearThenSetBeforeSyncMergesIntoNeutralSet() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1", eventId: "ev-0")])
+        try repository.update("t1", TransactionRepository.Edit(eventId: .clear))
+        try repository.update("t1", TransactionRepository.Edit(eventId: .set("ev-1")))
+
+        #expect(try store.changes().count == 1)
+        let body = try payload()
+        #expect(body["eventId"] == .string("ev-1"))
+        #expect(body["clearEventId"] == .bool(false))
     }
 
     @Test func transferSendsEventIdAndStoresItOnBothLegs() throws {

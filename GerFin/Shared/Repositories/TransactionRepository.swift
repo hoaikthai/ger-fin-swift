@@ -109,8 +109,10 @@ final class TransactionRepository {
         case .set(let eventId):
             row.eventId = eventId
             changes["eventId"] = .string(eventId)
+            changes["clearEventId"] = .bool(false)
         case .clear:
             row.eventId = nil
+            changes["eventId"] = .null
             changes["clearEventId"] = .bool(true)
         case nil:
             break
