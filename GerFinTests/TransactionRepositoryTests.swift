@@ -151,6 +151,64 @@ struct TransactionRepositoryTests {
         #expect(body["relatedId"] == .string(legs.destination.id))
     }
 
+    @Test func createSendsEventId() throws {
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+        let linked = try repository.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c",
+            accountId: "a", date: date, eventId: "ev-1")
+        let plain = try repository.create(
+            type: .expense, amount: -1, description: "b", categoryId: "c",
+            accountId: "a", date: date)
+
+        #expect(linked.eventId == "ev-1")
+        #expect(try payload(0)["eventId"] == .string("ev-1"))
+        #expect(plain.eventId == nil)
+        #expect(try payload(1)["eventId"] == nil)
+    }
+
+    @Test func updateSetEventIdSendsEventId() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        try repository.update("t1", TransactionRepository.Edit(eventId: .set("ev-1")))
+
+        let row = try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self)
+        #expect(row.eventId == "ev-1")
+        let body = try payload()
+        #expect(body["eventId"] == .string("ev-1"))
+        #expect(body["clearEventId"] == nil)
+    }
+
+    @Test func updateClearEventIdSendsOnlyClearFlag() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1", eventId: "ev-1")])
+        try repository.update("t1", TransactionRepository.Edit(eventId: .clear))
+
+        let row = try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self)
+        #expect(row.eventId == nil)
+        let body = try payload()
+        #expect(body["clearEventId"] == .bool(true))
+        #expect(body["eventId"] == nil)
+    }
+
+    @Test func transferSendsEventIdAndStoresItOnBothLegs() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+                Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+            ])
+
+        let legs = try repository.transfer(
+            from: "acc-1", to: "acc-2", amount: 100, description: "Move",
+            date: Fixtures.date("2026-10-09T12:00:00Z"), eventId: "ev-1")
+
+        #expect(legs.source.eventId == "ev-1")
+        #expect(legs.destination.eventId == "ev-1")
+        #expect(try payload()["eventId"] == .string("ev-1"))
+        for id in [legs.source.id, legs.destination.id] {
+            let row = try #require(try store.record(.transaction, id: id)).decoded(TransactionDTO.self)
+            #expect(row.eventId == "ev-1")
+        }
+    }
+
     @Test func transferWithoutDefaultCategoriesThrows() {
         #expect(throws: TransactionRepository.RepositoryError.missingTransferCategories) {
             try repository.transfer(from: "a", to: "b", amount: 1, description: "x", date: .now)

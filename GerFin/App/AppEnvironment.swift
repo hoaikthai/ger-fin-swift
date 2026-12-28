@@ -17,6 +17,7 @@ struct AppEnvironment {
     let categories: CategoryRepository
     let budgets: BudgetRepository
     let recurring: RecurringRepository
+    let events: EventRepository
     let settings: SettingsRepository
     let engine: SyncEngine
     let network: any NetworkMonitoring
@@ -68,6 +69,7 @@ struct AppEnvironment {
         let writer = ChangeWriter(store: store)
         let engine = SyncEngine(store: store, api: api, network: network)
         let coordinator = SessionCoordinator(api: api, session: session, store: store)
+        let transactions = TransactionRepository(store: store, writer: writer)
         writer.onWrite = {
             engine.refreshCounts()
             engine.requestSync(after: .seconds(1))
@@ -79,11 +81,12 @@ struct AppEnvironment {
         network.onChange = { online in if online, session.isAuthenticated { engine.requestSync() } }
         return AppEnvironment(
             session: session, api: api, store: store, reader: LocalReader(store: store),
-            writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+            writer: writer, transactions: transactions,
             accounts: AccountRepository(store: store, writer: writer),
             categories: CategoryRepository(store: store, writer: writer),
             budgets: BudgetRepository(store: store, writer: writer),
             recurring: RecurringRepository(store: store, writer: writer),
+            events: EventRepository(store: store, writer: writer, transactions: transactions),
             settings: SettingsRepository(store: store, writer: writer),
             engine: engine, network: network, coordinator: coordinator)
     }

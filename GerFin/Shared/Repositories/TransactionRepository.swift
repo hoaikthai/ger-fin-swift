@@ -12,6 +12,11 @@ final class TransactionRepository {
         case missingTransferCategories
     }
 
+    enum EventIdChange: Equatable {
+        case set(String)
+        case clear
+    }
+
     struct Edit {
         var type: TransactionType? = nil
         var amount: Decimal? = nil
@@ -20,6 +25,7 @@ final class TransactionRepository {
         var accountId: String? = nil
         var date: Date? = nil
         var isExcludedFromReports: Bool? = nil
+        var eventId: EventIdChange? = nil
     }
 
     private let store: LocalStore
@@ -42,12 +48,14 @@ final class TransactionRepository {
         type: TransactionType, amount: Decimal, description: String, categoryId: String,
         accountId: String, date: Date,
         isExcludedFromReports: Bool = false,
+        eventId: String? = nil,
         recurringTransactionId: String? = nil
     ) throws -> TransactionDTO {
         let row = TransactionDTO(
             id: makeId(), type: type, amount: amount, description: description,
             categoryId: categoryId, accountId: accountId, transactionDate: date,
-            recurringTransactionId: recurringTransactionId, isExcludedFromReports: isExcludedFromReports)
+            recurringTransactionId: recurringTransactionId, isExcludedFromReports: isExcludedFromReports,
+            eventId: eventId)
         var body: [String: JSONValue] = [
             "type": .string(type.rawValue),
             "amount": .money(amount),
@@ -58,6 +66,7 @@ final class TransactionRepository {
             "isExcludedFromReports": .bool(isExcludedFromReports),
         ]
         if let recurringTransactionId { body["recurringTransactionId"] = .string(recurringTransactionId) }
+        if let eventId { body["eventId"] = .string(eventId) }
         try writer.create(row, body: .object(body))
         return row
     }
@@ -96,6 +105,16 @@ final class TransactionRepository {
             row.isExcludedFromReports = isExcludedFromReports
             changes["isExcludedFromReports"] = .bool(isExcludedFromReports)
         }
+        switch edit.eventId {
+        case .set(let eventId):
+            row.eventId = eventId
+            changes["eventId"] = .string(eventId)
+        case .clear:
+            row.eventId = nil
+            changes["clearEventId"] = .bool(true)
+        case nil:
+            break
+        }
         try writer.update(row, changes: .object(changes))
     }
 
@@ -108,7 +127,7 @@ final class TransactionRepository {
     func transfer(
         from sourceAccountId: String, to destinationAccountId: String, amount: Decimal,
         destinationAmount: Decimal? = nil, description: String,
-        date: Date
+        date: Date, eventId: String? = nil
     ) throws -> (source: TransactionDTO, destination: TransactionDTO) {
         let categories = try store.records(.category).map { try $0.decoded(CategoryDTO.self) }
         guard let outgoing = categories.first(where: { $0.isDefault && $0.type == "expense" && $0.name == Self.outgoingTransferCategory }),
@@ -121,12 +140,12 @@ final class TransactionRepository {
         let source = TransactionDTO(
             id: sourceId, type: .expense, amount: -magnitude, description: description,
             categoryId: outgoing.id, accountId: sourceAccountId, transactionDate: date,
-            relatedTransactionId: destinationId)
+            relatedTransactionId: destinationId, eventId: eventId)
         let destination = TransactionDTO(
             id: destinationId, type: .income, amount: abs(destinationAmount ?? magnitude),
             description: description, categoryId: incoming.id,
             accountId: destinationAccountId, transactionDate: date,
-            relatedTransactionId: sourceId)
+            relatedTransactionId: sourceId, eventId: eventId)
         var body: [String: JSONValue] = [
             "sourceAccountId": .string(sourceAccountId),
             "destinationAccountId": .string(destinationAccountId),
@@ -135,6 +154,7 @@ final class TransactionRepository {
             "transactionDate": .date(date),
         ]
         if let destinationAmount { body["destinationAmount"] = .money(abs(destinationAmount)) }
+        if let eventId { body["eventId"] = .string(eventId) }
         try writer.createTransfer(source: source, destination: destination, body: .object(body))
         return (source, destination)
     }

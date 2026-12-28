@@ -1,0 +1,129 @@
+import Foundation
+import Testing
+
+@testable import GerFin
+
+@MainActor
+struct EventRepositoryTests {
+    let store: LocalStore
+    let repository: EventRepository
+
+    init() throws {
+        store = try Fixtures.store()
+        let writer = ChangeWriter(store: store)
+        repository = EventRepository(
+            store: store, writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+            makeId: { "ev-new" })
+    }
+
+    private func stored(_ id: String) throws -> EventDTO {
+        try #require(try store.record(.event, id: id)).decoded(EventDTO.self)
+    }
+
+    private func keys(_ payload: JSONValue) -> Set<String> {
+        guard case .object(let object) = payload else { return [] }
+        return Set(object.keys)
+    }
+
+    @Test func createTrimsNameAndSendsDates() throws {
+        let start = Fixtures.date("2026-12-01T00:00:00Z")
+        let end = Fixtures.date("2026-12-10T00:00:00Z")
+
+        let row = try repository.create(name: "  Trip  ", startDate: start, endDate: end, isArchived: false)
+
+        #expect(row.id == "ev-new")
+        #expect(try stored("ev-new").name == "Trip")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["id", "name", "startDate", "endDate", "isArchived", "clientModifiedAt"])
+        #expect(body["name"] == .string("Trip"))
+        #expect(body["startDate"] == .date(start))
+    }
+
+    @Test func createWithoutDatesOmitsThem() throws {
+        try repository.create(name: "Trip", startDate: nil, endDate: nil, isArchived: true)
+
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["id", "name", "isArchived", "clientModifiedAt"])
+        #expect(body["isArchived"] == .bool(true))
+    }
+
+    @Test func updateSendsOnlyChangedFields() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1", name: "Old")])
+
+        try repository.update("e1", EventRepository.Edit(name: " New ", isArchived: true))
+
+        let saved = try stored("e1")
+        #expect(saved.name == "New")
+        #expect(saved.isArchived)
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["name", "isArchived", "clientModifiedAt"])
+    }
+
+    @Test func updateSetDatesSendsBoth() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1")])
+        let start = Fixtures.date("2026-12-01T00:00:00Z")
+        let end = Fixtures.date("2026-12-05T00:00:00Z")
+
+        try repository.update("e1", EventRepository.Edit(dates: .set(start: start, end: end)))
+
+        #expect(try stored("e1").startDate == start)
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["startDate", "endDate", "clientModifiedAt"])
+    }
+
+    @Test func updateClearDatesSendsOnlyClearFlag() throws {
+        try Fixtures.seed(
+            store, [Fixtures.event("e1", start: "2026-12-01T00:00:00Z", end: "2026-12-05T00:00:00Z")])
+
+        try repository.update("e1", EventRepository.Edit(dates: .clear))
+
+        let saved = try stored("e1")
+        #expect(saved.startDate == nil && saved.endDate == nil)
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["clearDates", "clientModifiedAt"])
+        #expect(body["clearDates"] == .bool(true))
+    }
+
+    @Test func updateWithoutChangesQueuesNothing() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1")])
+        try repository.update("e1", EventRepository.Edit())
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func updateMissingThrows() {
+        #expect(throws: EventRepository.RepositoryError.notFound) {
+            try repository.update("nope", EventRepository.Edit(name: "x"))
+        }
+    }
+
+    @Test func deleteQueuesDeleteAndUnlinksLiveTransactions() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.event("e1"), Fixtures.transaction("a", eventId: "e1"),
+                Fixtures.transaction("b", eventId: "e1"), Fixtures.transaction("c", eventId: "e2"),
+                Fixtures.transaction("d"),
+            ])
+
+        try repository.delete("e1")
+
+        #expect(try store.record(.event, id: "e1")?.deletedLocally == true)
+        for id in ["a", "b"] {
+            let row = try #require(try store.record(.transaction, id: id)).decoded(TransactionDTO.self)
+            #expect(row.eventId == nil)
+        }
+        let untouched = try #require(try store.record(.transaction, id: "c")).decoded(TransactionDTO.self)
+        #expect(untouched.eventId == "e2")
+        let changes = try store.changes()
+        #expect(changes.filter { $0.changeKind == .delete }.count == 1)
+        let clears = try changes.filter { $0.changeKind == .update }.map { try $0.payloadValue() }
+        #expect(clears.count == 2)
+        #expect(clears.allSatisfy { $0["clearEventId"] == .bool(true) })
+    }
+
+    @Test func deleteMissingThrows() {
+        #expect(throws: EventRepository.RepositoryError.notFound) {
+            try repository.delete("nope")
+        }
+    }
+}
