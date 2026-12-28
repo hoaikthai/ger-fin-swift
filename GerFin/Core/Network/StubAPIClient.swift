@@ -91,13 +91,17 @@ extension StubAPIClient {
             ],
             "transactions": [
               {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
-              {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z"},
-              {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z"},
+              {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z","eventId":"ev-trip"},
+              {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z","eventId":"ev-trip"},
               {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z","isExcludedFromReports":true},
               {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
             ],
             "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
             "recurringTransactions": [],
+            "events": [
+              {"id":"ev-trip","name":"Autumn trip","startDate":"2026-10-01T00:00:00Z","endDate":"2026-10-09T00:00:00Z","isArchived":false},
+              {"id":"ev-summer","name":"Summer holiday","startDate":"2026-07-01T00:00:00Z","endDate":"2026-07-14T00:00:00Z","isArchived":true}
+            ],
             "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
           },
           "deleted": [],

@@ -35,12 +35,21 @@ enum Fixtures {
         _ id: String = "tx-1", amount: Decimal = -50_000, type: TransactionType? = nil,
         account: String = "acc-1", category: String = "cat-1",
         date: String = "2026-10-05T09:00:00Z", relatedId: String? = nil,
-        description: String = "Lunch"
+        description: String = "Lunch", eventId: String? = nil
     ) -> TransactionDTO {
         TransactionDTO(
             id: id, type: type ?? (amount < 0 ? .expense : .income), amount: amount, description: description,
             categoryId: category, accountId: account, transactionDate: self.date(date),
-            relatedTransactionId: relatedId)
+            relatedTransactionId: relatedId, eventId: eventId)
+    }
+
+    static func event(
+        _ id: String = "ev-1", name: String = "Trip", start: String? = nil, end: String? = nil,
+        isArchived: Bool = false
+    ) -> EventDTO {
+        EventDTO(
+            id: id, name: name, startDate: start.map { date($0) }, endDate: end.map { date($0) },
+            isArchived: isArchived)
     }
 
     static func recurring(

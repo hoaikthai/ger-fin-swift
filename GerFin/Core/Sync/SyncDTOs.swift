@@ -51,6 +51,7 @@ struct TransactionDTO: SyncDTO {
     var recurringTransactionId: String? = nil
     var clientModifiedAt: Date? = nil
     var isExcludedFromReports: Bool = false
+    var eventId: String? = nil
 
     var indexDate: Date { transactionDate }
     /// One side of a transfer; excluded from cash flow, budgets and spending.
@@ -61,7 +62,7 @@ struct TransactionDTO: SyncDTO {
 extension TransactionDTO {
     private enum CodingKeys: String, CodingKey {
         case id, type, amount, description, categoryId, accountId, transactionDate, relatedTransactionId,
-            recurringTransactionId, clientModifiedAt, isExcludedFromReports
+            recurringTransactionId, clientModifiedAt, isExcludedFromReports, eventId
     }
 
     init(from decoder: any Decoder) throws {
@@ -77,6 +78,43 @@ extension TransactionDTO {
         recurringTransactionId = try container.decodeIfPresent(String.self, forKey: .recurringTransactionId)
         clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
         isExcludedFromReports = try container.decodeIfPresent(Bool.self, forKey: .isExcludedFromReports) ?? false
+        eventId = try container.decodeIfPresent(String.self, forKey: .eventId)
+    }
+}
+
+struct EventDTO: SyncDTO {
+    static let entity = SyncEntity.event
+    var id: String
+    var name: String
+    var startDate: Date? = nil
+    var endDate: Date? = nil
+    var isArchived: Bool = false
+    var clientModifiedAt: Date? = nil
+
+    init(
+        id: String, name: String, startDate: Date? = nil, endDate: Date? = nil, isArchived: Bool = false,
+        clientModifiedAt: Date? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.startDate = startDate
+        self.endDate = endDate
+        self.isArchived = isArchived
+        self.clientModifiedAt = clientModifiedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, startDate, endDate, isArchived, clientModifiedAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        startDate = try container.decodeIfPresent(Date.self, forKey: .startDate)
+        endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
+        isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived) ?? false
+        clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
     }
 }
 

@@ -58,12 +58,16 @@ struct StubAPIClientTests {
         let page = try await api.send(Endpoints.syncChanges(cursor: 0))
         #expect(page.hasMore == false)
         #expect(page.changes.transactions.count == 5)
+        #expect(page.changes.events.count == 2)
+        #expect(page.changes.events.filter(\.isArchived).count == 1)
+        #expect(page.changes.transactions.contains { $0.eventId != nil })
         #expect(try await api.send(Endpoints.exchangeRates()).isEmpty)
 
         let store = try await MainActor.run { try LocalStore(inMemory: true) }
         try await MainActor.run {
             try DemoData.seed(store, now: .now)
             #expect(try store.records(.transaction).count == 5)
+            #expect(try store.records(.event).count == 2)
             #expect(try store.state().ownerUserId == "demo-user")
         }
     }

@@ -2,7 +2,7 @@ import Foundation
 
 /// The tables mirrored from the API. Raw values match `deleted[].entity` in `GET /sync/changes`.
 enum SyncEntity: String, CaseIterable, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings
+    case account, category, transaction, budget, recurringTransaction, userSettings, event
 
     /// REST collection used to push changes.
     var path: String {
@@ -13,6 +13,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .budget: "budgets"
         case .recurringTransaction: "recurring-transactions"
         case .userSettings: "users/settings"
+        case .event: "events"
         }
     }
 
@@ -24,6 +25,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .budget: BudgetDTO.self
         case .recurringTransaction: RecurringTransactionDTO.self
         case .userSettings: UserSettingsDTO.self
+        case .event: EventDTO.self
         }
     }
 
@@ -39,7 +41,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
 
 /// What a pending change is sent to: one entity, or a transfer (two transaction legs in one request).
 enum ChangeTarget: String, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings, transfer
+    case account, category, transaction, budget, recurringTransaction, userSettings, event, transfer
 
     init(_ entity: SyncEntity) {
         switch entity {
@@ -49,6 +51,7 @@ enum ChangeTarget: String, Codable, Sendable {
         case .budget: self = .budget
         case .recurringTransaction: self = .recurringTransaction
         case .userSettings: self = .userSettings
+        case .event: self = .event
         }
     }
 
@@ -60,6 +63,7 @@ enum ChangeTarget: String, Codable, Sendable {
         case .budget: .budget
         case .recurringTransaction: .recurringTransaction
         case .userSettings: .userSettings
+        case .event: .event
         }
     }
 }

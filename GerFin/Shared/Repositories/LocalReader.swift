@@ -46,6 +46,19 @@ final class LocalReader {
         decodable(try store.latestTransactionRecords(limit: limit), as: TransactionDTO.self)
     }
 
+    func events() throws -> [EventDTO] {
+        decodable(try store.records(.event), as: EventDTO.self)
+    }
+
+    func transactions(eventId: String) throws -> [TransactionDTO] {
+        decodable(try store.records(.transaction), as: TransactionDTO.self).filter { $0.eventId == eventId }
+    }
+
+    func liveEventId(of transaction: TransactionDTO, events: [EventDTO]) -> String? {
+        guard let eventId = transaction.eventId, events.contains(where: { $0.id == eventId }) else { return nil }
+        return eventId
+    }
+
     private func decodable<Row: SyncDTO>(_ records: [EntityRecord], as type: Row.Type) -> [Row] {
         records.compactMap { record in
             do {
@@ -161,6 +174,7 @@ final class LocalReader {
         case .recurringTransaction: return try record.decoded(RecurringTransactionDTO.self).description
         case .budget: return String(localized: "sync.item.budget")
         case .userSettings: return String(localized: "sync.item.settings")
+        case .event: return try record.decoded(EventDTO.self).name
         }
     }
 }

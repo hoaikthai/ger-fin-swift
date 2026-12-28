@@ -9,6 +9,22 @@ struct SyncChanges: Decodable, Sendable {
         var budgets: [BudgetDTO]
         var recurringTransactions: [RecurringTransactionDTO]
         var userSettings: [UserSettingsDTO]
+        var events: [EventDTO]
+
+        private enum CodingKeys: String, CodingKey {
+            case accounts, categories, transactions, budgets, recurringTransactions, userSettings, events
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            accounts = try container.decode([AccountDTO].self, forKey: .accounts)
+            categories = try container.decode([CategoryDTO].self, forKey: .categories)
+            transactions = try container.decode([TransactionDTO].self, forKey: .transactions)
+            budgets = try container.decode([BudgetDTO].self, forKey: .budgets)
+            recurringTransactions = try container.decode([RecurringTransactionDTO].self, forKey: .recurringTransactions)
+            userSettings = try container.decode([UserSettingsDTO].self, forKey: .userSettings)
+            events = try container.decodeIfPresent([EventDTO].self, forKey: .events) ?? []
+        }
     }
 
     struct Deleted: Decodable, Equatable, Sendable {
@@ -32,6 +48,7 @@ struct SyncChanges: Decodable, Sendable {
         try add(changes.budgets)
         try add(changes.recurringTransactions)
         try add(changes.userSettings)
+        try add(changes.events)
         return rows
     }
 }

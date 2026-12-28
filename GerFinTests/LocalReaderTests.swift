@@ -220,4 +220,30 @@ struct LocalReaderTests {
         #expect(throws: DecodingError.self) { try reader.categoryUsage(categoryId: "cat-1") }
         #expect(throws: DecodingError.self) { try reader.transactionCount(accountId: "acc-1") }
     }
+
+    @Test func eventsReturnsLiveEventsOnly() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1"), Fixtures.event("e2")])
+        try writer.delete(.event, id: "e2")
+
+        #expect(try reader.events().map(\.id) == ["e1"])
+    }
+
+    @Test func transactionsForEventReturnsOnlyLinkedRows() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.event("e1"), Fixtures.transaction("a", eventId: "e1"),
+                Fixtures.transaction("b", eventId: "e2"), Fixtures.transaction("c"),
+            ])
+
+        #expect(try reader.transactions(eventId: "e1").map(\.id) == ["a"])
+    }
+
+    @Test func liveEventIdIsNilForMissingOrDeletedEvent() throws {
+        let events = [Fixtures.event("e1")]
+
+        #expect(reader.liveEventId(of: Fixtures.transaction(eventId: "e1"), events: events) == "e1")
+        #expect(reader.liveEventId(of: Fixtures.transaction(eventId: "gone"), events: events) == nil)
+        #expect(reader.liveEventId(of: Fixtures.transaction(), events: events) == nil)
+    }
 }

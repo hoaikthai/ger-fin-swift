@@ -45,4 +45,49 @@ struct ModelDecodingTests {
         #expect(missing.isExcludedFromReports == false)
         #expect(excluded.isExcludedFromReports)
     }
+
+    @Test @MainActor func eventDecodesWithAndWithoutOptionalKeys() throws {
+        let minimal = try decode(EventDTO.self, #"{"id":"e1","name":"Trip"}"#)
+        let full = try decode(
+            EventDTO.self,
+            #"{"id":"e1","name":"Trip","startDate":"2026-10-01T00:00:00Z","endDate":"2026-10-09T00:00:00Z","isArchived":true,"clientModifiedAt":"2026-10-05T09:00:00Z"}"#
+        )
+
+        #expect(minimal.startDate == nil)
+        #expect(minimal.endDate == nil)
+        #expect(minimal.isArchived == false)
+        #expect(minimal.clientModifiedAt == nil)
+        #expect(full.startDate == Fixtures.date("2026-10-01T00:00:00Z"))
+        #expect(full.endDate == Fixtures.date("2026-10-09T00:00:00Z"))
+        #expect(full.isArchived)
+        #expect(full.clientModifiedAt == Fixtures.date("2026-10-05T09:00:00Z"))
+    }
+
+    @Test func transactionDecodesWithAndWithoutEventId() throws {
+        let missing = try decode(TransactionDTO.self, transactionJSON + #""}"#)
+        let null = try decode(TransactionDTO.self, transactionJSON + #"","eventId":null}"#)
+        let linked = try decode(TransactionDTO.self, transactionJSON + #"","eventId":"e1"}"#)
+
+        #expect(missing.eventId == nil)
+        #expect(null.eventId == nil)
+        #expect(linked.eventId == "e1")
+    }
+
+    @Test func syncChangesWithoutEventsKeyDecodesEmpty() throws {
+        let json =
+            #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":1,"hasMore":false}"#
+        let page = try decode(SyncChanges.self, json)
+
+        #expect(page.changes.events.isEmpty)
+    }
+
+    @Test func syncChangesWithEventsStoresEventRows() throws {
+        let json =
+            #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[],"events":[{"id":"e1","name":"Trip"}]},"deleted":[],"cursor":1,"hasMore":false}"#
+        let page = try decode(SyncChanges.self, json)
+
+        #expect(page.changes.events.map(\.id) == ["e1"])
+        #expect(try page.storedRows().map { $0.0 } == [.event])
+        #expect(SyncEntity.event.path == "events")
+    }
 }
