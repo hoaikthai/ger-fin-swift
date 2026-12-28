@@ -20,7 +20,7 @@ struct SyncEnginePushTests {
         writer = ChangeWriter(store: store)
         // Backoff retries are recorded in `engine.backoff`; the delayed run itself is cancelled.
         engine = SyncEngine(
-            store: store, api: api, network: network,
+            store: store, api: api, network: network, defaults: Fixtures.syncDefaults(),
             sleep: { _ in throw CancellationError() })
         api.setReply(.json(Self.emptyFeed), for: "sync/changes")
         api.setReply(.json("[]"), for: "currencies/rates")

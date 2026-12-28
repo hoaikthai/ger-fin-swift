@@ -13,6 +13,7 @@ final class StubAPIClient: APIClient {
         let method: HTTPMethod
         let path: String
         let body: Data?
+        var queryItems: [URLQueryItem] = []
     }
 
     typealias SendHook = @Sendable (Request) async -> Void
@@ -42,7 +43,8 @@ final class StubAPIClient: APIClient {
     }
 
     func send<Response>(_ endpoint: Endpoint<Response>) async throws -> Response {
-        let request = Request(method: endpoint.method, path: endpoint.path, body: endpoint.body)
+        let request = Request(
+            method: endpoint.method, path: endpoint.path, body: endpoint.body, queryItems: endpoint.queryItems)
         log.withLock { $0.append(request) }
         if let hook = hook.withLock({ $0 }) { await hook(request) }
         switch nextReply(for: request) {

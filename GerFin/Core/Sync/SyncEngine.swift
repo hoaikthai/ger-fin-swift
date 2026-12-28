@@ -13,6 +13,8 @@ final class SyncEngine {
     private static let rejectedStatuses: Set<Int> = [400, 403, 404, 409, 422]
     private static let firstBackoff: Duration = .seconds(2)
     private static let maxBackoff: Duration = .seconds(300)
+    static let feedVersion = 2
+    static let feedVersionKey = "sync.feedVersion"
 
     /// Thrown inside a run when `stop()` invalidated it; never surfaces.
     private struct Stopped: Error {}
@@ -21,6 +23,7 @@ final class SyncEngine {
     private let store: LocalStore
     private let api: any APIClient
     private let network: any NetworkMonitoring
+    private let defaults: UserDefaults
     private let now: () -> Date
     private let sleep: @Sendable (Duration) async throws -> Void
     private var current: Task<Void, Never>?
@@ -31,13 +34,14 @@ final class SyncEngine {
 
     init(
         store: LocalStore, api: any APIClient, network: any NetworkMonitoring, status: SyncStatus = SyncStatus(),
-        now: @escaping () -> Date = Date.init,
+        defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.store = store
         self.api = api
         self.network = network
         self.status = status
+        self.defaults = defaults
         self.now = now
         self.sleep = sleep
     }
@@ -268,6 +272,10 @@ final class SyncEngine {
 
     private func pullChanges(generation run: Int) async throws {
         var restartedThisRun = false
+        if defaults.integer(forKey: Self.feedVersionKey) < Self.feedVersion {
+            try store.state().needsFullPull = true
+            try store.save()
+        }
         var fullPull = try store.state().needsFullPull
         var fullPullCursor: Int64 = 0
         var seen: Set<String> = []
@@ -300,6 +308,7 @@ final class SyncEngine {
                     state.needsFullPull = false
                 }
                 try store.save()
+                if !page.hasMore { defaults.set(Self.feedVersion, forKey: Self.feedVersionKey) }
             } else {
                 try store.state().cursor = page.cursor
                 try store.save()

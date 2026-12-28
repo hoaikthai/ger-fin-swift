@@ -21,7 +21,9 @@ struct DashboardViewModelTests {
     init() throws {
         store = try Fixtures.store()
         writer = ChangeWriter(store: store)
-        engine = SyncEngine(store: store, api: api, network: network, sleep: { _ in throw CancellationError() })
+        engine = SyncEngine(
+            store: store, api: api, network: network, defaults: Fixtures.syncDefaults(),
+            sleep: { _ in throw CancellationError() })
         api.setReply(.json(SyncEnginePushTests.emptyFeed), for: "sync/changes")
         api.setReply(.json("[]"), for: "currencies/rates")
         model = DashboardViewModel(

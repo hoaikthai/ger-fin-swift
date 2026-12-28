@@ -7,6 +7,12 @@ import Foundation
 enum Fixtures {
     static func store() throws -> LocalStore { try LocalStore(inMemory: true) }
 
+    static func syncDefaults(version: Int = SyncEngine.feedVersion) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "GerFinTests.\(UUID().uuidString)")!
+        defaults.set(version, forKey: SyncEngine.feedVersionKey)
+        return defaults
+    }
+
     static func date(_ iso: String) -> Date {
         JSONCoding.parseDate(iso)!
     }

@@ -15,7 +15,7 @@ struct SyncEnginePullTests {
         store = try Fixtures.store()
         writer = ChangeWriter(store: store)
         engine = SyncEngine(
-            store: store, api: api, network: FixedNetworkMonitor(isOnline: true),
+            store: store, api: api, network: FixedNetworkMonitor(isOnline: true), defaults: Fixtures.syncDefaults(),
             sleep: { _ in throw CancellationError() })
         api.setReply(
             .json(
@@ -24,7 +24,7 @@ struct SyncEnginePullTests {
     }
 
     static func page(
-        accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [],
+        accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [], events: [EventDTO] = [],
         deleted: [(String, String)] = [], cursor: Int64, hasMore: Bool = false
     ) throws -> StubAPIClient.Reply {
         let encoder = JSONCoding.makeEncoder()
@@ -33,10 +33,64 @@ struct SyncEnginePullTests {
         }
         let accountsJSON = try list(accounts)
         let transactionsJSON = try list(transactions)
+        let eventsJSON = try list(events)
         let deletedJSON = deleted.map { #"{"entity":"\#($0.0)","id":"\#($0.1)"}"# }.joined(separator: ",")
         return .json(
-            #"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#
+            #"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[],"events":\#(eventsJSON)},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#
         )
+    }
+
+    private func pulledCursors() -> [String] {
+        api.requests.filter { $0.path == "sync/changes" }
+            .compactMap { $0.queryItems.first { $0.name == "cursor" }?.value }
+    }
+
+    private func upgradedEngine(_ defaults: UserDefaults) -> SyncEngine {
+        SyncEngine(
+            store: store, api: api, network: FixedNetworkMonitor(isOnline: true), defaults: defaults,
+            sleep: { _ in throw CancellationError() })
+    }
+
+    @Test func feedUpgradePullsRowsBehindTheCursorOnce() async throws {
+        let defaults = Fixtures.syncDefaults(version: 1)
+        try Fixtures.seed(store, [Fixtures.transaction("t1", eventId: "e1")])
+        try store.state().cursor = 50
+        try store.save()
+        api.setReply(
+            try Self.page(transactions: [Fixtures.transaction("t1", eventId: "e1")], events: [Fixtures.event("e1")], cursor: 60),
+            for: "sync/changes")
+
+        await upgradedEngine(defaults).syncNow()
+
+        #expect(try store.record(.event, id: "e1") != nil)
+        #expect(pulledCursors() == ["0"])
+        #expect(try store.state().cursor == 60)
+        #expect(try !store.state().needsFullPull)
+        #expect(defaults.integer(forKey: SyncEngine.feedVersionKey) == SyncEngine.feedVersion)
+
+        await upgradedEngine(defaults).syncNow()
+
+        #expect(pulledCursors() == ["0", "60"])
+    }
+
+    @Test func feedUpgradeIsRetriedUntilTheFullPullSucceeds() async throws {
+        let defaults = Fixtures.syncDefaults(version: 1)
+        try store.state().cursor = 50
+        try store.save()
+        api.setReplies(
+            [.failure(.server(status: 500, message: "down")), try Self.page(events: [Fixtures.event("e1")], cursor: 60)],
+            for: "sync/changes")
+
+        await upgradedEngine(defaults).syncNow()
+
+        #expect(try store.state().needsFullPull)
+        #expect(defaults.integer(forKey: SyncEngine.feedVersionKey) == 1)
+
+        await upgradedEngine(defaults).syncNow()
+
+        #expect(pulledCursors() == ["0", "0"])
+        #expect(try store.record(.event, id: "e1") != nil)
+        #expect(defaults.integer(forKey: SyncEngine.feedVersionKey) == SyncEngine.feedVersion)
     }
 
     @Test func pullsEveryPageAndSavesTheCursor() async throws {
