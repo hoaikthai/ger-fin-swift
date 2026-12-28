@@ -44,6 +44,53 @@ struct TransactionRepositoryTests {
         #expect(try payload(1)["recurringTransactionId"] == nil)
     }
 
+    @Test func createSendsExcludedFlag() throws {
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+        let excluded = try repository.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c",
+            accountId: "a", date: date, isExcludedFromReports: true)
+        let plain = try repository.create(
+            type: .expense, amount: -1, description: "b", categoryId: "c",
+            accountId: "a", date: date)
+
+        #expect(excluded.isExcludedFromReports)
+        #expect(try payload(0)["isExcludedFromReports"] == .bool(true))
+        #expect(try #require(try store.record(.transaction, id: excluded.id)).decoded(TransactionDTO.self).isExcludedFromReports)
+        #expect(!plain.isExcludedFromReports)
+        #expect(try payload(1)["isExcludedFromReports"] == .bool(false))
+    }
+
+    @Test func updateSendsOnlyChangedExcludedFlag() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+
+        try repository.update("t1", .init(isExcludedFromReports: true))
+
+        let body = try payload()
+        #expect(body["isExcludedFromReports"] == .bool(true))
+        #expect(body["amount"] == nil)
+        #expect(try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self).isExcludedFromReports)
+    }
+
+    @Test func updateWithoutExcludedFlagOmitsIt() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+
+        try repository.update("t1", .init(amount: -5))
+
+        #expect(try payload()["isExcludedFromReports"] == nil)
+    }
+
+    @Test func excludedTransactionStillChangesBalance() throws {
+        let reader = LocalReader(store: store)
+        try Fixtures.seed(store, [Fixtures.account("a", balance: 1_000)])
+
+        try repository.create(
+            type: .expense, amount: -40, description: "x", categoryId: "c",
+            accountId: "a", date: Fixtures.date("2026-10-09T12:00:00Z"), isExcludedFromReports: true)
+
+        let balances = AccountBalances.current(try reader.all(AccountDTO.self), pending: try reader.pendingEffects())
+        #expect(balances["a"] == 960)
+    }
+
     @Test func createQueuesFullCreateBody() throws {
         let date = Fixtures.date("2026-10-09T12:00:00Z")
         let row = try repository.create(

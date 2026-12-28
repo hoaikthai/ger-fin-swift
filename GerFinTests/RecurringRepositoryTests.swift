@@ -51,6 +51,38 @@ struct RecurringRepositoryTests {
             endDate: end.map(Fixtures.date), nextDueDate: next.map(Fixtures.date), isActive: active)
     }
 
+    @Test func createSendsExcludedFlag() throws {
+        var excluded = new()
+        excluded.isExcludedFromReports = true
+        let flagged = try repository.create(excluded, today: today)
+        let plain = try repository.create(new(), today: today)
+
+        #expect(try stored(flagged.id).isExcludedFromReports)
+        #expect(!(try stored(plain.id).isExcludedFromReports))
+        let changes = try store.changes()
+        #expect(try changes[0].payloadValue()["isExcludedFromReports"] == .bool(true))
+        #expect(try changes[1].payloadValue()["isExcludedFromReports"] == .bool(false))
+    }
+
+    @Test func updateSendsOnlyChangedExcludedFlag() throws {
+        try seedSynced(synced())
+
+        try repository.update("r", .init(isExcludedFromReports: true))
+
+        #expect(try stored("r").isExcludedFromReports)
+        #expect(try store.changes().count == 1)
+        #expect(try store.changes()[0].payloadValue()["isExcludedFromReports"] == .bool(true))
+        #expect(try store.changes()[0].payloadValue()["amount"] == nil)
+    }
+
+    @Test func updateWithoutExcludedFlagOmitsIt() throws {
+        try seedSynced(synced())
+
+        try repository.update("r", .init(amount: 600))
+
+        #expect(try store.changes()[0].payloadValue()["isExcludedFromReports"] == nil)
+    }
+
     @Test func createQueuesBody() throws {
         let row = try repository.create(new(), today: today)
 
@@ -59,7 +91,7 @@ struct RecurringRepositoryTests {
         #expect(
             keys(body) == [
                 "type", "amount", "description", "categoryId", "accountId", "frequency", "startDate",
-                "nextDueDate", "id", "clientModifiedAt",
+                "nextDueDate", "id", "clientModifiedAt", "isExcludedFromReports",
             ])
         #expect(body["frequency"] == .string("monthly"))
         #expect(body["nextDueDate"] == .date(Fixtures.date("2026-12-23T12:00:00Z")))

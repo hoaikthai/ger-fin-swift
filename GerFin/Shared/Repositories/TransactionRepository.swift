@@ -19,6 +19,7 @@ final class TransactionRepository {
         var categoryId: String? = nil
         var accountId: String? = nil
         var date: Date? = nil
+        var isExcludedFromReports: Bool? = nil
     }
 
     private let store: LocalStore
@@ -40,12 +41,13 @@ final class TransactionRepository {
     func create(
         type: TransactionType, amount: Decimal, description: String, categoryId: String,
         accountId: String, date: Date,
+        isExcludedFromReports: Bool = false,
         recurringTransactionId: String? = nil
     ) throws -> TransactionDTO {
         let row = TransactionDTO(
             id: makeId(), type: type, amount: amount, description: description,
             categoryId: categoryId, accountId: accountId, transactionDate: date,
-            recurringTransactionId: recurringTransactionId)
+            recurringTransactionId: recurringTransactionId, isExcludedFromReports: isExcludedFromReports)
         var body: [String: JSONValue] = [
             "type": .string(type.rawValue),
             "amount": .money(amount),
@@ -53,6 +55,7 @@ final class TransactionRepository {
             "categoryId": .string(categoryId),
             "accountId": .string(accountId),
             "transactionDate": .date(date),
+            "isExcludedFromReports": .bool(isExcludedFromReports),
         ]
         if let recurringTransactionId { body["recurringTransactionId"] = .string(recurringTransactionId) }
         try writer.create(row, body: .object(body))
@@ -88,6 +91,10 @@ final class TransactionRepository {
         if let date = edit.date {
             row.transactionDate = date
             changes["transactionDate"] = .date(date)
+        }
+        if let isExcludedFromReports = edit.isExcludedFromReports {
+            row.isExcludedFromReports = isExcludedFromReports
+            changes["isExcludedFromReports"] = .bool(isExcludedFromReports)
         }
         try writer.update(row, changes: .object(changes))
     }

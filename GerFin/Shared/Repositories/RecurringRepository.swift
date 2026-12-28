@@ -9,6 +9,7 @@ struct NewRecurring: Equatable {
     var frequency: RecurrenceFrequency
     var startDate: Date
     var endDate: Date?
+    var isExcludedFromReports = false
 }
 
 @MainActor
@@ -30,6 +31,7 @@ final class RecurringRepository {
         var accountId: String? = nil
         var frequency: RecurrenceFrequency? = nil
         var endDate: EndDateChange? = nil
+        var isExcludedFromReports: Bool? = nil
     }
 
     private let store: LocalStore
@@ -49,7 +51,8 @@ final class RecurringRepository {
             id: makeId(), type: new.type, amount: new.amount,
             description: new.description, categoryId: new.categoryId,
             accountId: new.accountId, frequency: new.frequency.rawValue,
-            startDate: new.startDate, endDate: new.endDate, nextDueDate: nextDue)
+            startDate: new.startDate, endDate: new.endDate, nextDueDate: nextDue,
+            isExcludedFromReports: new.isExcludedFromReports)
         var body: [String: JSONValue] = [
             "type": .string(new.type.rawValue),
             "amount": .money(new.amount),
@@ -59,6 +62,7 @@ final class RecurringRepository {
             "frequency": .string(new.frequency.rawValue),
             "startDate": .date(new.startDate),
             "nextDueDate": .date(nextDue),
+            "isExcludedFromReports": .bool(new.isExcludedFromReports),
         ]
         if let endDate = new.endDate { body["endDate"] = .date(endDate) }
         try writer.create(row, body: .object(body))
@@ -92,6 +96,10 @@ final class RecurringRepository {
                     frequency: frequency)
             }
             changes["frequency"] = .string(frequency.rawValue)
+        }
+        if let isExcludedFromReports = edit.isExcludedFromReports {
+            row.isExcludedFromReports = isExcludedFromReports
+            changes["isExcludedFromReports"] = .bool(isExcludedFromReports)
         }
         switch edit.endDate {
         case .set(let date):
