@@ -10,7 +10,7 @@ final class ImportFlowModel {
         case failed(String)
     }
 
-    static let maxFileSize = 10 << 20
+    nonisolated static let maxFileSize = 10 << 20
 
     private(set) var phase: Phase = .idle
     private(set) var preview: ImportPreview?
@@ -28,6 +28,7 @@ final class ImportFlowModel {
     @ObservationIgnored private var filename = ""
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
+    @ObservationIgnored private var dryRunTask: Task<Void, Never>?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
     init(
@@ -41,6 +42,11 @@ final class ImportFlowModel {
         self.timeZone = timeZone
         self.syncNow = syncNow
         self.debounce = debounce
+    }
+
+    isolated deinit {
+        debounceTask?.cancel()
+        for task in tasks { task.cancel() }
     }
 
     var importCount: Int {
@@ -58,6 +64,13 @@ final class ImportFlowModel {
             count += choice == .import ? 1 : -1
         }
         return count
+    }
+
+    var canEdit: Bool {
+        switch phase {
+        case .committing, .done: false
+        default: true
+        }
     }
 
     var canCommit: Bool {
@@ -84,6 +97,9 @@ final class ImportFlowModel {
                 let data: Data
                 do {
                     data = try await reader.read(url)
+                } catch ImportFileError.tooLarge {
+                    self?.fail(String(localized: "import.error.fileTooLarge"), generation: current)
+                    return
                 } catch {
                     self?.fail(String(localized: "import.error.unreadable"), generation: current)
                     return
@@ -93,28 +109,36 @@ final class ImportFlowModel {
     }
 
     func setWallet(_ name: String, _ choice: WalletChoice) {
+        guard canEdit else { return }
         decisions.wallets[name] = choice
+        notice = nil
         scheduleDryRun()
     }
 
     func setCategory(_ name: String, _ choice: CategoryChoice) {
+        guard canEdit else { return }
         decisions.categories[name] = choice
+        notice = nil
         scheduleDryRun()
     }
 
     func setDuplicate(_ sourceId: String, _ choice: DuplicateChoice) {
+        guard canEdit else { return }
         decisions.duplicates.exceptions[sourceId] = choice
     }
 
     func setUnpaired(_ sourceId: String, _ choice: UnpairedChoice) {
+        guard canEdit else { return }
         decisions.unpairedLegs.exceptions[sourceId] = choice
     }
 
     func setAllDuplicates(_ choice: DuplicateChoice) {
+        guard canEdit else { return }
         decisions.duplicates = Exceptions(defaultChoice: choice)
     }
 
     func setAllUnpaired(_ choice: UnpairedChoice) {
+        guard canEdit else { return }
         decisions.unpairedLegs = Exceptions(defaultChoice: choice)
     }
 
@@ -140,6 +164,12 @@ final class ImportFlowModel {
             })
     }
 
+    func retry() {
+        guard case .failed = phase, file != nil else { return }
+        debounceTask?.cancel()
+        runDryRun()
+    }
+
     func cancel() {
         reset()
         phase = .idle
@@ -157,6 +187,7 @@ final class ImportFlowModel {
         generation += 1
         debounceTask?.cancel()
         debounceTask = nil
+        dryRunTask = nil
         for task in tasks { task.cancel() }
         file = nil
         filename = ""
@@ -216,15 +247,17 @@ final class ImportFlowModel {
         let api = api
         let endpoint = ImportEndpoints.preview(
             source: source, file: file, filename: filename, timeZone: timeZone, decisions: decisions)
-        track(
-            Task { [weak self] in
-                do {
-                    let preview = try await api.send(endpoint)
-                    self?.show(preview, generation: current)
-                } catch {
-                    self?.fail(Self.apiError(error).userMessage, generation: current)
-                }
-            })
+        dryRunTask?.cancel()
+        let task = Task { [weak self] in
+            do {
+                let preview = try await api.send(endpoint)
+                self?.show(preview, generation: current)
+            } catch {
+                self?.fail(Self.apiError(error).userMessage, generation: current)
+            }
+        }
+        dryRunTask = task
+        track(task)
     }
 
     private func show(_ newPreview: ImportPreview, generation current: Int) {

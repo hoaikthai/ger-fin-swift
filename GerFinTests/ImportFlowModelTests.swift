@@ -27,6 +27,10 @@ struct ImportFlowModelTests {
         func read(_ url: URL) async throws -> Data { throw CocoaError(.fileReadNoPermission) }
     }
 
+    struct TooLargeReader: ImportFileReading {
+        func read(_ url: URL) async throws -> Data { throw ImportFileError.tooLarge }
+    }
+
     final class Gate: Sendable {
         private let state = Mutex<(arrived: Bool, released: Bool)>((false, false))
         func arrive() async {
@@ -148,8 +152,9 @@ struct ImportFlowModelTests {
         model.setWallet("Cash", .skip)
         model.setCategory("Coffee", .create(parentId: nil))
         model.setWallet("Cash", .merge(accountId: "acc-main"))
-        try await Task.sleep(for: .milliseconds(5))
         #expect(previews().count == 1)
+        #expect(model.isDryRunPending)
+        #expect(!model.canCommit)
         await model.settled()
 
         #expect(previews().count == 2)
@@ -165,12 +170,16 @@ struct ImportFlowModelTests {
         let model = await opened(Self.previewJSON())
         let gate = Gate()
         let calls = Mutex(0)
+        let firstCancelled = Mutex<Bool?>(nil)
         api.setOnSend { _ in
             let call = calls.withLock { count in
                 count += 1
                 return count
             }
-            if call == 1 { await gate.arrive() }
+            if call == 1 {
+                await gate.arrive()
+                firstCancelled.withLock { $0 = Task.isCancelled }
+            }
         }
         api.setReplies([.json(Self.previewJSON(token: "new")), .json(Self.previewJSON(token: "old"))], for: Self.previewKey)
 
@@ -185,6 +194,7 @@ struct ImportFlowModelTests {
         #expect(model.preview?.previewToken == "new")
         #expect(model.phase == .preview)
         #expect(model.decisions.wallets == ["Cash": .create])
+        #expect(firstCancelled.withLock { $0 } == true)
     }
 
     @Test func duplicateToggleIsLocalAndAdjustsCount() async {
@@ -317,6 +327,135 @@ struct ImportFlowModelTests {
         #expect(api.requests.last?.path == "imports/moneylover/preview")
         #expect(try body(previews().last).contains(decisionsField(before)))
         #expect(sync.count == 0)
+
+        model.setCategory("Coffee", .create(parentId: nil))
+        #expect(model.notice == nil)
+    }
+
+    @Test func walletChangeClearsNotice() async {
+        let model = await opened(Self.previewJSON())
+        api.setReply(.failure(.server(status: 409, message: "stale")), for: Self.commitKey)
+        model.commit()
+        await model.settled()
+        #expect(model.notice == String(localized: "import.stale"))
+
+        model.setWallet("Cash", .skip)
+
+        #expect(model.notice == nil)
+    }
+
+    @Test func choicesAreIgnoredWhileCommitting() async throws {
+        let model = await opened(Self.previewJSON(duplicates: [Duplicate(id: "12")], unpaired: [Unpaired(id: "77")]))
+        api.setReply(.json(Self.resultJSON), for: Self.commitKey)
+        let gate = Gate()
+        api.setOnSend { _ in await gate.arrive() }
+        let before = model.decisions
+
+        model.commit()
+        await gate.waitUntilArrived()
+        model.setWallet("Cash", .skip)
+        model.setCategory("Coffee", .create(parentId: nil))
+        model.setDuplicate("12", .addSeparate)
+        model.setUnpaired("77", .skip)
+        model.setAllDuplicates(.addSeparate)
+        model.setAllUnpaired(.skip)
+        #expect(model.decisions == before)
+        gate.release()
+        await model.settled()
+
+        let result = try JSONCoding.decoder.decode(ImportResult.self, from: Data(Self.resultJSON.utf8))
+        #expect(model.phase == .done(result))
+        #expect(sync.count == 1)
+        #expect(previews().count == 1)
+
+        model.setWallet("Cash", .skip)
+        await model.settled()
+        #expect(model.phase == .done(result))
+        #expect(model.decisions == before)
+        #expect(previews().count == 1)
+    }
+
+    @Test func retryRerunsFailedPreview() async {
+        api.setReplies(
+            [.failure(.network(.notConnectedToInternet)), .json(Self.previewJSON(token: "tok-2"))], for: Self.previewKey)
+        let model = model()
+        model.open(Self.url)
+        await model.settled()
+        #expect(model.phase == .failed(APIError.network(.notConnectedToInternet).userMessage))
+
+        model.retry()
+        await model.settled()
+
+        #expect(model.phase == .preview)
+        #expect(model.preview?.previewToken == "tok-2")
+        #expect(previews().count == 2)
+    }
+
+    @Test func retryAfterCommitErrorReloadsPreview() async {
+        let model = await opened(Self.previewJSON())
+        api.setReply(.failure(.server(status: 500, message: "boom")), for: Self.commitKey)
+        model.commit()
+        await model.settled()
+        api.setReply(.json(Self.previewJSON(token: "tok-2")), for: Self.previewKey)
+
+        model.retry()
+        await model.settled()
+
+        #expect(model.phase == .preview)
+        #expect(model.preview?.previewToken == "tok-2")
+        #expect(commits().count == 1)
+    }
+
+    @Test func retryDoesNothingWithoutFile() async {
+        let model = model(reader: FixedImportFile(data: Data(count: (10 << 20) + 1)))
+        model.open(Self.url)
+        await model.settled()
+
+        model.retry()
+        await model.settled()
+
+        #expect(model.phase == .failed(String(localized: "import.error.fileTooLarge")))
+        #expect(api.requests.isEmpty)
+    }
+
+    @Test func readerSizeErrorShowsFileTooLarge() async {
+        let model = model(reader: TooLargeReader())
+
+        model.open(Self.url)
+        await model.settled()
+
+        #expect(model.phase == .failed(String(localized: "import.error.fileTooLarge")))
+        #expect(api.requests.isEmpty)
+    }
+
+    @Test func liveReaderRejectsLargeFileBeforeReading() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).xlsx")
+        try Data("abcd".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        await #expect(throws: ImportFileError.tooLarge) { try await LiveImportFileReader(maxSize: 3).read(url) }
+        #expect(try await LiveImportFileReader(maxSize: 4).read(url) == Data("abcd".utf8))
+    }
+
+    @Test func releasingModelCancelsWork() async {
+        api.setReply(.json(Self.previewJSON()), for: Self.previewKey)
+        let gate = Gate()
+        let cancelled = Mutex<Bool?>(nil)
+        api.setOnSend { _ in
+            await gate.arrive()
+            cancelled.withLock { $0 = Task.isCancelled }
+        }
+        var model: ImportFlowModel? = model()
+        weak let released = model
+
+        model?.open(Self.url)
+        await gate.waitUntilArrived()
+        model = nil
+        #expect(released == nil)
+        gate.release()
+        for _ in 0..<400 where cancelled.withLock({ $0 }) == nil { try? await Task.sleep(for: .milliseconds(5)) }
+
+        #expect(cancelled.withLock { $0 } == true)
     }
 
     @Test func cancelStopsWork() async {
