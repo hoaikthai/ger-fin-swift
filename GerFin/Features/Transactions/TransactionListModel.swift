@@ -79,7 +79,6 @@ final class TransactionListModel {
                 tx, categoryNames: categoryNames, currencies: currencies,
                 fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
-        let grouped = Dictionary(grouping: items) { calendar.startOfDay(for: $0.date) }
-        return grouped.keys.sorted(by: >).map { DaySection(id: $0, items: grouped[$0] ?? []) }
+        return DaySection.group(items, calendar: calendar)
     }
 }

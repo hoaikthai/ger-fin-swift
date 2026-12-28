@@ -9,6 +9,7 @@ final class TransferFormModel {
     private(set) var errorMessage: String?
     var description = ""
     var date: Date
+    var selectedEventId: String?
 
     private var storedFromId: String?
     private var storedToId: String?
@@ -19,6 +20,7 @@ final class TransferFormModel {
     @ObservationIgnored private let repository: TransactionRepository
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private var allEvents: [EventDTO] = []
 
     init(
         reader: LocalReader, repository: TransactionRepository,
@@ -68,6 +70,10 @@ final class TransferFormModel {
         storedFromId != nil && storedToId != nil && fromCurrency != toCurrency
     }
 
+    var eventOptions: [EventDTO] {
+        EventPickerOptions.make(events: allEvents, date: date, selectedId: selectedEventId, calendar: calendar)
+    }
+
     var latestDate: Date { now() }
 
     var descriptionError: String? {
@@ -86,6 +92,7 @@ final class TransferFormModel {
             let active = try reader.all(AccountDTO.self).filter(\.isActive)
             accounts = active.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             isAvailable = accounts.count >= 2
+            allEvents = try reader.events()
             fromAccountId = try TransactionFormModel.defaultAccountId(among: accounts, reader: reader)
             errorMessage = nil
         } catch {
@@ -102,7 +109,8 @@ final class TransferFormModel {
                 from: storedFromId, to: storedToId, amount: amount,
                 destinationAmount: needsReceivedAmount ? receivedAmount : nil,
                 description: text,
-                date: TransactionFormModel.savedDate(day: date, now: now(), calendar: calendar))
+                date: TransactionFormModel.savedDate(day: date, now: now(), calendar: calendar),
+                eventId: selectedEventId)
             errorMessage = nil
             return true
         } catch {

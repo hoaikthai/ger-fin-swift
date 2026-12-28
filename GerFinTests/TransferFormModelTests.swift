@@ -190,4 +190,32 @@ struct TransferFormModelTests {
         #expect(try TransferDetail.load(id: "a", reader: reader) == nil)
         #expect(try TransferDetail.load(id: "missing", reader: reader) == nil)
     }
+
+    @Test func transferSendsSelectedEventOnBothLegs() throws {
+        let model = try model(Self.accounts + Self.categories + [Fixtures.event("ev-1", name: "Trip")])
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-3"
+        model.amountText = "1000"
+        model.selectedEventId = "ev-1"
+        #expect(model.save())
+        #expect(try payload(0)["eventId"] == .string("ev-1"))
+        #expect(try payload(1)["eventId"] == .string("ev-1"))
+    }
+
+    @Test func transferWithoutEventOmitsIt() throws {
+        let model = try model(Self.accounts + Self.categories)
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-3"
+        model.amountText = "1000"
+        #expect(model.save())
+        #expect(try payload(0)["eventId"] == nil)
+    }
+
+    @Test func eventOptionsListActiveEventsOnly() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.event("a", name: "A", isArchived: true), Fixtures.event("b", name: "B"),
+            ])
+        #expect(model.eventOptions.map(\.id) == ["b"])
+    }
 }

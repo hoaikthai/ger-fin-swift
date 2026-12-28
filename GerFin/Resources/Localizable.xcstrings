@@ -254,6 +254,8 @@
     "recurring.resume" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Resume" } } } },
     "recurring.delete" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete recurring transaction" } } } },
     "recurring.delete.confirm" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this recurring transaction? Entries already created stay." } } } },
-    "validation.recurring.endBeforeNext" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the next due date" } } } }
+    "validation.recurring.endBeforeNext" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the next due date" } } } },
+    "validation.event.endBeforeStart" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "End date must not be before the start date" } } } },
+    "validation.event.nameTooLong" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Name must be 100 characters or fewer" } } } }
   }
 }

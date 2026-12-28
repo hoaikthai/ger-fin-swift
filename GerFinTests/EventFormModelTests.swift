@@ -1,0 +1,158 @@
+import Foundation
+import Testing
+
+@testable import GerFin
+
+@MainActor
+struct EventFormModelTests {
+    static let now = Fixtures.date("2026-12-10T10:00:00Z")
+
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    let store: LocalStore
+    let repository: EventRepository
+
+    init() throws {
+        store = try Fixtures.store()
+        let writer = ChangeWriter(store: store)
+        repository = EventRepository(
+            store: store, writer: writer, transactions: TransactionRepository(store: store, writer: writer),
+            makeId: { "ev-new" })
+    }
+
+    private func model(_ rows: [any SyncDTO] = [], editing: String? = nil) throws -> EventFormModel {
+        try Fixtures.seed(store, rows)
+        let reader = LocalReader(store: store)
+        let event = try editing.flatMap { id in try reader.events().first { $0.id == id } }
+        return EventFormModel(
+            reader: reader, repository: repository, editing: event, now: { Self.now }, calendar: Self.calendar)
+    }
+
+    private func payload() throws -> [String: JSONValue] {
+        guard case .object(let body) = try #require(try store.changes().last).payloadValue() else { return [:] }
+        return body
+    }
+
+    @Test func emptyOrBlankNameCannotSave() throws {
+        let model = try model()
+        #expect(!model.canSave)
+        model.name = "   "
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func nameOf100CharactersSavesAnd101DoesNot() throws {
+        let model = try model()
+        model.name = String(repeating: "a", count: 100)
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+        model.name = String(repeating: "a", count: 101)
+        #expect(model.nameError != nil)
+        #expect(!model.canSave)
+        #expect(!model.save())
+    }
+
+    @Test func endBeforeStartIsRejectedOnlyWithDates() throws {
+        let model = try model()
+        model.name = "Trip"
+        model.startDate = Fixtures.date("2026-12-10T00:00:00Z")
+        model.endDate = Fixtures.date("2026-12-09T00:00:00Z")
+        #expect(model.dateError == nil)
+        model.hasDates = true
+        #expect(model.dateError != nil)
+        #expect(!model.canSave)
+        model.endDate = Fixtures.date("2026-12-10T08:00:00Z")
+        #expect(model.dateError == nil)
+        #expect(model.canSave)
+    }
+
+    @Test func createSendsTrimmedNameAndDates() throws {
+        let model = try model()
+        model.name = "  Trip  "
+        model.hasDates = true
+        model.startDate = Fixtures.date("2026-12-10T00:00:00Z")
+        model.endDate = Fixtures.date("2026-12-12T00:00:00Z")
+        #expect(model.save())
+        let body = try payload()
+        #expect(body["name"] == .string("Trip"))
+        #expect(body["startDate"] == .date(Fixtures.date("2026-12-10T12:00:00Z")))
+        #expect(body["endDate"] == .date(Fixtures.date("2026-12-12T12:00:00Z")))
+    }
+
+    @Test func createWithoutDatesOmitsThem() throws {
+        let model = try model()
+        model.name = "Trip"
+        #expect(model.save())
+        let body = try payload()
+        #expect(body["startDate"] == nil)
+        #expect(body["endDate"] == nil)
+    }
+
+    @Test func serverDuplicateIsNotAFormError() throws {
+        let model = try model([Fixtures.event("e", name: "Trip")])
+        model.name = "Trip"
+        #expect(model.nameError == nil)
+        #expect(model.canSave)
+        #expect(model.save())
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func editLoadsValuesAndUnlinkCount() throws {
+        let model = try model(
+            [
+                Fixtures.event("e", name: "Trip", start: "2026-12-01T12:00:00Z", end: "2026-12-03T12:00:00Z", isArchived: true),
+                Fixtures.transaction("t1", eventId: "e"),
+                Fixtures.transaction("t2", eventId: "e"),
+                Fixtures.transaction("t3"),
+            ], editing: "e")
+        #expect(model.isEditing)
+        #expect(model.name == "Trip")
+        #expect(model.hasDates)
+        #expect(model.startDate == Fixtures.date("2026-12-01T00:00:00Z"))
+        #expect(model.endDate == Fixtures.date("2026-12-03T00:00:00Z"))
+        #expect(model.isArchived)
+        #expect(model.unlinkCount == 2)
+        #expect(!model.canSave)
+    }
+
+    @Test func editSendsOnlyChangedFields() throws {
+        let model = try model([Fixtures.event("e", name: "Trip")], editing: "e")
+        model.name = "Holiday"
+        #expect(model.save())
+        let body = try payload()
+        #expect(body["name"] == .string("Holiday"))
+        #expect(body["isArchived"] == nil)
+        #expect(body["startDate"] == nil)
+    }
+
+    @Test func clearingDatesSendsClear() throws {
+        let model = try model(
+            [Fixtures.event("e", start: "2026-12-01T12:00:00Z", end: "2026-12-03T12:00:00Z")], editing: "e")
+        model.hasDates = false
+        #expect(model.save())
+        #expect(try payload()["clearDates"] == .bool(true))
+    }
+
+    @Test func archivingSendsFlag() throws {
+        let model = try model([Fixtures.event("e")], editing: "e")
+        model.isArchived = true
+        #expect(model.save())
+        #expect(try payload()["isArchived"] == .bool(true))
+    }
+
+    @Test func deleteRemovesEventAndUnlinksTransactions() throws {
+        let model = try model([Fixtures.event("e"), Fixtures.transaction("t1", eventId: "e")], editing: "e")
+        #expect(model.delete())
+        #expect(try LocalReader(store: store).events().isEmpty)
+        #expect(try LocalReader(store: store).transaction(id: "t1")?.eventId == nil)
+    }
+
+    @Test func deleteWithoutEditingDoesNothing() throws {
+        #expect(!(try model().delete()))
+    }
+}

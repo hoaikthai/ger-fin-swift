@@ -16,6 +16,7 @@ final class TransactionFormModel {
     var repeatFrequency: RecurrenceFrequency?
     var endDate: Date?
     var isExcludedFromReports = false
+    var selectedEventId: String?
 
     private var storedType: TransactionType
     private var storedAmountText = ""
@@ -30,6 +31,7 @@ final class TransactionFormModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var allCategories: [CategoryDTO] = []
+    @ObservationIgnored private var allEvents: [EventDTO] = []
     @ObservationIgnored private var usage: [String: Int] = [:]
     @ObservationIgnored private var hiddenIds: Set<String> = []
 
@@ -78,6 +80,10 @@ final class TransactionFormModel {
 
     var amount: Decimal? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
 
+    var eventOptions: [EventDTO] {
+        EventPickerOptions.make(events: allEvents, date: date, selectedId: selectedEventId, calendar: calendar)
+    }
+
     var latestDate: Date { max(now(), original?.transactionDate ?? .distantPast) }
 
     var showsRepeat: Bool { !isEditing && recurring != nil }
@@ -113,6 +119,7 @@ final class TransactionFormModel {
         do {
             allCategories = try reader.all(CategoryDTO.self)
             hiddenIds = try reader.hiddenCategoryIds()
+            allEvents = try reader.events()
             let allAccounts = try reader.all(AccountDTO.self)
             let start = calendar.date(byAdding: .day, value: -Self.usageWindowDays, to: now()) ?? now()
             usage = Dictionary(grouping: try reader.transactions(from: start, to: .distantFuture), by: \.categoryId)
@@ -133,6 +140,7 @@ final class TransactionFormModel {
                 description = row.description
                 date = row.transactionDate
                 isExcludedFromReports = row.isExcludedFromReports
+                selectedEventId = reader.liveEventId(of: row, events: allEvents)
             } else {
                 accounts = allAccounts.filter(\.isActive).sortedByName()
                 isAvailable = !accounts.isEmpty
@@ -156,6 +164,7 @@ final class TransactionFormModel {
                     type: type, amount: signed(amount), description: savedDescription,
                     categoryId: categoryId, accountId: accountId, date: savedDate,
                     isExcludedFromReports: isExcludedFromReports,
+                    eventId: selectedEventId,
                     recurringTransactionId: try createTemplate(
                         amount: amount, categoryId: categoryId,
                         accountId: accountId)?.id)
@@ -244,10 +253,14 @@ final class TransactionFormModel {
         if accountId != original.accountId { edit.accountId = accountId }
         if !calendar.isDate(date, inSameDayAs: original.transactionDate) { edit.date = savedDate }
         if isExcludedFromReports != original.isExcludedFromReports { edit.isExcludedFromReports = isExcludedFromReports }
+        let originalEventId = reader.liveEventId(of: original, events: allEvents)
+        if selectedEventId != originalEventId {
+            edit.eventId = selectedEventId.map { .set($0) } ?? .clear
+        }
         let isEmpty =
             edit.type == nil && edit.amount == nil && edit.description == nil
             && edit.categoryId == nil && edit.accountId == nil && edit.date == nil
-            && edit.isExcludedFromReports == nil
+            && edit.isExcludedFromReports == nil && edit.eventId == nil
         return isEmpty ? nil : edit
     }
 

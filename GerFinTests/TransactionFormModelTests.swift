@@ -527,4 +527,71 @@ struct TransactionFormModelTests {
 
         #expect(model.repeatFrequency == .weekly)
     }
+
+    @Test func createSendsSelectedEvent() throws {
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [Fixtures.event("ev-1", name: "Trip")])
+        model.categoryId = "food"
+        model.amountText = "50000"
+        model.selectedEventId = "ev-1"
+        #expect(model.save())
+        let body = try #require(try store.changes().last).payloadValue()
+        #expect(body["eventId"] == .string("ev-1"))
+    }
+
+    @Test func createWithoutEventOmitsIt() throws {
+        let model = try repeatModel(Self.accounts + Self.categories)
+        model.categoryId = "food"
+        model.amountText = "50000"
+        #expect(model.save())
+        let body = try #require(try store.changes().last).payloadValue()
+        #expect(body["eventId"] == nil)
+    }
+
+    @Test func editLoadsLinkedEvent() throws {
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [
+                Fixtures.event("ev-1", name: "Trip"),
+                Fixtures.transaction("tx-1", account: "acc-1", category: "food", eventId: "ev-1"),
+            ], editingId: "tx-1")
+        #expect(model.selectedEventId == "ev-1")
+        #expect(!model.canSave)
+    }
+
+    @Test func deletedEventLoadsAsNone() throws {
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("tx-1", account: "acc-1", category: "food", eventId: "gone")
+            ], editingId: "tx-1")
+        #expect(model.selectedEventId == nil)
+        #expect(!model.canSave)
+    }
+
+    @Test func changingEventSendsSetAndClear() throws {
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [
+                Fixtures.event("ev-1", name: "Trip"),
+                Fixtures.transaction("tx-1", account: "acc-1", category: "food"),
+            ], editingId: "tx-1")
+        model.selectedEventId = "ev-1"
+        #expect(model.canSave)
+        #expect(model.save())
+        let set = try #require(try store.changes().last).payloadValue()
+        #expect(set["eventId"] == .string("ev-1"))
+        #expect(set["clearEventId"] == .bool(false))
+
+        let reloaded = try repeatModel([], editingId: "tx-1")
+        reloaded.selectedEventId = nil
+        #expect(reloaded.save())
+        let cleared = try #require(try store.changes().last).payloadValue()
+        #expect(cleared["clearEventId"] == .bool(true))
+    }
+
+    @Test func eventOptionsListActiveEventsOnly() throws {
+        let model = try repeatModel(
+            Self.accounts + Self.categories + [
+                Fixtures.event("a", name: "A", isArchived: true), Fixtures.event("b", name: "B"),
+            ])
+        #expect(model.eventOptions.map(\.id) == ["b"])
+    }
 }
