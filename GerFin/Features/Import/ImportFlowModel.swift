@@ -1,0 +1,259 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class ImportFlowModel {
+    enum Phase: Equatable {
+        case idle, reading, previewing, preview, committing
+        case done(ImportResult)
+        case failed(String)
+    }
+
+    static let maxFileSize = 10 << 20
+
+    private(set) var phase: Phase = .idle
+    private(set) var preview: ImportPreview?
+    private(set) var decisions = ImportDecisions()
+    private(set) var notice: String?
+    private(set) var isDryRunPending = false
+
+    @ObservationIgnored private let api: any APIClient
+    @ObservationIgnored private let reader: any ImportFileReading
+    @ObservationIgnored private let source: String
+    @ObservationIgnored private let timeZone: String
+    @ObservationIgnored private let syncNow: @MainActor () async -> Void
+    @ObservationIgnored private let debounce: Duration
+    @ObservationIgnored private var file: Data?
+    @ObservationIgnored private var filename = ""
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var debounceTask: Task<Void, Never>?
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+
+    init(
+        api: any APIClient, reader: any ImportFileReading, source: String = "moneylover",
+        timeZone: String = TimeZone.current.identifier, syncNow: @escaping @MainActor () async -> Void,
+        debounce: Duration = .milliseconds(400)
+    ) {
+        self.api = api
+        self.reader = reader
+        self.source = source
+        self.timeZone = timeZone
+        self.syncNow = syncNow
+        self.debounce = debounce
+    }
+
+    var importCount: Int {
+        guard let preview else { return 0 }
+        var count = preview.summary.rowsToImport
+        for entry in preview.duplicates {
+            let choice = duplicateChoice(for: entry)
+            guard choice != entry.choice else { continue }
+            let rows = entry.pairRow == nil ? 1 : 2
+            count += choice == .addSeparate ? rows : -rows
+        }
+        for leg in preview.transfers.unpairedLegs {
+            let choice = unpairedChoice(for: leg)
+            guard choice != leg.choice else { continue }
+            count += choice == .import ? 1 : -1
+        }
+        return count
+    }
+
+    var canCommit: Bool {
+        phase == .preview && preview != nil && !isDryRunPending
+    }
+
+    func duplicateChoice(for entry: ImportPreview.DuplicateEntry) -> DuplicateChoice {
+        decisions.duplicates.exceptions[entry.row.sourceId] ?? decisions.duplicates.defaultChoice ?? entry.choice
+    }
+
+    func unpairedChoice(for leg: ImportPreview.UnpairedLeg) -> UnpairedChoice {
+        decisions.unpairedLegs.exceptions[leg.row.sourceId] ?? decisions.unpairedLegs.defaultChoice ?? leg.choice
+    }
+
+    func open(_ url: URL) {
+        reset()
+        tasks = []
+        phase = .reading
+        filename = url.lastPathComponent
+        let current = generation
+        let reader = reader
+        track(
+            Task { [weak self] in
+                let data: Data
+                do {
+                    data = try await reader.read(url)
+                } catch {
+                    self?.fail(String(localized: "import.error.unreadable"), generation: current)
+                    return
+                }
+                self?.received(data, generation: current)
+            })
+    }
+
+    func setWallet(_ name: String, _ choice: WalletChoice) {
+        decisions.wallets[name] = choice
+        scheduleDryRun()
+    }
+
+    func setCategory(_ name: String, _ choice: CategoryChoice) {
+        decisions.categories[name] = choice
+        scheduleDryRun()
+    }
+
+    func setDuplicate(_ sourceId: String, _ choice: DuplicateChoice) {
+        decisions.duplicates.exceptions[sourceId] = choice
+    }
+
+    func setUnpaired(_ sourceId: String, _ choice: UnpairedChoice) {
+        decisions.unpairedLegs.exceptions[sourceId] = choice
+    }
+
+    func setAllDuplicates(_ choice: DuplicateChoice) {
+        decisions.duplicates = Exceptions(defaultChoice: choice)
+    }
+
+    func setAllUnpaired(_ choice: UnpairedChoice) {
+        decisions.unpairedLegs = Exceptions(defaultChoice: choice)
+    }
+
+    func commit() {
+        guard canCommit, let file, let token = preview?.previewToken else { return }
+        notice = nil
+        phase = .committing
+        generation += 1
+        let current = generation
+        let api = api
+        let endpoint = ImportEndpoints.commit(
+            source: source, file: file, filename: filename, timeZone: timeZone, decisions: decisions,
+            previewToken: token)
+        track(
+            Task { [weak self] in
+                do {
+                    let result = try await api.send(endpoint)
+                    guard let syncNow = self?.finish(result, generation: current) else { return }
+                    await syncNow()
+                } catch {
+                    self?.commitFailed(Self.apiError(error), generation: current)
+                }
+            })
+    }
+
+    func cancel() {
+        reset()
+        phase = .idle
+    }
+
+    func settled() async {
+        var index = 0
+        while index < tasks.count {
+            await tasks[index].value
+            index += 1
+        }
+    }
+
+    private func reset() {
+        generation += 1
+        debounceTask?.cancel()
+        debounceTask = nil
+        for task in tasks { task.cancel() }
+        file = nil
+        filename = ""
+        preview = nil
+        decisions = ImportDecisions()
+        notice = nil
+        isDryRunPending = false
+    }
+
+    private func track(_ task: Task<Void, Never>) {
+        tasks.append(task)
+    }
+
+    private func isCurrent(_ value: Int) -> Bool {
+        value == generation && !Task.isCancelled
+    }
+
+    private func received(_ data: Data, generation current: Int) {
+        guard isCurrent(current) else { return }
+        guard data.count <= Self.maxFileSize else {
+            phase = .failed(String(localized: "import.error.fileTooLarge"))
+            return
+        }
+        file = data
+        runDryRun()
+    }
+
+    private func fail(_ message: String, generation current: Int) {
+        guard isCurrent(current) else { return }
+        phase = .failed(message)
+    }
+
+    private func scheduleDryRun() {
+        guard file != nil else { return }
+        isDryRunPending = true
+        debounceTask?.cancel()
+        let debounce = debounce
+        let task = Task { [weak self] in
+            do {
+                try await Task.sleep(for: debounce)
+            } catch {
+                return
+            }
+            self?.runDryRun()
+        }
+        debounceTask = task
+        track(task)
+    }
+
+    private func runDryRun() {
+        guard !Task.isCancelled, let file else { return }
+        debounceTask = nil
+        isDryRunPending = false
+        generation += 1
+        let current = generation
+        phase = .previewing
+        let api = api
+        let endpoint = ImportEndpoints.preview(
+            source: source, file: file, filename: filename, timeZone: timeZone, decisions: decisions)
+        track(
+            Task { [weak self] in
+                do {
+                    let preview = try await api.send(endpoint)
+                    self?.show(preview, generation: current)
+                } catch {
+                    self?.fail(Self.apiError(error).userMessage, generation: current)
+                }
+            })
+    }
+
+    private func show(_ newPreview: ImportPreview, generation current: Int) {
+        guard isCurrent(current) else { return }
+        preview = newPreview
+        let duplicateIds = Set(newPreview.duplicates.map(\.row.sourceId))
+        decisions.duplicates.exceptions = decisions.duplicates.exceptions.filter { duplicateIds.contains($0.key) }
+        let legIds = Set(newPreview.transfers.unpairedLegs.map(\.row.sourceId))
+        decisions.unpairedLegs.exceptions = decisions.unpairedLegs.exceptions.filter { legIds.contains($0.key) }
+        phase = .preview
+    }
+
+    private func finish(_ result: ImportResult, generation current: Int) -> (@MainActor () async -> Void)? {
+        guard isCurrent(current) else { return nil }
+        phase = .done(result)
+        return syncNow
+    }
+
+    private func commitFailed(_ error: APIError, generation current: Int) {
+        guard isCurrent(current) else { return }
+        if case .server(status: 409, _) = error {
+            runDryRun()
+            notice = String(localized: "import.stale")
+        } else {
+            phase = .failed(error.userMessage)
+        }
+    }
+
+    private static func apiError(_ error: any Error) -> APIError {
+        (error as? APIError) ?? .invalidResponse
+    }
+}
