@@ -45,7 +45,7 @@ struct ImportChoiceListView: View {
                 bulkButtons
             }
         }
-        .task(id: model.preview) {
+        .task(id: model.previewRevision) {
             guard let preview = model.preview else { return }
             let kind = kind
             index = await Task.detached {
@@ -129,13 +129,14 @@ struct ImportChoiceListView: View {
             for entry in preview.duplicates {
                 let choice = model.duplicateChoice(for: entry)
                 states[entry.row.sourceId] = RowState(
-                    isOn: choice == .addSeparate, isChanged: choice != entry.choice, detail: entry.existing.description)
+                    isOn: choice == .addSeparate, isChanged: model.isDuplicateChanged(entry.row.sourceId),
+                    detail: entry.existing.description)
             }
         case .unpaired:
             for leg in preview.transfers.unpairedLegs {
                 let choice = model.unpairedChoice(for: leg)
                 states[leg.row.sourceId] = RowState(
-                    isOn: choice == .import, isChanged: choice != leg.choice, detail: ImportText.reason(leg.reason))
+                    isOn: choice == .import, isChanged: model.isUnpairedChanged(leg.row.sourceId), detail: ImportText.reason(leg.reason))
             }
         }
         return states

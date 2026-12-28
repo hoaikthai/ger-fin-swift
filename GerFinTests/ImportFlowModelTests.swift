@@ -192,6 +192,57 @@ struct ImportFlowModelTests {
         #expect(try body(previews().last).contains(decisionsField(ImportDecisions(wallets: expected))))
     }
 
+    @Test func previewRevisionCountsShownPreviews() async {
+        let model = await opened(Self.previewJSON())
+        #expect(model.previewRevision == 1)
+
+        model.setWallet("Cash", .skip)
+        await model.settled()
+        #expect(model.previewRevision == 2)
+
+        api.setReply(.failure(.network(.timedOut)), for: Self.previewKey)
+        model.setWallet("Cash", .create)
+        await model.settled()
+        #expect(model.previewRevision == 2)
+    }
+
+    @Test func changedOnlyComparesWithFirstPreview() async {
+        let model = await opened(
+            Self.previewJSON(duplicates: [Duplicate(id: "12"), Duplicate(id: "13")], unpaired: [Unpaired(id: "77")]))
+        model.setDuplicate("12", .addSeparate)
+        model.setUnpaired("77", .skip)
+        #expect(model.isDuplicateChanged("12"))
+        #expect(!model.isDuplicateChanged("13"))
+        #expect(model.isUnpairedChanged("77"))
+        api.setReply(
+            .json(
+                Self.previewJSON(
+                    token: "tok-2",
+                    duplicates: [
+                        Duplicate(id: "12", choice: .addSeparate), Duplicate(id: "13"),
+                        Duplicate(id: "14", choice: .addSeparate),
+                    ],
+                    unpaired: [Unpaired(id: "77", choice: .skip)])),
+            for: Self.previewKey)
+
+        model.setWallet("Cash", .skip)
+        await model.settled()
+
+        #expect(model.isDuplicateChanged("12"))
+        #expect(!model.isDuplicateChanged("13"))
+        #expect(!model.isDuplicateChanged("14"))
+        #expect(model.isUnpairedChanged("77"))
+
+        model.setDuplicate("14", .keepExisting)
+        model.setUnpaired("77", .import)
+        #expect(model.isDuplicateChanged("14"))
+        #expect(!model.isUnpairedChanged("77"))
+
+        model.setAllDuplicates(.keepExisting)
+        #expect(!model.isDuplicateChanged("12"))
+        #expect(model.isDuplicateChanged("14"))
+    }
+
     @Test func staleResponseIsDropped() async {
         let model = await opened(Self.previewJSON())
         let gate = Gate()

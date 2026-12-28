@@ -18,6 +18,7 @@ final class ImportFlowModel {
     private(set) var decisions = ImportDecisions()
     private(set) var notice: String?
     private(set) var isDryRunPending = false
+    private(set) var previewRevision = 0
 
     @ObservationIgnored private let api: any APIClient
     @ObservationIgnored private let reader: any ImportFileReading
@@ -32,6 +33,10 @@ final class ImportFlowModel {
     @ObservationIgnored private var dryRunTask: Task<Void, Never>?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var commitFailed = false
+    @ObservationIgnored private var baselineDuplicateChoices: [String: DuplicateChoice] = [:]
+    @ObservationIgnored private var baselineUnpairedChoices: [String: UnpairedChoice] = [:]
+    @ObservationIgnored private var previewDuplicateChoices: [String: DuplicateChoice] = [:]
+    @ObservationIgnored private var previewUnpairedChoices: [String: UnpairedChoice] = [:]
 
     init(
         api: any APIClient, reader: any ImportFileReading, source: String = "moneylover",
@@ -85,6 +90,22 @@ final class ImportFlowModel {
 
     func unpairedChoice(for leg: ImportPreview.UnpairedLeg) -> UnpairedChoice {
         decisions.unpairedLegs.exceptions[leg.row.sourceId] ?? decisions.unpairedLegs.defaultChoice ?? leg.choice
+    }
+
+    func isDuplicateChanged(_ sourceId: String) -> Bool {
+        guard let baseline = baselineDuplicateChoices[sourceId] else { return false }
+        let current =
+            decisions.duplicates.exceptions[sourceId] ?? decisions.duplicates.defaultChoice
+            ?? previewDuplicateChoices[sourceId] ?? baseline
+        return current != baseline
+    }
+
+    func isUnpairedChanged(_ sourceId: String) -> Bool {
+        guard let baseline = baselineUnpairedChoices[sourceId] else { return false }
+        let current =
+            decisions.unpairedLegs.exceptions[sourceId] ?? decisions.unpairedLegs.defaultChoice
+            ?? previewUnpairedChoices[sourceId] ?? baseline
+        return current != baseline
     }
 
     func open(_ url: URL) {
@@ -209,6 +230,10 @@ final class ImportFlowModel {
         notice = nil
         isDryRunPending = false
         commitFailed = false
+        baselineDuplicateChoices = [:]
+        baselineUnpairedChoices = [:]
+        previewDuplicateChoices = [:]
+        previewUnpairedChoices = [:]
     }
 
     private func track(_ task: Task<Void, Never>) {
@@ -277,6 +302,13 @@ final class ImportFlowModel {
     private func show(_ newPreview: ImportPreview, generation current: Int) {
         guard isCurrent(current) else { return }
         preview = newPreview
+        previewRevision += 1
+        previewDuplicateChoices = Dictionary(
+            newPreview.duplicates.map { ($0.row.sourceId, $0.choice) }, uniquingKeysWith: { first, _ in first })
+        previewUnpairedChoices = Dictionary(
+            newPreview.transfers.unpairedLegs.map { ($0.row.sourceId, $0.choice) }, uniquingKeysWith: { first, _ in first })
+        baselineDuplicateChoices.merge(previewDuplicateChoices) { first, _ in first }
+        baselineUnpairedChoices.merge(previewUnpairedChoices) { first, _ in first }
         let duplicateIds = Set(newPreview.duplicates.map(\.row.sourceId))
         decisions.duplicates.exceptions = decisions.duplicates.exceptions.filter { duplicateIds.contains($0.key) }
         let legIds = Set(newPreview.transfers.unpairedLegs.map(\.row.sourceId))
