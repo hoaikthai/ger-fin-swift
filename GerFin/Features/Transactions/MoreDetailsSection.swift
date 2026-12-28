@@ -7,6 +7,8 @@ struct MoreDetailsSection: View {
     var accounts: [AccountDTO] = []
     var accountId: Binding<String?>?
     var isExcludedFromReports: Binding<Bool>?
+    var events: [EventDTO] = []
+    var eventId: Binding<String?>?
     var repeatFrequency: Binding<RecurrenceFrequency?>?
     var endDate: Binding<Date?>?
     var nextDueDate: Date?
@@ -18,6 +20,7 @@ struct MoreDetailsSection: View {
         description: Binding<String>, date: Binding<Date>, latestDate: Date,
         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
         isExcludedFromReports: Binding<Bool>? = nil,
+        events: [EventDTO] = [], eventId: Binding<String?>? = nil,
         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
         nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false
     ) {
@@ -27,6 +30,8 @@ struct MoreDetailsSection: View {
         self.accounts = accounts
         self.accountId = accountId
         self.isExcludedFromReports = isExcludedFromReports
+        self.events = events
+        self.eventId = eventId
         self.repeatFrequency = repeatFrequency
         self.endDate = endDate
         self.nextDueDate = nextDueDate
@@ -46,6 +51,9 @@ struct MoreDetailsSection: View {
         var result = base
         if let frequency = repeatFrequency?.wrappedValue {
             result = String(localized: "transactions.moreDetails.summary \(base) \(Self.title(frequency))")
+        }
+        if let name = events.first(where: { $0.id == eventId?.wrappedValue })?.name {
+            result = String(localized: "transactions.moreDetails.summary \(result) \(name)")
         }
         guard isExcludedFromReports?.wrappedValue == true else { return result }
         let excluded = String(localized: "transactions.excludedFromReports")
@@ -75,6 +83,18 @@ struct MoreDetailsSection: View {
                     }
                 }
                 DatePicker("transactions.date", selection: $date, in: ...latestDate, displayedComponents: .date)
+                if let eventId {
+                    LabeledContent("transactions.event") {
+                        Picker("transactions.event", selection: eventId) {
+                            Text("transactions.event.none").tag(String?.none)
+                            ForEach(events, id: \.id) { event in
+                                Text(event.name).tag(Optional(event.id))
+                            }
+                        }
+                        .labelsHidden()
+                        .accessibilityIdentifier("transaction.event")
+                    }
+                }
                 if let isExcludedFromReports {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle("transactions.excludeFromReports", isOn: isExcludedFromReports)

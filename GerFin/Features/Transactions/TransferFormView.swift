@@ -29,6 +29,7 @@ struct TransferFormView: View {
                 }
                 MoreDetailsSection(
                     description: $model.description, date: $model.date, latestDate: model.latestDate,
+                    events: model.eventOptions, eventId: $model.selectedEventId,
                     descriptionError: model.descriptionError)
             }
         }
