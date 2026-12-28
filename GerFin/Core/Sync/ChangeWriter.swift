@@ -111,6 +111,28 @@ final class ChangeWriter {
         try commit()
     }
 
+    @discardableResult
+    func dropEventFromUnsentTransfers(_ eventId: String) throws -> Set<String> {
+        var clearedLegs: Set<String> = []
+        for change in try store.changes()
+        where change.changeTarget == .transfer && change.changeKind == .create && change.isUnsent {
+            guard case .object(var body) = try change.payloadValue(), body["eventId"] == .string(eventId) else { continue }
+            let legIds = change.rowIds
+            body.removeValue(forKey: "eventId")
+            try change.setPayload(.object(body))
+            for id in legIds {
+                guard let record = try store.record(.transaction, id: id) else { continue }
+                var row = try record.decoded(TransactionDTO.self)
+                guard row.eventId == eventId else { continue }
+                row.eventId = nil
+                record.apply(try StoredRow(row))
+                clearedLegs.insert(id)
+            }
+        }
+        try commit()
+        return clearedLegs
+    }
+
     /// Re-queues a failed change and the changes it blocked. Ignores changes that are not failed.
     func retry(seq: Int64) throws {
         guard let change = try store.change(seq: seq), change.changeStatus == .failed else { return }

@@ -76,6 +76,7 @@ final class EventRepository {
 
     func delete(_ id: String) throws {
         _ = try liveRow(id)
+        try writer.dropEventFromUnsentTransfers(id)
         for record in try store.records(.transaction) where !record.deletedLocally {
             if try record.decoded(TransactionDTO.self).eventId == id {
                 try transactions.update(record.rowId, TransactionRepository.Edit(eventId: .clear))

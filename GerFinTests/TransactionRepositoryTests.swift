@@ -188,6 +188,49 @@ struct TransactionRepositoryTests {
         #expect(body["eventId"] == .null)
     }
 
+    private func queued() throws -> [String] {
+        try store.changes().map { "\($0.changeKind.rawValue) \($0.changeTarget.rawValue) \($0.rowId)" }
+    }
+
+    @Test func linkToLaterUnsentEventIsQueuedAfterTheEventCreate() throws {
+        let tx = try repository.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c",
+            accountId: "a", date: Fixtures.date("2026-10-09T12:00:00Z"))
+        try ChangeWriter(store: store).create(Fixtures.event("ev-1"), body: .object(["name": .string("Trip")]))
+
+        try repository.update(tx.id, TransactionRepository.Edit(eventId: .set("ev-1")))
+
+        #expect(try queued() == ["create transaction \(tx.id)", "create event ev-1", "update transaction \(tx.id)"])
+        try #require(try store.changes().count == 3)
+        #expect(try payload(0)["eventId"] == nil)
+        #expect(try payload(2)["eventId"] == .string("ev-1"))
+    }
+
+    @Test func linkToLaterUnsentEventMovesAnEarlierUpdateAfterTheEventCreate() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        try repository.update("t1", TransactionRepository.Edit(description: "edited"))
+        try ChangeWriter(store: store).create(Fixtures.event("ev-1"), body: .object(["name": .string("Trip")]))
+
+        try repository.update("t1", TransactionRepository.Edit(eventId: .set("ev-1")))
+
+        #expect(try queued() == ["create event ev-1", "update transaction t1"])
+        try #require(try store.changes().count == 2)
+        #expect(try payload(1)["description"] == .string("edited"))
+        #expect(try payload(1)["eventId"] == .string("ev-1"))
+    }
+
+    @Test func linkToSyncedEventStillMergesIntoTheCreate() throws {
+        try Fixtures.seed(store, [Fixtures.event("ev-1")])
+        let tx = try repository.create(
+            type: .expense, amount: -1, description: "a", categoryId: "c",
+            accountId: "a", date: Fixtures.date("2026-10-09T12:00:00Z"))
+
+        try repository.update(tx.id, TransactionRepository.Edit(eventId: .set("ev-1")))
+
+        #expect(try queued() == ["create transaction \(tx.id)"])
+        #expect(try payload(0)["eventId"] == .string("ev-1"))
+    }
+
     @Test func setThenClearBeforeSyncMergesIntoNeutralClear() throws {
         try Fixtures.seed(store, [Fixtures.transaction("t1")])
         try repository.update("t1", TransactionRepository.Edit(eventId: .set("ev-1")))

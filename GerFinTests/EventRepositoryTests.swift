@@ -117,6 +117,36 @@ struct EventRepositoryTests {
         #expect(body["clearEventId"] == .bool(true))
     }
 
+    @Test func deleteUnsentEventUsedByUnsentTransferDropsItFromTheTransfer() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+                Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+            ])
+        let writer = ChangeWriter(store: store)
+        let transactions = TransactionRepository(store: store, writer: writer)
+        let events = EventRepository(store: store, writer: writer, transactions: transactions, makeId: { "ev-new" })
+        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false)
+        let legs = try transactions.transfer(
+            from: "acc-1", to: "acc-2", amount: 100, description: "Move",
+            date: Fixtures.date("2026-12-02T00:00:00Z"), eventId: "ev-new")
+
+        try events.delete("ev-new")
+
+        let changes = try store.changes()
+        #expect(changes.count == 1)
+        #expect(changes.first?.changeTarget == .transfer)
+        let body = try #require(changes.first).payloadValue()
+        #expect(body["eventId"] == nil)
+        #expect(body["relatedId"] == .string(legs.destination.id))
+        for id in [legs.source.id, legs.destination.id] {
+            let row = try #require(try store.record(.transaction, id: id)).decoded(TransactionDTO.self)
+            #expect(row.eventId == nil)
+        }
+        #expect(try store.record(.event, id: "ev-new") == nil)
+    }
+
     @Test func updateWithoutChangesQueuesNothing() throws {
         try Fixtures.seed(store, [Fixtures.event("e1")])
         try repository.update("e1", EventRepository.Edit())

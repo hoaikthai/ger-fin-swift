@@ -105,8 +105,12 @@ final class TransactionRepository {
             row.isExcludedFromReports = isExcludedFromReports
             changes["isExcludedFromReports"] = .bool(isExcludedFromReports)
         }
+        var linksPendingEvent = false
         switch edit.eventId {
         case .set(let eventId):
+            linksPendingEvent = try store.changes(forRow: eventId).contains {
+                $0.changeTarget == .event && $0.changeKind == .create
+            }
             row.eventId = eventId
             changes["eventId"] = .string(eventId)
             changes["clearEventId"] = .bool(false)
@@ -117,7 +121,8 @@ final class TransactionRepository {
         case nil:
             break
         }
-        try writer.update(row, changes: .object(changes))
+        try writer.update(
+            row, changes: .object(changes), mergesIntoCreate: !linksPendingEvent, requeuesAtEnd: linksPendingEvent)
     }
 
     func delete(_ id: String) throws {
