@@ -17,6 +17,7 @@ struct EmojiPicker: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
+                    searchField
                     otherField
                     ForEach(EmojiCatalog.search(query)) { section in
                         sectionView(section)
@@ -26,9 +27,20 @@ struct EmojiPicker: View {
             }
             .navigationTitle("emoji.title")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: Text("emoji.search"))
-            .searchPresentationToolbarBehavior(.avoidHidingContent)
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("emoji.search", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier("emoji.search")
+        }
+        .padding(10)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var otherField: some View {
