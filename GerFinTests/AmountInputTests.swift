@@ -132,6 +132,8 @@ struct AmountInputTests {
 
     @Test func rawFromEditingRemovesPastedGrouping() {
         #expect(AmountInput.raw(fromEditing: "1,250,000", wholeOnly: true) == "1250000")
+        #expect(AmountInput.raw(fromEditing: "1,250", wholeOnly: true) == "1250")
+        #expect(AmountInput.raw(fromEditing: "1,250", wholeOnly: false) == "1.25")
         #expect(AmountInput.raw(fromEditing: "1,250.5", wholeOnly: false) == "1250.5")
     }
 

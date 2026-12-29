@@ -41,7 +41,8 @@ enum AmountInput {
 
     static func raw(fromEditing typed: String, wholeOnly: Bool) -> String {
         let commas = typed.filter { $0 == "," }.count
-        let ungrouped = commas > 1 || typed.contains(".") ? typed.replacingOccurrences(of: ",", with: "") : typed
+        let ungrouped =
+            wholeOnly || commas > 1 || typed.contains(".") ? typed.replacingOccurrences(of: ",", with: "") : typed
         return sanitize(ungrouped, wholeOnly: wholeOnly).replacingOccurrences(of: ",", with: ".")
     }
 
