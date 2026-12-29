@@ -18,6 +18,7 @@ struct BalanceCard: View {
                 details
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(spokenSummary)
             .accessibilityHint(Text("accounts.openHint"))
             .accessibilityIdentifier("dashboard.balanceCard")
         }
@@ -49,6 +50,7 @@ struct BalanceCard: View {
             } label: {
                 Image(systemName: isHidden ? "eye.slash" : "eye")
                     .font(.body.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .frame(width: 44, height: 44)
                     .background(.white.opacity(0.16), in: Circle())
             }
@@ -66,6 +68,17 @@ struct BalanceCard: View {
             .buttonStyle(.plain)
             .accessibilityHidden(true)
         }
+    }
+
+    private var spokenSummary: Text {
+        var summary = Text("dashboard.totalBalance") + Text(", \(netWorthText)")
+        if monthNet != nil {
+            summary = summary + Text(", ") + Text("dashboard.thisMonthChange \(monthChangeText)")
+        }
+        if pendingCount > 0 {
+            summary = summary + Text(", ") + Text("sync.pendingCaption \(pendingCount)")
+        }
+        return summary
     }
 
     private var netWorthText: String {
