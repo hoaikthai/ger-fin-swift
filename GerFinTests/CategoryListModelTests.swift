@@ -105,7 +105,7 @@ struct CategoryListModelTests {
     }
 
     @Test func marksDefaultAndStatus() throws {
-        try Fixtures.seed(store, [Fixtures.category("a", name: "Food", isDefault: true)])
+        try Fixtures.seed(store, [Fixtures.category("a", name: "Food", isDefault: true, icon: "\u{1F355}")])
         let repository = CategoryRepository(store: store, writer: ChangeWriter(store: store))
         try repository.create(name: "Pets", type: .expense, parentId: nil)
 
@@ -117,7 +117,8 @@ struct CategoryListModelTests {
         #expect(food?.status == nil)
         #expect(pets?.isDefault == false)
         #expect(pets?.status == .pending)
-        #expect(pets?.symbol == CategoryIcon.symbol(for: "Pets"))
+        #expect(food?.icon == "\u{1F355}")
+        #expect(pets?.icon == EmojiIcon.categoryFallback)
     }
 
     @Test func switchingTypeReloads() throws {

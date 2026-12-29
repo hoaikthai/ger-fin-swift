@@ -20,7 +20,7 @@ struct EventListView: View {
         Group {
             if model.isEmpty, model.errorMessage == nil {
                 ContentUnavailableView {
-                    Label("events.empty", systemImage: EventRow.symbol)
+                    Label("events.empty", systemImage: "calendar")
                 } actions: {
                     Button("events.add") { showsForm = true }
                         .buttonStyle(.borderedProminent)
@@ -69,16 +69,14 @@ struct EventListView: View {
 }
 
 private struct EventRow: View {
-    static let symbol = "airplane"
-
     let item: EventRowItem
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 12) {
-                Image(systemName: Self.symbol)
-                    .foregroundStyle(AppColors.primary)
+                Text(item.icon)
+                    .font(.title3)
                     .frame(width: 36, height: 36)
                     .background(AppColors.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityHidden(true)

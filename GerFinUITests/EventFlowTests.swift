@@ -73,7 +73,7 @@ final class EventFlowTests: XCTestCase {
         }
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.tap()
-        let option = app.buttons["Ha Giang"].firstMatch
+        let option = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ha Giang'")).firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.tap()
 

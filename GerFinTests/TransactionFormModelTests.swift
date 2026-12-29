@@ -111,7 +111,7 @@ struct TransactionFormModelTests {
             ])
 
         #expect(model.categories.map(\.name) == ["Coffee", "Taxi", "Food"])
-        #expect(model.categories.first?.symbol == CategoryIcon.symbol(for: "Coffee"))
+        #expect(model.categories.first?.icon == EmojiIcon.categoryFallback)
     }
 
     @Test func switchingTypeClearsCategoryAndShowsIncomeCategories() throws {

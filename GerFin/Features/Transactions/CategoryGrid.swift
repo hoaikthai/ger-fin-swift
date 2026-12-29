@@ -12,7 +12,7 @@ struct CategoryGrid: View {
                     selection = category.id
                 } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: category.symbol)
+                        Text(category.icon)
                             .font(.title3)
                             .accessibilityHidden(true)
                         Text(category.name)

@@ -67,16 +67,14 @@ final class TransactionListModel {
     private func makeSections() throws -> [DaySection] {
         let end = calendar.date(byAdding: .month, value: 1, to: month) ?? month
         let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
-        let categoryNames = Dictionary(
-            try reader.all(CategoryDTO.self).map { ($0.id, $0.name) },
-            uniquingKeysWith: { first, _ in first })
+        let labels = CategoryLabels(try reader.all(CategoryDTO.self))
         let currencies = Dictionary(
             try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
             uniquingKeysWith: { first, _ in first })
         let statuses = try reader.rowStatuses()
         let items = try reader.transactions(from: month, to: end).map { tx in
             TransactionItem(
-                tx, categoryNames: categoryNames, currencies: currencies,
+                tx, labels: labels, currencies: currencies,
                 fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
         return DaySection.group(items, calendar: calendar)

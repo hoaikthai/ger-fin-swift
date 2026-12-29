@@ -74,7 +74,7 @@ struct CategoryListView: View {
             route = .edit(item.id)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: item.symbol)
+                Text(item.icon)
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 Text(item.name)

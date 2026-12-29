@@ -21,6 +21,7 @@ final class EventDetailModel {
     }
 
     var revision: Int { reader.revision }
+    var icon: String { event.map(EmojiIcon.event) ?? EmojiIcon.eventFallback }
 
     func load() {
         do {
@@ -32,14 +33,12 @@ final class EventDetailModel {
             figures = EventFigures(
                 transactions: transactions, accounts: accounts, baseCurrency: baseCurrency,
                 rates: try reader.rates())
-            let categoryNames = Dictionary(
-                try reader.all(CategoryDTO.self).map { ($0.id, $0.name) },
-                uniquingKeysWith: { first, _ in first })
+            let labels = CategoryLabels(try reader.all(CategoryDTO.self))
             let currencies = Dictionary(accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
             let statuses = try reader.rowStatuses()
             let items = transactions.map { tx in
                 TransactionItem(
-                    tx, categoryNames: categoryNames, currencies: currencies,
+                    tx, labels: labels, currencies: currencies,
                     fallbackCurrency: baseCurrency, status: statuses[tx.id])
             }
             days = DaySection.group(items, calendar: calendar)

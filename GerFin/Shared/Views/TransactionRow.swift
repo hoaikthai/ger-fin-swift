@@ -7,8 +7,8 @@ struct TransactionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: CategoryIcon.symbol(for: item.categoryName))
-                .foregroundStyle(color)
+            Text(item.categoryIcon ?? EmojiIcon.categoryFallback)
+                .font(.title3)
                 .frame(width: 36, height: 36)
                 .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)

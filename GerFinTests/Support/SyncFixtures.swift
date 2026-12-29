@@ -32,9 +32,9 @@ enum Fixtures {
 
     static func category(
         _ id: String = "cat-1", name: String = "Food", type: String = "expense",
-        isDefault: Bool = false, parentId: String? = nil
+        isDefault: Bool = false, parentId: String? = nil, icon: String? = nil
     ) -> CategoryDTO {
-        CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId)
+        CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId, icon: icon)
     }
 
     static func transaction(
@@ -51,11 +51,11 @@ enum Fixtures {
 
     static func event(
         _ id: String = "ev-1", name: String = "Trip", start: String? = nil, end: String? = nil,
-        isArchived: Bool = false
+        isArchived: Bool = false, icon: String? = nil
     ) -> EventDTO {
         EventDTO(
             id: id, name: name, startDate: start.map { date($0) }, endDate: end.map { date($0) },
-            isArchived: isArchived)
+            isArchived: isArchived, icon: icon)
     }
 
     static func recurring(

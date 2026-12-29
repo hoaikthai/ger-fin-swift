@@ -67,6 +67,14 @@ struct EventListModelTests {
         #expect(model.active.first?.transactionCount == 0)
     }
 
+    @Test func rowCarriesIconWithFallback() throws {
+        let model = try model([
+            Fixtures.event("a", name: "A", icon: "\u{1F3D4}\u{FE0F}"),
+            Fixtures.event("b", name: "B"),
+        ])
+        #expect(model.active.map(\.icon) == ["\u{1F3D4}\u{FE0F}", EmojiIcon.eventFallback])
+    }
+
     @Test func emptyStoreIsEmpty() throws {
         #expect(try model([]).isEmpty)
     }

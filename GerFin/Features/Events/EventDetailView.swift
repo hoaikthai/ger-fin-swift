@@ -54,7 +54,7 @@ struct EventDetailView: View {
             }
         }
         .accessibilityIdentifier("event.detail")
-        .navigationTitle(model.event?.name ?? "")
+        .navigationTitle(model.event.map { "\(model.icon) \($0.name)" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

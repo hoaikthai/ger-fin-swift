@@ -35,7 +35,7 @@ final class CategoryListModel {
             func item(_ category: CategoryDTO) -> CategoryRowItem {
                 CategoryRowItem(
                     id: category.id, name: category.name,
-                    symbol: CategoryIcon.symbol(for: category.name),
+                    icon: EmojiIcon.category(category),
                     isDefault: category.isDefault,
                     isChild: category.parentId.map(ids.contains) ?? false,
                     isHidden: hiddenIds.contains(category.id), status: statuses[category.id])

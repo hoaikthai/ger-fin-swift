@@ -88,7 +88,7 @@ struct MoreDetailsSection: View {
                         Picker("transactions.event", selection: eventId) {
                             Text("transactions.event.none").tag(String?.none)
                             ForEach(events, id: \.id) { event in
-                                Text(event.name).tag(Optional(event.id))
+                                Text(verbatim: "\(EmojiIcon.event(event)) \(event.name)").tag(Optional(event.id))
                             }
                         }
                         .labelsHidden()

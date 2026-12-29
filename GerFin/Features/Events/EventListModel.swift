@@ -33,7 +33,7 @@ final class EventListModel {
                     transactions: grouped[event.id] ?? [], accounts: accounts,
                     baseCurrency: baseCurrency, rates: rates)
                 return EventRowItem(
-                    id: event.id, name: event.name, dateRange: range(of: event),
+                    id: event.id, name: event.name, icon: EmojiIcon.event(event), dateRange: range(of: event),
                     transactionCount: figures.transactionCount, spent: figures.spent, currency: baseCurrency)
             }
             active = ordered(events.filter { !$0.isArchived }).map(row)

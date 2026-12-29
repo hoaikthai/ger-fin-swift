@@ -6,6 +6,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
     let amount: Decimal
     let description: String
     let categoryName: String?
+    let categoryIcon: String?
     let currency: String
     let date: Date
     let status: RowSyncStatus?
@@ -17,7 +18,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
 
     init(
         id: String, type: TransactionType, amount: Decimal, description: String, categoryName: String?,
-        currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool, isRecurring: Bool = false,
+        categoryIcon: String? = nil, currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool, isRecurring: Bool = false,
         isExcludedFromReports: Bool = false
     ) {
         self.id = id
@@ -25,6 +26,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
         self.amount = amount
         self.description = description
         self.categoryName = categoryName
+        self.categoryIcon = categoryIcon
         self.currency = currency
         self.date = date
         self.status = status
@@ -34,12 +36,12 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
     }
 
     init(
-        _ tx: TransactionDTO, categoryNames: [String: String], currencies: [String: String],
+        _ tx: TransactionDTO, labels: CategoryLabels, currencies: [String: String],
         fallbackCurrency: String, status: RowSyncStatus?
     ) {
         self.init(
             id: tx.id, type: tx.type, amount: tx.amount, description: tx.description,
-            categoryName: categoryNames[tx.categoryId],
+            categoryName: labels.name(tx.categoryId), categoryIcon: labels.icon(tx.categoryId),
             currency: currencies[tx.accountId] ?? fallbackCurrency,
             date: tx.transactionDate, status: status, isTransfer: tx.relatedTransactionId != nil,
             isRecurring: tx.recurringTransactionId != nil,

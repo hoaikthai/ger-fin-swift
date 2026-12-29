@@ -34,6 +34,7 @@ struct CategoryDTO: SyncDTO {
     var isDefault: Bool = false
     var userId: String? = nil
     var parentId: String? = nil
+    var icon: String? = nil
     var clientModifiedAt: Date? = nil
 }
 
@@ -89,22 +90,24 @@ struct EventDTO: SyncDTO {
     var startDate: Date? = nil
     var endDate: Date? = nil
     var isArchived: Bool = false
+    var icon: String? = nil
     var clientModifiedAt: Date? = nil
 
     init(
         id: String, name: String, startDate: Date? = nil, endDate: Date? = nil, isArchived: Bool = false,
-        clientModifiedAt: Date? = nil
+        icon: String? = nil, clientModifiedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
         self.startDate = startDate
         self.endDate = endDate
         self.isArchived = isArchived
+        self.icon = icon
         self.clientModifiedAt = clientModifiedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, startDate, endDate, isArchived, clientModifiedAt
+        case id, name, startDate, endDate, isArchived, icon, clientModifiedAt
     }
 
     init(from decoder: any Decoder) throws {
@@ -114,6 +117,7 @@ struct EventDTO: SyncDTO {
         startDate = try container.decodeIfPresent(Date.self, forKey: .startDate)
         endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
         isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived) ?? false
+        icon = try container.decodeIfPresent(String.self, forKey: .icon)
         clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
     }
 }

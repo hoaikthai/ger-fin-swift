@@ -83,13 +83,13 @@ extension StubAPIClient {
           "changes": {
             "accounts": [{"id":"acc-main","name":"Main","currency":"VND","balance":25430000,"initialBalance":17105000,"isActive":true}],
             "categories": [
-              {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null},
-              {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null}
+              {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4BC}"},
+              {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F37D}\#u{FE0F}"},
+              {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F9FE}"},
+              {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2615}"},
+              {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4BB}"},
+              {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2197}\#u{FE0F}"},
+              {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2199}\#u{FE0F}"}
             ],
             "transactions": [
               {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
@@ -101,8 +101,8 @@ extension StubAPIClient {
             "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
             "recurringTransactions": [],
             "events": [
-              {"id":"ev-trip","name":"Autumn trip","startDate":"2026-10-01T00:00:00Z","endDate":"2026-10-09T00:00:00Z","isArchived":false},
-              {"id":"ev-summer","name":"Summer holiday","startDate":"2026-07-01T00:00:00Z","endDate":"2026-07-14T00:00:00Z","isArchived":true}
+              {"id":"ev-trip","name":"Autumn trip","startDate":"2026-10-01T00:00:00Z","endDate":"2026-10-09T00:00:00Z","isArchived":false,"icon":"\#u{1F342}"},
+              {"id":"ev-summer","name":"Summer holiday","startDate":"2026-07-01T00:00:00Z","endDate":"2026-07-14T00:00:00Z","isArchived":true,"icon":"\#u{1F3D6}\#u{FE0F}"}
             ],
             "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
           },

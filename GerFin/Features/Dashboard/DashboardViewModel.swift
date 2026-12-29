@@ -90,9 +90,10 @@ final class DashboardViewModel {
         }
 
         let currencies = figures.accountsById.mapValues(\.currency)
+        let labels = CategoryLabels(categories)
         let recent = try reader.latestTransactions(limit: Self.recentLimit).map { tx in
             TransactionItem(
-                tx, categoryNames: categoryNames, currencies: currencies,
+                tx, labels: labels, currencies: currencies,
                 fallbackCurrency: baseCurrency, status: statuses[tx.id])
         }
 

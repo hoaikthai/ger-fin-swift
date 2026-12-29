@@ -47,6 +47,34 @@ struct SyncDTOsTests {
         #expect(page.changes.accounts.first?.clientModifiedAt == nil)
     }
 
+    @Test func categoryWithoutIconDecodesNil() throws {
+        let json = #"{"id":"c1","name":"Food","type":"expense","isDefault":false}"#
+        let category = try JSONCoding.decoder.decode(CategoryDTO.self, from: Data(json.utf8))
+
+        #expect(category.icon == nil)
+    }
+
+    @Test func categoryDecodesIcon() throws {
+        let json = #"{"id":"c1","name":"Food","type":"expense","isDefault":false,"icon":"\#u{1F355}"}"#
+        let category = try JSONCoding.decoder.decode(CategoryDTO.self, from: Data(json.utf8))
+
+        #expect(category.icon == "\u{1F355}")
+    }
+
+    @Test func eventDecodesIconOrNil() throws {
+        let with = #"{"id":"e1","name":"Trip","icon":"\#u{1F3D4}\#u{FE0F}"}"#
+        let without = #"{"id":"e1","name":"Trip"}"#
+
+        #expect(try JSONCoding.decoder.decode(EventDTO.self, from: Data(with.utf8)).icon == "\u{1F3D4}\u{FE0F}")
+        #expect(try JSONCoding.decoder.decode(EventDTO.self, from: Data(without.utf8)).icon == nil)
+    }
+
+    @Test func eventEncodesIcon() throws {
+        let data = try JSONCoding.makeEncoder().encode(EventDTO(id: "e1", name: "Trip", icon: "\u{1F3D4}\u{FE0F}"))
+
+        #expect(try JSONValue.decode(from: data)["icon"] == .string("\u{1F3D4}\u{FE0F}"))
+    }
+
     @Test func settingsDecodeMissingHiddenListAsEmpty() throws {
         let json = #"{"id":"s1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND"}"#
         let settings = try JSONCoding.decoder.decode(UserSettingsDTO.self, from: Data(json.utf8))
