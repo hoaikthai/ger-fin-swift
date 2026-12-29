@@ -54,13 +54,7 @@ final class BudgetListModel {
         }
 
         func row(_ item: BudgetSeries) -> BudgetRowItem {
-            let name: String
-            if let categoryId = item.latest.categoryId {
-                name = categoryNames[categoryId] ?? String(localized: "dashboard.spending.uncategorized")
-            } else {
-                name = String(localized: "budgets.overall")
-            }
-            return BudgetRowItem(series: item, name: name, progress: progressById[item.id])
+            BudgetRowItem(series: item, name: item.name(categoryNames: categoryNames), progress: progressById[item.id])
         }
 
         let typeOrder = BudgetPeriodType.allCases.map(\.rawValue)

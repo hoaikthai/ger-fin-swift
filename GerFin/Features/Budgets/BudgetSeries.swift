@@ -11,6 +11,11 @@ struct BudgetSeries: Identifiable, Equatable {
     let latest: BudgetDTO
     let status: BudgetSeriesStatus
 
+    func name(categoryNames: [String: String]) -> String {
+        guard let categoryId = latest.categoryId else { return String(localized: "budgets.overall") }
+        return categoryNames[categoryId] ?? String(localized: "dashboard.spending.uncategorized")
+    }
+
     static func make(from budgets: [BudgetDTO], now: Date) -> [BudgetSeries] {
         let groups = Dictionary(grouping: budgets, by: \.seriesId)
         return groups.values.compactMap { rows -> BudgetSeries? in

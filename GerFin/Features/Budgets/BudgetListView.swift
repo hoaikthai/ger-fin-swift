@@ -2,12 +2,17 @@ import SwiftUI
 
 struct BudgetListView: View {
     @State private var model: BudgetListModel
-    @State private var route: BudgetFormRoute?
+    @State private var showsForm = false
     private let form: (BudgetSeries?) -> BudgetFormView
+    private let detail: (String) -> BudgetDetailView
 
-    init(model: BudgetListModel, form: @escaping (BudgetSeries?) -> BudgetFormView) {
+    init(
+        model: BudgetListModel, form: @escaping (BudgetSeries?) -> BudgetFormView,
+        detail: @escaping (String) -> BudgetDetailView
+    ) {
         _model = State(initialValue: model)
         self.form = form
+        self.detail = detail
     }
 
     var body: some View {
@@ -16,7 +21,7 @@ struct BudgetListView: View {
                 ContentUnavailableView {
                     Label("budgets.empty", systemImage: "wallet.bifold")
                 } actions: {
-                    Button("budgets.add") { route = .new }
+                    Button("budgets.add") { showsForm = true }
                         .buttonStyle(.borderedProminent)
                 }
             } else {
@@ -28,7 +33,7 @@ struct BudgetListView: View {
                     }
                     ForEach(model.sections) { section in
                         Section {
-                            ForEach(section.rows) { row in BudgetRow(item: row) { route = .edit(row.series) } }
+                            ForEach(section.rows) { row in BudgetRow(item: row) }
                         } header: {
                             Text(section.kind.title)
                         }
@@ -41,7 +46,7 @@ struct BudgetListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    route = .new
+                    showsForm = true
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -49,26 +54,10 @@ struct BudgetListView: View {
                 .accessibilityIdentifier("budgets.add")
             }
         }
+        .navigationDestination(for: String.self) { detail($0) }
         .task { model.load() }
         .onChange(of: model.revision) { model.load() }
-        .sheet(item: $route) { route in
-            switch route {
-            case .new: form(nil)
-            case .edit(let series): form(series)
-            }
-        }
-    }
-}
-
-private enum BudgetFormRoute: Identifiable {
-    case new
-    case edit(BudgetSeries)
-
-    var id: String {
-        switch self {
-        case .new: "new"
-        case .edit(let series): series.id
-        }
+        .sheet(isPresented: $showsForm) { form(nil) }
     }
 }
 
@@ -86,10 +75,9 @@ extension BudgetSectionKind {
 
 private struct BudgetRow: View {
     let item: BudgetRowItem
-    let onSelect: () -> Void
 
     var body: some View {
-        Button(action: onSelect) {
+        NavigationLink(value: item.series.id) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.name)
                     .font(.subheadline.weight(.medium))
@@ -100,7 +88,7 @@ private struct BudgetRow: View {
                         "budgets.leftOf \(Formatters.currency(progress.left, code: progress.currency, approximate: progress.isApproximate)) \(Formatters.currency(progress.total, code: progress.currency, approximate: progress.isApproximate))"
                     )
                     .font(.caption)
-                    status(progress)
+                    BudgetStatusText(progress: progress)
                     if progress.upcoming > 0 {
                         Text(
                             "budgets.recurringDue \(Formatters.currency(progress.upcoming, code: progress.currency, approximate: progress.isApproximate))"
@@ -120,32 +108,8 @@ private struct BudgetRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("budgets.row.\(item.series.id)")
-    }
-
-    @ViewBuilder
-    private func status(_ progress: BudgetProgress) -> some View {
-        if progress.isOverBudget {
-            Text("budgets.overBy \(Formatters.currency(abs(progress.left), code: progress.currency, approximate: progress.isApproximate))")
-                .font(.caption)
-                .foregroundStyle(AppColors.expense)
-        } else if let perDay = progress.perDay {
-            Text(
-                "budgets.perDay \(Formatters.currency(perDay, code: progress.currency, approximate: progress.isApproximate)) \(progress.daysLeft)"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        } else if progress.isCommittedToRecurring {
-            Text("budgets.allCommitted")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            Text("budgets.nothingLeft")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
     }
 
     private var endText: LocalizedStringKey {

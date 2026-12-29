@@ -18,6 +18,17 @@ enum Formatters {
         (positive ? "+" : minus) + unsignedCurrency(abs(amount), code: code)
     }
 
+    static func compactNumber(_ amount: Decimal) -> String {
+        amount.formatted(.number.locale(locale).notation(.compactName).precision(.fractionLength(0...2)))
+    }
+
+    static func compactCurrency(_ amount: Decimal, code: String) -> String {
+        let upper = code.uppercased()
+        let number = compactNumber(abs(amount))
+        let sign = amount < 0 ? minus : ""
+        return sign + (upper == "VND" ? "₫" + number : "\(upper) \(number)")
+    }
+
     static func date(_ date: Date, timeZone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
