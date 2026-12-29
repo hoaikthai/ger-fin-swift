@@ -12,13 +12,37 @@ struct BalanceCard: View {
     static let maskedText = "••••••"
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        VStack(alignment: .leading, spacing: 8) {
+            header
             Button(action: onOpen) {
-                content
+                details
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("accounts.openHint"))
             .accessibilityIdentifier("dashboard.balanceCard")
+        }
+        .foregroundStyle(.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [AppColors.primary, AppColors.primary.opacity(0.8)],
+                startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button(action: onOpen) {
+                Text("dashboard.totalBalance")
+                    .font(.headline.weight(.medium))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
 
             Button {
                 isHidden.toggle()
@@ -27,13 +51,20 @@ struct BalanceCard: View {
                     .font(.body.weight(.medium))
                     .frame(width: 44, height: 44)
                     .background(.white.opacity(0.16), in: Circle())
-                    .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
-            .padding(.top, 9)
-            .padding(.trailing, 38)
             .accessibilityLabel(Text(isHidden ? "dashboard.showBalance" : "dashboard.hideBalance"))
             .accessibilityIdentifier("dashboard.toggleBalance")
+
+            Button(action: onOpen) {
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .opacity(0.85)
+                    .frame(minWidth: 24, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
         }
     }
 
@@ -49,18 +80,8 @@ struct BalanceCard: View {
         return Formatters.signedCurrency(monthNet, code: currency, positive: monthNet >= 0)
     }
 
-    private var content: some View {
+    private var details: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("dashboard.totalBalance")
-                    .font(.headline.weight(.medium))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .opacity(0.85)
-                    .accessibilityHidden(true)
-            }
-
             Text(netWorthText)
                 .font(.largeTitle.bold())
                 .redacted(reason: netWorth == nil ? .placeholder : [])
@@ -80,16 +101,7 @@ struct BalanceCard: View {
                     .opacity(0.85)
             }
         }
-        .foregroundStyle(.white)
-        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.opacity(0.8)],
-                startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
-        .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
         .accessibilityElement(children: .combine)
     }
 }
