@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 @Observable
-final class ForgotPasswordModel {
+final class ForgotPasswordModel: Identifiable {
     enum Step: Hashable {
         case request
         case reset

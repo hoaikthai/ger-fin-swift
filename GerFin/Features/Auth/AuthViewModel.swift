@@ -32,6 +32,7 @@ final class AuthViewModel {
     private(set) var fieldErrors: [Field: FieldError] = [:]
     var bannerMessage: String?
     private(set) var isLoading = false
+    var isForgotPasswordPresented = false
 
     @ObservationIgnored private let api: any APIClient
     @ObservationIgnored private let coordinator: SessionCoordinator
@@ -43,6 +44,19 @@ final class AuthViewModel {
 
     func clearError(for field: Field) {
         fieldErrors[field] = nil
+    }
+
+    func makeForgotPasswordModel() -> ForgotPasswordModel {
+        ForgotPasswordModel(api: api, email: Self.trimmed(loginEmail))
+    }
+
+    func finishPasswordReset(email: String) {
+        mode = .login
+        loginEmail = Self.trimmed(email)
+        loginPassword = ""
+        fieldErrors = [:]
+        bannerMessage = nil
+        isForgotPasswordPresented = false
     }
 
     func submitLogin() async {

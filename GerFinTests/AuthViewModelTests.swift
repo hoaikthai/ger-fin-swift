@@ -156,4 +156,32 @@ struct AuthViewModelTests {
         model.clearError(for: .loginEmail)
         #expect(model.fieldErrors == [.loginPassword: .passwordRequired])
     }
+
+    @Test func forgotPasswordIsNotPresentedInitially() {
+        #expect(model.isForgotPasswordPresented == false)
+    }
+
+    @Test func makeForgotPasswordModelPrefillsLoginEmail() {
+        model.loginEmail = "demo@gerfin.app"
+
+        let forgot = model.makeForgotPasswordModel()
+
+        #expect(forgot.email == "demo@gerfin.app")
+        #expect(forgot.step == .request)
+    }
+
+    @Test func finishPasswordResetPreparesLogin() {
+        model.loginEmail = "old@gerfin.app"
+        model.loginPassword = "old-secret"
+        model.bannerMessage = "x"
+        model.isForgotPasswordPresented = true
+
+        model.finishPasswordReset(email: " new@gerfin.app ")
+
+        #expect(model.loginEmail == "new@gerfin.app")
+        #expect(model.loginPassword.isEmpty)
+        #expect(model.bannerMessage == nil)
+        #expect(model.mode == .login)
+        #expect(model.isForgotPasswordPresented == false)
+    }
 }

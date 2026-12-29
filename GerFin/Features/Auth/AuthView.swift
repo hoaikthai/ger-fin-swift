@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AuthView: View {
     @State private var model: AuthViewModel
+    @State private var forgotPasswordModel: ForgotPasswordModel?
 
     init(model: AuthViewModel) {
         _model = State(initialValue: model)
@@ -40,6 +41,18 @@ struct AuthView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(AppColors.background)
+        .onChange(of: model.isForgotPasswordPresented) { _, isPresented in
+            forgotPasswordModel = isPresented ? model.makeForgotPasswordModel() : nil
+        }
+        .sheet(item: $forgotPasswordModel, onDismiss: closeForgotPassword) { forgotModel in
+            ForgotPasswordView(model: forgotModel) { email in
+                model.finishPasswordReset(email: email)
+            }
+        }
+    }
+
+    private func closeForgotPassword() {
+        model.isForgotPasswordPresented = false
     }
 }
 

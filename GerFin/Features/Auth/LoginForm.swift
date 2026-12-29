@@ -24,8 +24,10 @@ struct LoginForm: View {
             }
             .padding(.top, 8)
 
-            Button("auth.forgotPassword") {}
+            Button("auth.forgotPassword") { model.isForgotPasswordPresented = true }
                 .foregroundStyle(AppColors.primary)
+                .disabled(model.isLoading)
+                .accessibilityIdentifier("login.forgotPassword")
         }
     }
 }
