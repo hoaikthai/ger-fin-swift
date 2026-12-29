@@ -210,6 +210,76 @@ struct TransferFormModelTests {
         #expect(try payload(0)["eventId"] == nil)
     }
 
+    static let feeCategory = Fixtures.category(
+        "fee", name: TransactionRepository.feeCategory, type: "expense", isDefault: true)
+
+    @Test func feeNeedsANonZeroAmountWhenOn() throws {
+        let model = try model(Self.accounts + Self.categories + [Self.feeCategory])
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-3"
+        model.amountText = "100000"
+        #expect(model.showsFee)
+        #expect(model.canSave)
+
+        model.hasFee = true
+        #expect(model.feeText == "")
+        #expect(!model.canSave)
+        model.feeText = "0"
+        #expect(!model.canSave)
+        model.feeText = "5000"
+        #expect(model.canSave)
+    }
+
+    @Test func feeTextFollowsTheSourceCurrency() throws {
+        let model = try model(Self.accounts + Self.categories + [Self.feeCategory])
+        model.fromAccountId = "acc-1"
+        model.feeText = "12.5"
+        #expect(model.feeText == "12")
+        model.fromAccountId = "acc-2"
+        model.feeText = "12.5"
+        #expect(model.feeText == "12.5")
+    }
+
+    @Test func saveWithFeeAddsTheFeeExpense() throws {
+        let model = try model(Self.accounts + Self.categories + [Self.feeCategory])
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-3"
+        model.amountText = "100000"
+        model.hasFee = true
+        model.feeText = "5000"
+
+        #expect(model.save())
+
+        let rows = try LocalReader(store: store).transactions(from: .distantPast, to: .distantFuture)
+        #expect(rows.count == 3)
+        let fee = try #require(rows.first { $0.categoryId == "fee" })
+        #expect(fee.amount == -5000)
+        #expect(fee.accountId == "acc-1")
+    }
+
+    @Test func feeOffSavesNoFee() throws {
+        let model = try model(Self.accounts + Self.categories + [Self.feeCategory])
+        model.fromAccountId = "acc-1"
+        model.toAccountId = "acc-3"
+        model.amountText = "100000"
+        model.feeText = "5000"
+
+        #expect(model.save())
+
+        #expect(try LocalReader(store: store).transactions(from: .distantPast, to: .distantFuture).count == 2)
+    }
+
+    @Test func missingFeeCategoryHasItsOwnMessage() {
+        #expect(
+            TransactionFormModel.message(for: TransactionRepository.RepositoryError.missingFeeCategory)
+                == String(localized: "transactions.error.feeUnavailable"))
+    }
+
+    @Test func feeIsHiddenWithoutTheFeeCategory() throws {
+        let model = try model(Self.accounts + Self.categories)
+        #expect(!model.showsFee)
+    }
+
     @Test func eventOptionsListActiveEventsOnly() throws {
         let model = try model(
             Self.accounts + Self.categories + [

@@ -280,6 +280,68 @@ struct TransactionRepositoryTests {
         }
     }
 
+    private static let transferCategories: [any SyncDTO] = [
+        Fixtures.category("out", name: TransactionRepository.outgoingTransferCategory, type: "expense", isDefault: true),
+        Fixtures.category("in", name: TransactionRepository.incomingTransferCategory, type: "income", isDefault: true),
+    ]
+
+    private static let feeCategory = Fixtures.category(
+        "fee", name: TransactionRepository.feeCategory, type: "expense", isDefault: true)
+
+    @Test func transferWithFeeAddsAnExpenseOnTheSourceAccount() throws {
+        try Fixtures.seed(store, Self.transferCategories + [Self.feeCategory])
+        let date = Fixtures.date("2026-10-09T12:00:00Z")
+
+        let legs = try repository.transfer(
+            from: "acc-1", to: "acc-2", amount: 100_000, description: "Move", date: date, eventId: "ev-1",
+            fee: 5_000)
+
+        let rows = try store.records(.transaction).map { try $0.decoded(TransactionDTO.self) }
+        #expect(rows.count == 3)
+        let fee = try #require(rows.first { $0.id != legs.source.id && $0.id != legs.destination.id })
+        #expect(fee.type == .expense)
+        #expect(fee.amount == -5_000)
+        #expect(fee.categoryId == "fee")
+        #expect(fee.accountId == "acc-1")
+        #expect(fee.transactionDate == date)
+        #expect(fee.eventId == "ev-1")
+        #expect(fee.description == String(localized: "transactions.transferFee.description"))
+        #expect(fee.relatedTransactionId == nil)
+        #expect(try queued() == ["create transfer \(legs.source.id)", "create transaction \(fee.id)"])
+    }
+
+    @Test func transferWithFeeWithoutFeeCategoryWritesNothing() throws {
+        try Fixtures.seed(store, Self.transferCategories)
+
+        #expect(throws: TransactionRepository.RepositoryError.missingFeeCategory) {
+            try repository.transfer(
+                from: "acc-1", to: "acc-2", amount: 100, description: "x", date: .now, fee: 5)
+        }
+        #expect(try store.records(.transaction).isEmpty)
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func transferWithoutFeeWritesOnlyTheTwoLegs() throws {
+        try Fixtures.seed(store, Self.transferCategories + [Self.feeCategory])
+
+        try repository.transfer(from: "acc-1", to: "acc-2", amount: 100, description: "x", date: .now)
+
+        #expect(try store.records(.transaction).count == 2)
+    }
+
+    @Test func feeCategoryIdMatchesOnlyTheDefaultExpenseCategory() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("user", name: TransactionRepository.feeCategory, type: "expense"),
+                Fixtures.category("income", name: TransactionRepository.feeCategory, type: "income", isDefault: true),
+            ])
+        #expect(try repository.feeCategoryId() == nil)
+
+        try Fixtures.seed(store, [Self.feeCategory])
+        #expect(try repository.feeCategoryId() == "fee")
+    }
+
     @Test func deleteQueuesDelete() throws {
         try Fixtures.seed(store, [Fixtures.transaction("t1")])
         try repository.delete("t1")

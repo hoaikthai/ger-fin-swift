@@ -38,10 +38,32 @@ struct TransferFormView: View {
                         ) { activate(.received) }
                     }
                 }
+                if model.showsFee {
+                    Toggle("transactions.transferFee", isOn: $model.hasFee)
+                        .accessibilityIdentifier("transaction.fee.toggle")
+                    if model.hasFee {
+                        VStack(alignment: .leading, spacing: 4) {
+                            AmountDisplay(
+                                text: model.feeText, currency: model.fromCurrency, isActive: activeAmount == .fee,
+                                identifier: "transaction.fee", label: "transactions.transferFee"
+                            ) { activate(.fee) }
+                            Text("transactions.transferFee.footer")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 MoreDetailsSection(
                     description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     descriptionError: model.descriptionError)
+            }
+            .onChange(of: model.hasFee) { _, hasFee in
+                if hasFee {
+                    activate(.fee)
+                } else if activeAmount == .fee {
+                    activeAmount = nil
+                }
             }
         }
     }

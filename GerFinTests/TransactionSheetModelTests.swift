@@ -218,6 +218,25 @@ struct TransactionSheetModelTests {
         #expect(model.form.amountText.isEmpty)
     }
 
+    @Test func padKeysEditTheTransferFee() throws {
+        let model = try model(
+            .new(.transfer),
+            rows: Self.rows + [
+                Fixtures.category(
+                    "fee", name: TransactionRepository.feeCategory, type: "expense", isDefault: true)
+            ])
+        #expect(model.isWholeOnly(for: .fee) == nil)
+
+        model.transfer.hasFee = true
+        #expect(model.isWholeOnly(for: .fee) == true)
+        for key in [NumberPadKey.digit(5), .thousand, .decimal] {
+            model.apply(key, to: .fee)
+        }
+
+        #expect(model.transfer.feeText == "5000")
+        #expect(model.transfer.amountText.isEmpty)
+    }
+
     @Test func padHasNoTargetForFeeOrWhenEditing() throws {
         let newModel = try model(.new(.expense))
         #expect(newModel.isWholeOnly(for: .fee) == nil)

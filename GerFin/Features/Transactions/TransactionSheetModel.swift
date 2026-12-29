@@ -88,7 +88,8 @@ final class TransactionSheetModel {
             guard mode == .transfer, transfer.isAvailable, transfer.needsReceivedAmount else { return nil }
             return AmountInput.isWholeOnly(currency: transfer.toCurrency)
         case .fee:
-            return nil
+            guard mode == .transfer, transfer.isAvailable, transfer.hasFee else { return nil }
+            return AmountInput.isWholeOnly(currency: transfer.fromCurrency)
         }
     }
 
@@ -102,7 +103,7 @@ final class TransactionSheetModel {
         case .received:
             transfer.receivedText = AmountInput.applying(key, to: transfer.receivedText, wholeOnly: wholeOnly)
         case .fee:
-            break
+            transfer.feeText = AmountInput.applying(key, to: transfer.feeText, wholeOnly: wholeOnly)
         }
     }
 

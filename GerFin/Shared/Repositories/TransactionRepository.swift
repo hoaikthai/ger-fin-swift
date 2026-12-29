@@ -6,10 +6,12 @@ final class TransactionRepository {
     /// Seeded default categories the server uses for transfers (must match `SeedDefaultCategories`).
     static let outgoingTransferCategory = "Outgoing transfer"
     static let incomingTransferCategory = "Incoming transfer"
+    static let feeCategory = "Bills & Utilities"
 
     enum RepositoryError: Error, Equatable {
         case notFound
         case missingTransferCategories
+        case missingFeeCategory
     }
 
     enum EventIdChange: Equatable {
@@ -134,12 +136,14 @@ final class TransactionRepository {
     func transfer(
         from sourceAccountId: String, to destinationAccountId: String, amount: Decimal,
         destinationAmount: Decimal? = nil, description: String,
-        date: Date, eventId: String? = nil
+        date: Date, eventId: String? = nil, fee: Decimal? = nil
     ) throws -> (source: TransactionDTO, destination: TransactionDTO) {
         let categories = try store.records(.category).map { try $0.decoded(CategoryDTO.self) }
         guard let outgoing = categories.first(where: { $0.isDefault && $0.type == "expense" && $0.name == Self.outgoingTransferCategory }),
             let incoming = categories.first(where: { $0.isDefault && $0.type == "income" && $0.name == Self.incomingTransferCategory })
         else { throw RepositoryError.missingTransferCategories }
+        let feeCategoryId = Self.feeCategoryId(in: categories)
+        if fee != nil, feeCategoryId == nil { throw RepositoryError.missingFeeCategory }
 
         let sourceId = makeId()
         let destinationId = makeId()
@@ -163,6 +167,19 @@ final class TransactionRepository {
         if let destinationAmount { body["destinationAmount"] = .money(abs(destinationAmount)) }
         if let eventId { body["eventId"] = .string(eventId) }
         try writer.createTransfer(source: source, destination: destination, body: .object(body))
+        if let fee, let feeCategoryId {
+            try create(
+                type: .expense, amount: -abs(fee), description: String(localized: "transactions.transferFee.description"),
+                categoryId: feeCategoryId, accountId: sourceAccountId, date: date, eventId: eventId)
+        }
         return (source, destination)
+    }
+
+    func feeCategoryId() throws -> String? {
+        Self.feeCategoryId(in: try store.records(.category).compactMap { try? $0.decoded(CategoryDTO.self) })
+    }
+
+    private static func feeCategoryId(in categories: [CategoryDTO]) -> String? {
+        categories.first { $0.isDefault && $0.type == "expense" && $0.name == feeCategory }?.id
     }
 }

@@ -204,6 +204,7 @@ final class TransactionFormModel {
         switch error as? TransactionRepository.RepositoryError {
         case .notFound: String(localized: "transactions.error.notFound")
         case .missingTransferCategories: String(localized: "transactions.error.transferUnavailable")
+        case .missingFeeCategory: String(localized: "transactions.error.feeUnavailable")
         case nil: String(localized: "errors.unexpected")
         }
     }

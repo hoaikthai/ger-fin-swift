@@ -82,6 +82,75 @@ final class TransactionFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testTransferWithFeeSavesTheFeeExpense() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        let accounts = app.tabBars.buttons["Accounts"]
+        XCTAssertTrue(accounts.waitForExistence(timeout: 10))
+        accounts.tap()
+        let addAccount = app.buttons["accounts.add"]
+        XCTAssertTrue(addAccount.waitForExistence(timeout: 5))
+        addAccount.tap()
+        let name = app.textFields["account.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Savings")
+        let saveAccount = app.buttons["account.save"]
+        XCTAssertTrue(saveAccount.waitForExistence(timeout: 5))
+        saveAccount.tap()
+        XCTAssertTrue(app.staticTexts["Savings"].waitForExistence(timeout: 5))
+
+        let dashboard = app.tabBars.buttons["Dashboard"]
+        XCTAssertTrue(dashboard.waitForExistence(timeout: 5))
+        dashboard.tap()
+        let add = app.buttons["dashboard.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+
+        let transferMode = app.segmentedControls.buttons["Transfer"]
+        XCTAssertTrue(transferMode.waitForExistence(timeout: 5))
+        transferMode.tap()
+
+        let to = app.buttons["transaction.to"]
+        XCTAssertTrue(to.waitForExistence(timeout: 5))
+        to.tap()
+        let savings = app.buttons["Savings"]
+        XCTAssertTrue(savings.waitForExistence(timeout: 5))
+        savings.tap()
+
+        let amount = app.buttons["transaction.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        for key in ["numberPad.1", "numberPad.0", "numberPad.0", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
+
+        let toggle = app.switches["transaction.fee.toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.switches.firstMatch.tap()
+        let fee = app.buttons["transaction.fee"]
+        XCTAssertTrue(fee.waitForExistence(timeout: 5))
+
+        let save = app.buttons["transaction.save"]
+        XCTAssertFalse(save.isEnabled)
+        for key in ["numberPad.5", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
+        let feeValue = NSPredicate(format: "value CONTAINS '5,000'")
+        expectation(for: feeValue, evaluatedWith: fee)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(amount.value.map { "\($0)".contains("100,000") } ?? false)
+
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        XCTAssertTrue(app.staticTexts["Transfer fee"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Transfer"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testExcludedTransactionShowsIcon() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn"]

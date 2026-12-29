@@ -7,6 +7,8 @@ final class TransferFormModel {
     private(set) var accounts: [AccountDTO] = []
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
+    private(set) var showsFee = false
+    var hasFee = false
     var description = ""
     var date: Date
     var selectedEventId: String?
@@ -15,6 +17,7 @@ final class TransferFormModel {
     private var storedToId: String?
     private var storedAmountText = ""
     private var storedReceivedText = ""
+    private var storedFeeText = ""
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let repository: TransactionRepository
@@ -39,6 +42,7 @@ final class TransferFormModel {
             storedFromId = newValue
             if newValue != nil, storedToId == newValue { storedToId = nil }
             amountText = storedAmountText
+            feeText = storedFeeText
         }
     }
 
@@ -58,6 +62,11 @@ final class TransferFormModel {
     var receivedText: String {
         get { storedReceivedText }
         set { storedReceivedText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly(toCurrency)) }
+    }
+
+    var feeText: String {
+        get { storedFeeText }
+        set { storedFeeText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly(fromCurrency)) }
     }
 
     var toAccounts: [AccountDTO] { accounts.filter { $0.id != storedFromId } }
@@ -84,6 +93,7 @@ final class TransferFormModel {
         guard descriptionError == nil else { return false }
         guard let storedFromId, let storedToId, storedFromId != storedToId else { return false }
         guard amount != nil else { return false }
+        if hasFee, fee == nil { return false }
         return !needsReceivedAmount || receivedAmount != nil
     }
 
@@ -93,6 +103,7 @@ final class TransferFormModel {
             accounts = active.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             isAvailable = accounts.count >= 2
             allEvents = try reader.events()
+            showsFee = try repository.feeCategoryId() != nil
             fromAccountId = try TransactionFormModel.defaultAccountId(among: accounts, reader: reader)
             errorMessage = nil
         } catch {
@@ -110,7 +121,8 @@ final class TransferFormModel {
                 destinationAmount: needsReceivedAmount ? receivedAmount : nil,
                 description: text,
                 date: TransactionFormModel.savedDate(day: date, now: now(), calendar: calendar),
-                eventId: selectedEventId)
+                eventId: selectedEventId,
+                fee: hasFee ? fee : nil)
             errorMessage = nil
             return true
         } catch {
@@ -121,6 +133,10 @@ final class TransferFormModel {
 
     private var amount: Decimal? {
         AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly(fromCurrency))
+    }
+
+    private var fee: Decimal? {
+        AmountInput.parse(storedFeeText, wholeOnly: isWholeOnly(fromCurrency))
     }
 
     private var receivedAmount: Decimal? {

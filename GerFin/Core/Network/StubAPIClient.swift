@@ -85,7 +85,7 @@ extension StubAPIClient {
             "categories": [
               {"id":"cat-salary","name":"Salary","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4BC}"},
               {"id":"cat-food","name":"Food & Dining","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F37D}\#u{FE0F}"},
-              {"id":"cat-utilities","name":"Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F9FE}"},
+              {"id":"cat-utilities","name":"Bills & Utilities","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F9FE}"},
               {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2615}"},
               {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4BB}"},
               {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2197}\#u{FE0F}"},
