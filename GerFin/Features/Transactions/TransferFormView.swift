@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TransferFormView: View {
     @Bindable var model: TransferFormModel
+    @Binding var activeAmount: AmountTarget?
+    var descriptionFocus: FocusState<Bool>.Binding
 
     var body: some View {
         if model.accounts.isEmpty {
@@ -14,7 +16,10 @@ struct TransferFormView: View {
                 .frame(maxWidth: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 16) {
-                AmountField(text: $model.amountText, currency: model.fromCurrency)
+                AmountDisplay(
+                    text: model.amountText, currency: model.fromCurrency, isActive: activeAmount == .amount,
+                    identifier: "transaction.amount"
+                ) { activate(.amount) }
                 accountPicker("transactions.from", accounts: model.accounts, selection: $model.fromAccountId)
                 accountPicker("transactions.to", accounts: model.toAccounts, selection: $model.toAccountId)
                 if model.needsReceivedAmount {
@@ -22,17 +27,24 @@ struct TransferFormView: View {
                         Text("transactions.received")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        AmountField(
-                            text: $model.receivedText, currency: model.toCurrency,
-                            identifier: "transaction.received", focusOnAppear: false)
+                        AmountDisplay(
+                            text: model.receivedText, currency: model.toCurrency,
+                            isActive: activeAmount == .received, identifier: "transaction.received",
+                            label: "transactions.received"
+                        ) { activate(.received) }
                     }
                 }
                 MoreDetailsSection(
-                    description: $model.description, date: $model.date, latestDate: model.latestDate,
+                    description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     descriptionError: model.descriptionError)
             }
         }
+    }
+
+    private func activate(_ target: AmountTarget) {
+        descriptionFocus.wrappedValue = false
+        activeAmount = target
     }
 
     private func accountPicker(

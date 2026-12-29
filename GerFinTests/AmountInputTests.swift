@@ -60,4 +60,73 @@ struct AmountInputTests {
         #expect(AmountInput.parse("0.1", wholeOnly: false) == Decimal(string: "0.1"))
         #expect(AmountInput.parse("12345678901,23", wholeOnly: false) == Decimal(string: "12345678901.23"))
     }
+
+    @Test func displayGroupsTheIntegerPart() {
+        #expect(AmountInput.display("1250000") == "1,250,000")
+        #expect(AmountInput.display("1250.5") == "1,250.5")
+        #expect(AmountInput.display("1250.") == "1,250.")
+        #expect(AmountInput.display("") == "")
+        #expect(AmountInput.display("125") == "125")
+    }
+
+    @Test func digitReplacesALeadingZero() {
+        #expect(AmountInput.applying(.digit(5), to: "0", wholeOnly: true) == "5")
+        #expect(AmountInput.applying(.digit(5), to: "12", wholeOnly: true) == "125")
+        #expect(AmountInput.applying(.digit(5), to: "0.", wholeOnly: false) == "0.5")
+    }
+
+    @Test func thousandAppendsThreeZeros() {
+        #expect(AmountInput.applying(.thousand, to: "25", wholeOnly: true) == "25000")
+        for raw in ["", "0", "2.5"] {
+            #expect(AmountInput.applying(.thousand, to: raw, wholeOnly: true) == raw)
+        }
+    }
+
+    @Test func decimalKey() {
+        #expect(AmountInput.applying(.decimal, to: "", wholeOnly: false) == "0.")
+        #expect(AmountInput.applying(.decimal, to: "12", wholeOnly: false) == "12.")
+        #expect(AmountInput.applying(.decimal, to: "12", wholeOnly: true) == "12")
+        #expect(AmountInput.applying(.decimal, to: "1.2", wholeOnly: false) == "1.2")
+    }
+
+    @Test func keepsAtMostTwoDecimals() {
+        #expect(AmountInput.applying(.digit(9), to: "1.25", wholeOnly: false) == "1.25")
+    }
+
+    @Test func deleteDropsTheLastCharacter() {
+        #expect(AmountInput.applying(.delete, to: "125", wholeOnly: true) == "12")
+        #expect(AmountInput.applying(.delete, to: "", wholeOnly: true) == "")
+    }
+
+    @Test func capsTheIntegerPartAtFifteenDigits() {
+        let fifteen = String(repeating: "9", count: 15)
+        #expect(AmountInput.applying(.digit(1), to: fifteen, wholeOnly: true) == fifteen)
+        let thirteen = String(repeating: "9", count: 13)
+        #expect(AmountInput.applying(.thousand, to: thirteen, wholeOnly: true) == thirteen)
+        #expect(AmountInput.applying(.digit(1), to: fifteen + ".5", wholeOnly: false) == fifteen + ".51")
+    }
+
+    @Test func padLayoutHasTwelveKeys() {
+        let whole = NumberPadKey.layout(wholeOnly: true)
+        let decimal = NumberPadKey.layout(wholeOnly: false)
+        #expect(whole.count == 12)
+        #expect(whole[9] == .thousand)
+        #expect(decimal[9] == .decimal)
+        #expect(whole[10] == .digit(0))
+        #expect(whole[11] == .delete)
+        #expect(Array(whole[0..<9]) == (1...9).map { NumberPadKey.digit($0) })
+    }
+
+    @Test func rawFromTypedRemovesGrouping() {
+        #expect(AmountInput.raw(fromTyped: "1,2500", previousDisplay: "1,250", wholeOnly: true) == "12500")
+        #expect(AmountInput.raw(fromTyped: "1,250,", previousDisplay: "1,250", wholeOnly: false) == "1250.")
+        #expect(AmountInput.raw(fromTyped: "1,25", previousDisplay: "1,250", wholeOnly: true) == "125")
+        #expect(AmountInput.raw(fromTyped: "1,250,", previousDisplay: "1,250", wholeOnly: true) == "1250")
+    }
+
+    @Test func symbolForCurrency() {
+        #expect(AmountInput.symbol(currency: "VND") == "\u{20AB}")
+        #expect(AmountInput.symbol(currency: "vnd") == "\u{20AB}")
+        #expect(AmountInput.symbol(currency: "usd") == "USD")
+    }
 }

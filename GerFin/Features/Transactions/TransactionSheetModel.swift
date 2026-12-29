@@ -74,6 +74,38 @@ final class TransactionSheetModel {
         mode == .transfer ? transfer.canSave : form.canSave
     }
 
+    var initialAmountTarget: AmountTarget? { isEditing ? nil : .amount }
+
+    func isWholeOnly(for target: AmountTarget) -> Bool? {
+        guard transferDetail == nil else { return nil }
+        switch target {
+        case .amount:
+            if mode == .transfer {
+                return transfer.isAvailable ? AmountInput.isWholeOnly(currency: transfer.fromCurrency) : nil
+            }
+            return form.isAvailable ? AmountInput.isWholeOnly(currency: form.currency) : nil
+        case .received:
+            guard mode == .transfer, transfer.isAvailable, transfer.needsReceivedAmount else { return nil }
+            return AmountInput.isWholeOnly(currency: transfer.toCurrency)
+        case .fee:
+            return nil
+        }
+    }
+
+    func apply(_ key: NumberPadKey, to target: AmountTarget) {
+        guard let wholeOnly = isWholeOnly(for: target) else { return }
+        switch target {
+        case .amount where mode == .transfer:
+            transfer.amountText = AmountInput.applying(key, to: transfer.amountText, wholeOnly: wholeOnly)
+        case .amount:
+            form.amountText = AmountInput.applying(key, to: form.amountText, wholeOnly: wholeOnly)
+        case .received:
+            transfer.receivedText = AmountInput.applying(key, to: transfer.receivedText, wholeOnly: wholeOnly)
+        case .fee:
+            break
+        }
+    }
+
     func load() {
         guard !hasLoaded else { return }
         hasLoaded = true

@@ -37,8 +37,6 @@ struct BudgetFormView: View {
                         AmountField(
                             text: $model.amountText, currency: model.currency,
                             identifier: "budgets.form.amount", focusOnAppear: false)
-                        Text(model.currency)
-                            .foregroundStyle(.secondary)
                     }
                     .disabled(model.isReadOnly)
                 } footer: {

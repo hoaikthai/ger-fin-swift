@@ -16,10 +16,12 @@ final class RecurringFlowTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let amount = app.textFields["transaction.amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("45000")
+        XCTAssertTrue(app.buttons["transaction.amount"].waitForExistence(timeout: 5))
+        for key in ["numberPad.4", "numberPad.5", "numberPad.thousand"] {
+            let button = app.buttons[key]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
 
         let coffee = app.buttons["transaction.category.cat-coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))

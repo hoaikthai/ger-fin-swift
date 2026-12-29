@@ -13,36 +13,40 @@ struct AmountField: View {
         self.currency = currency
         self.identifier = identifier
         self.focusOnAppear = focusOnAppear
-        _shownText = State(initialValue: text.wrappedValue)
+        _shownText = State(initialValue: AmountInput.display(text.wrappedValue))
     }
 
     private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
     var body: some View {
         VStack(spacing: 4) {
-            TextField(Formatters.currency(0, code: currency), text: $shownText)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .multilineTextAlignment(.center)
-                .keyboardType(isWholeOnly ? .numberPad : .decimalPad)
-                .focused($isFocused)
-                .accessibilityIdentifier(identifier)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                TextField(AmountInput.display("0"), text: $shownText)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .keyboardType(isWholeOnly ? .numberPad : .decimalPad)
+                    .focused($isFocused)
+                    .accessibilityIdentifier(identifier)
+                Text(AmountInput.symbol(currency: currency))
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
             if let error = AmountInput.error(for: text, wholeOnly: isWholeOnly) {
                 Text(error)
                     .font(.subheadline)
                     .foregroundStyle(AppColors.expense)
-            } else {
-                Text(Formatters.currency(AmountInput.parse(text, wholeOnly: isWholeOnly) ?? 0, code: currency))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
             }
         }
         .onAppear { if focusOnAppear { isFocused = true } }
-        .onChange(of: shownText) { _, typed in
-            text = typed
-            if shownText != text { shownText = text }
+        .onChange(of: shownText) { previous, typed in
+            let raw = AmountInput.raw(fromTyped: typed, previousDisplay: previous, wholeOnly: isWholeOnly)
+            if text != raw { text = raw }
+            let display = AmountInput.display(text)
+            if shownText != display { shownText = display }
         }
         .onChange(of: text) { _, saved in
-            if shownText != saved { shownText = saved }
+            let display = AmountInput.display(saved)
+            if shownText != display { shownText = display }
         }
     }
 }

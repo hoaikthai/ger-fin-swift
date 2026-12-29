@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MoreDetailsSection: View {
     @Binding var description: String
+    var descriptionFocus: FocusState<Bool>.Binding
     @Binding var date: Date
     let latestDate: Date
     var accounts: [AccountDTO] = []
@@ -17,7 +18,7 @@ struct MoreDetailsSection: View {
     @State private var isExpanded: Bool
 
     init(
-        description: Binding<String>, date: Binding<Date>, latestDate: Date,
+        description: Binding<String>, descriptionFocus: FocusState<Bool>.Binding, date: Binding<Date>, latestDate: Date,
         accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
         isExcludedFromReports: Binding<Bool>? = nil,
         events: [EventDTO] = [], eventId: Binding<String?>? = nil,
@@ -25,6 +26,7 @@ struct MoreDetailsSection: View {
         nextDueDate: Date? = nil, repeatError: String? = nil, descriptionError: String? = nil, expanded: Bool = false
     ) {
         _description = description
+        self.descriptionFocus = descriptionFocus
         _date = date
         self.latestDate = latestDate
         self.accounts = accounts
@@ -65,6 +67,7 @@ struct MoreDetailsSection: View {
             VStack(spacing: 12) {
                 TextField("transactions.description", text: $description)
                     .textFieldStyle(.roundedBorder)
+                    .focused(descriptionFocus)
                     .accessibilityIdentifier("transaction.description")
                 if let descriptionError {
                     Text(descriptionError)

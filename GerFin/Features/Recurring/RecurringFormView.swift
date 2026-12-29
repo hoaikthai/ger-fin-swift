@@ -17,8 +17,6 @@ struct RecurringFormView: View {
                         AmountField(
                             text: $model.amountText, currency: model.currency,
                             identifier: "recurring.amount", focusOnAppear: false)
-                        Text(model.currency)
-                            .foregroundStyle(.secondary)
                     }
                     TextField("transactions.description", text: $model.description)
                         .accessibilityIdentifier("recurring.description")

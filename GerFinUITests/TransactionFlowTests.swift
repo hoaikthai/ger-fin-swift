@@ -18,10 +18,12 @@ final class TransactionFlowTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let amount = app.textFields["transaction.amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("45000")
+        XCTAssertTrue(app.buttons["transaction.amount"].waitForExistence(timeout: 5))
+        for key in ["numberPad.4", "numberPad.5", "numberPad.thousand"] {
+            let button = app.buttons[key]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
 
         let coffee = app.buttons["transaction.category.cat-coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))
@@ -76,7 +78,7 @@ final class TransactionFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testAmountFieldShowsOnlyTheKeptCharacters() {
+    func testNumberPadEntersAGroupedAmount() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
         app.launch()
@@ -87,13 +89,16 @@ final class TransactionFlowTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let amount = app.textFields["transaction.amount"]
+        let amount = app.buttons["transaction.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("45000.5")
+        XCTAssertTrue(app.buttons["numberPad.thousand"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["numberPad.decimal"].exists)
+        for key in ["numberPad.1", "numberPad.2", "numberPad.5", "numberPad.thousand", "numberPad.delete"] {
+            app.buttons[key].tap()
+        }
 
-        let kept = NSPredicate(format: "value == '45000'")
-        expectation(for: kept, evaluatedWith: amount)
+        let grouped = NSPredicate(format: "value CONTAINS '12,500'")
+        expectation(for: grouped, evaluatedWith: amount)
         waitForExpectations(timeout: 5)
     }
 
@@ -109,10 +114,12 @@ final class TransactionFlowTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let amount = app.textFields["transaction.amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("45000")
+        XCTAssertTrue(app.buttons["transaction.amount"].waitForExistence(timeout: 5))
+        for key in ["numberPad.4", "numberPad.5", "numberPad.thousand"] {
+            let button = app.buttons[key]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
 
         let coffee = app.buttons["transaction.category.cat-coffee"]
         XCTAssertTrue(coffee.waitForExistence(timeout: 5))

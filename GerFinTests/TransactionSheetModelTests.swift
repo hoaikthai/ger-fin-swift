@@ -189,4 +189,43 @@ struct TransactionSheetModelTests {
         #expect(!model.form.categories.contains { $0.id == "food" })
         #expect(!model.isAlertShown)
     }
+
+    @Test func padKeysEditTheExpenseAmount() throws {
+        let model = try model(.new(.expense))
+
+        #expect(model.initialAmountTarget == .amount)
+        #expect(model.isWholeOnly(for: .amount) == true)
+        for key in [NumberPadKey.digit(4), .digit(5), .thousand] {
+            model.apply(key, to: .amount)
+        }
+
+        #expect(model.form.amountText == "45000")
+    }
+
+    @Test func padKeysEditTheTransferAmounts() throws {
+        let model = try model(
+            .new(.transfer), rows: Self.rows + [Fixtures.account("acc-usd", currency: "USD")])
+        model.transfer.toAccountId = "acc-usd"
+
+        model.apply(.digit(7), to: .amount)
+        model.apply(.digit(3), to: .received)
+        model.apply(.decimal, to: .received)
+        model.apply(.digit(5), to: .received)
+
+        #expect(model.transfer.amountText == "7")
+        #expect(model.transfer.receivedText == "3.5")
+        #expect(model.isWholeOnly(for: .received) == false)
+        #expect(model.form.amountText.isEmpty)
+    }
+
+    @Test func padHasNoTargetForFeeOrWhenEditing() throws {
+        let newModel = try model(.new(.expense))
+        #expect(newModel.isWholeOnly(for: .fee) == nil)
+        #expect(newModel.isWholeOnly(for: .received) == nil)
+
+        let editModel = TransactionSheetModel(
+            route: .edit("missing"), reader: reader, repository: repository,
+            now: { Self.now }, calendar: Self.calendar)
+        #expect(editModel.initialAmountTarget == nil)
+    }
 }

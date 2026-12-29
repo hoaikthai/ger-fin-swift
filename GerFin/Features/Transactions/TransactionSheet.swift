@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TransactionSheet: View {
     @State private var model: TransactionSheetModel
+    @State private var activeAmount: AmountTarget?
+    @FocusState private var isDescriptionFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -38,9 +40,13 @@ struct TransactionSheet: View {
                             .labelsHidden()
                         }
                         if model.mode == .transfer {
-                            TransferFormView(model: model.transfer)
+                            TransferFormView(
+                                model: model.transfer, activeAmount: $activeAmount,
+                                descriptionFocus: $isDescriptionFocused)
                         } else {
-                            TransactionFormView(model: model.form, onDelete: deleteAction)
+                            TransactionFormView(
+                                model: model.form, onDelete: deleteAction, activeAmount: $activeAmount,
+                                descriptionFocus: $isDescriptionFocused)
                         }
                     }
                 }
@@ -48,6 +54,14 @@ struct TransactionSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(AppColors.background)
+            .safeAreaInset(edge: .bottom) {
+                if let activeAmount, let wholeOnly = model.isWholeOnly(for: activeAmount) {
+                    NumberPad(wholeOnly: wholeOnly) { model.apply($0, to: activeAmount) }
+                }
+            }
+            .onChange(of: isDescriptionFocused) { _, focused in
+                if focused { activeAmount = nil }
+            }
             .navigationTitle(model.isEditing ? "transactions.edit" : "transactions.new")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -72,7 +86,10 @@ struct TransactionSheet: View {
                 Button("common.dismiss", role: .cancel) {}
             }
         }
-        .onAppear { model.load() }
+        .onAppear {
+            model.load()
+            activeAmount = model.initialAmountTarget
+        }
     }
 
     private func close(if closes: Bool) {

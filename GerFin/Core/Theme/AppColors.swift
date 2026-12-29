@@ -15,6 +15,8 @@ enum AppColors {
     static let background = Color(light: 0xFFFFFF, dark: 0x1A1A1A)
     static let card = Color(light: 0xFFFFFF, dark: 0x2A2A2A)
     static let fieldFill = Color(light: 0xF5F5F5, dark: 0x2A2A2A)
+    static let padPanel = Color(light: 0xF0F0F2, dark: 0x121212)
+    static let padKey = Color(light: 0xFFFFFF, dark: 0x2C2C2E)
 }
 
 extension Color {

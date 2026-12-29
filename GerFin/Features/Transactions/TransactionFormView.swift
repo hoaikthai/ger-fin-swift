@@ -3,15 +3,23 @@ import SwiftUI
 struct TransactionFormView: View {
     @Bindable var model: TransactionFormModel
     let onDelete: (() -> Void)?
+    @Binding var activeAmount: AmountTarget?
+    var descriptionFocus: FocusState<Bool>.Binding
     @State private var confirmsDelete = false
 
     var body: some View {
         if model.isAvailable {
             VStack(alignment: .leading, spacing: 20) {
-                AmountField(text: $model.amountText, currency: model.currency, focusOnAppear: !model.isEditing)
+                AmountDisplay(
+                    text: model.amountText, currency: model.currency, isActive: activeAmount == .amount,
+                    identifier: "transaction.amount"
+                ) {
+                    descriptionFocus.wrappedValue = false
+                    activeAmount = .amount
+                }
                 CategoryGrid(categories: model.categories, selection: $model.categoryId)
                 MoreDetailsSection(
-                    description: $model.description, date: $model.date, latestDate: model.latestDate,
+                    description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
                     accounts: model.accounts, accountId: $model.accountId,
                     isExcludedFromReports: $model.isExcludedFromReports,
                     events: model.eventOptions, eventId: $model.selectedEventId,
