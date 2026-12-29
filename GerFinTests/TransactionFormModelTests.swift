@@ -110,8 +110,37 @@ struct TransactionFormModelTests {
                 Fixtures.transaction("f3", category: "food", date: "2026-07-03T09:00:00Z"),
             ])
 
-        #expect(model.categories.map(\.name) == ["Coffee", "Taxi", "Food"])
-        #expect(model.categories.first?.icon == EmojiIcon.categoryFallback)
+        #expect(model.topCategories.map(\.name) == ["Coffee", "Taxi", "Food"])
+        #expect(model.topCategories.first?.icon == EmojiIcon.categoryFallback)
+    }
+
+    @Test func topCategoriesFollowTheSelectedAccount() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("f1", account: "acc-1", category: "food", date: "2026-10-10T09:00:00Z"),
+                Fixtures.transaction("f2", account: "acc-1", category: "food", date: "2026-10-11T09:00:00Z"),
+                Fixtures.transaction("f3", account: "acc-1", category: "food", date: "2026-10-12T09:00:00Z"),
+                Fixtures.transaction("t1", account: "acc-2", category: "taxi", date: "2026-10-10T09:00:00Z"),
+                Fixtures.transaction("t2", account: "acc-2", category: "taxi", date: "2026-10-11T09:00:00Z"),
+                Fixtures.transaction("t3", account: "acc-2", category: "taxi", date: "2026-10-12T09:00:00Z"),
+            ])
+        model.accountId = "acc-1"
+        model.categoryId = "coffee"
+
+        #expect(model.topCategories.first?.id == "food")
+
+        model.accountId = "acc-2"
+
+        #expect(model.topCategories.first?.id == "taxi")
+        #expect(model.categoryId == "coffee")
+    }
+
+    @Test func categoryGroupsListEveryCandidate() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [Fixtures.category("pizza", name: "Pizza", parentId: "food")])
+
+        #expect(model.categoryGroups.map(\.id) == ["coffee", "food", "taxi"])
+        #expect(model.categoryGroups.first { $0.id == "food" }?.children.map(\.id) == ["pizza"])
     }
 
     @Test func switchingTypeClearsCategoryAndShowsIncomeCategories() throws {
@@ -121,7 +150,7 @@ struct TransactionFormModelTests {
         model.type = .income
 
         #expect(model.categoryId == nil)
-        #expect(model.categories.map(\.name) == ["Salary"])
+        #expect(model.topCategories.map(\.name) == ["Salary"])
     }
 
     @Test func rejectsTooLongDescription() throws {
@@ -271,7 +300,7 @@ struct TransactionFormModelTests {
             Self.accounts + Self.categories + [Fixtures.transaction("tx-1", category: "out")],
             editingId: "tx-1")
 
-        #expect(model.categories.map(\.id).contains("out"))
+        #expect(model.topCategories.map(\.id).contains("out"))
         #expect(model.categoryId == "out")
     }
 
@@ -355,7 +384,7 @@ struct TransactionFormModelTests {
     @Test func hiddenCategoryNotOffered() throws {
         let model = try model(Self.accounts + Self.categories + [Fixtures.settings(hiddenCategoryIds: ["coffee"])])
 
-        #expect(Set(model.categories.map(\.name)) == ["Food", "Taxi"])
+        #expect(Set(model.topCategories.map(\.name)) == ["Food", "Taxi"])
     }
 
     @Test func hiddenParentHidesChildren() throws {
@@ -365,7 +394,7 @@ struct TransactionFormModelTests {
                 Fixtures.settings(hiddenCategoryIds: ["food"]),
             ])
 
-        #expect(Set(model.categories.map(\.name)) == ["Coffee", "Taxi"])
+        #expect(Set(model.topCategories.map(\.name)) == ["Coffee", "Taxi"])
     }
 
     @Test func editingTransactionKeepsItsHiddenCategory() throws {
@@ -375,7 +404,7 @@ struct TransactionFormModelTests {
                 Fixtures.settings(hiddenCategoryIds: ["food", "coffee"]),
             ], editingId: "tx-1")
 
-        #expect(Set(model.categories.map(\.name)) == ["Taxi", "Food"])
+        #expect(Set(model.topCategories.map(\.name)) == ["Taxi", "Food"])
     }
 
     @Test func newExcludedTransactionSavesFlag() throws {

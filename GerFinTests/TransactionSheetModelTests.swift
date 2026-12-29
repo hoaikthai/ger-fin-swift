@@ -186,7 +186,7 @@ struct TransactionSheetModelTests {
         #expect(model.transfer.errorMessage == nil)
         #expect(model.transfer.isAvailable)
         #expect(model.form.errorMessage == nil)
-        #expect(!model.form.categories.contains { $0.id == "food" })
+        #expect(!model.form.topCategories.contains { $0.id == "food" })
         #expect(!model.isAlertShown)
     }
 

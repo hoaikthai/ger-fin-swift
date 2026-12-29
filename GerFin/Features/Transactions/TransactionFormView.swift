@@ -6,6 +6,11 @@ struct TransactionFormView: View {
     @Binding var activeAmount: AmountTarget?
     var descriptionFocus: FocusState<Bool>.Binding
     @State private var confirmsDelete = false
+    @State private var showsCategoryPicker = false
+
+    private var accountName: String {
+        model.accounts.first { $0.id == model.accountId }?.name ?? ""
+    }
 
     var body: some View {
         if model.isAvailable {
@@ -17,7 +22,21 @@ struct TransactionFormView: View {
                     descriptionFocus.wrappedValue = false
                     activeAmount = .amount
                 }
-                CategoryGrid(categories: model.categories, selection: $model.categoryId)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("transactions.category")
+                            .font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text("transactions.category.mostUsed \(accountName)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    CategoryGrid(categories: model.topCategories, selection: $model.categoryId) {
+                        descriptionFocus.wrappedValue = false
+                        showsCategoryPicker = true
+                    }
+                }
                 MoreDetailsSection(
                     description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
                     accounts: model.accounts, accountId: $model.accountId,
@@ -41,6 +60,9 @@ struct TransactionFormView: View {
                                 .accessibilityIdentifier("transaction.deleteConfirm")
                         }
                 }
+            }
+            .sheet(isPresented: $showsCategoryPicker) {
+                CategoryPickerSheet(groups: model.categoryGroups, selection: $model.categoryId)
             }
         } else if !model.isEditing {
             Text("transactions.notAvailable")

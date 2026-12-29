@@ -6,11 +6,14 @@ import Observation
 final class TransactionFormModel {
     static let usageWindowDays = 90
 
-    private(set) var categories: [CategoryOption] = []
+    private(set) var topCategories: [CategoryOption] = []
+    private(set) var categoryGroups: [CategoryGroup] = []
     private(set) var accounts: [AccountDTO] = []
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
-    var categoryId: String?
+    var categoryId: String? {
+        didSet { if categoryId != oldValue { refreshCategories() } }
+    }
     var description = ""
     var date: Date
     var repeatFrequency: RecurrenceFrequency?
@@ -32,7 +35,7 @@ final class TransactionFormModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var allCategories: [CategoryDTO] = []
     @ObservationIgnored private var allEvents: [EventDTO] = []
-    @ObservationIgnored private var usage: [String: Int] = [:]
+    @ObservationIgnored private var usage: [String: [String: Int]] = [:]
     @ObservationIgnored private var hiddenIds: Set<String> = []
 
     init(
@@ -69,6 +72,7 @@ final class TransactionFormModel {
         set {
             storedAccountId = newValue
             amountText = storedAmountText
+            refreshCategories()
         }
     }
 
@@ -122,8 +126,8 @@ final class TransactionFormModel {
             allEvents = try reader.events()
             let allAccounts = try reader.all(AccountDTO.self)
             let start = calendar.date(byAdding: .day, value: -Self.usageWindowDays, to: now()) ?? now()
-            usage = Dictionary(grouping: try reader.transactions(from: start, to: .distantFuture), by: \.categoryId)
-                .mapValues(\.count)
+            usage = Dictionary(grouping: try reader.transactions(from: start, to: .distantFuture), by: \.accountId)
+                .mapValues { Dictionary(grouping: $0, by: \.categoryId).mapValues(\.count) }
             if let editingId {
                 guard let row = try reader.transaction(id: editingId) else {
                     errorMessage = String(localized: "transactions.error.notFound")
@@ -265,22 +269,17 @@ final class TransactionFormModel {
     }
 
     private func refreshCategories() {
-        var options =
+        var candidates =
             allCategories
             .filter { $0.type == type.rawValue && !$0.isTransferCategory }
             .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
-            .sorted { lhs, rhs in
-                let left = usage[lhs.id, default: 0]
-                let right = usage[rhs.id, default: 0]
-                if left != right { return left > right }
-                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
-            }
-            .map { CategoryOption($0) }
-        if let original, type == original.type, !options.contains(where: { $0.id == original.categoryId }),
+        if let original, type == original.type, !candidates.contains(where: { $0.id == original.categoryId }),
             let current = allCategories.first(where: { $0.id == original.categoryId })
         {
-            options.append(CategoryOption(current))
+            candidates.append(current)
         }
-        categories = options
+        topCategories = CategorySuggestions.top(
+            candidates, usage: accountId.flatMap { usage[$0] } ?? [:], selectedId: categoryId)
+        categoryGroups = CategorySuggestions.groups(candidates)
     }
 }
