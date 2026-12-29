@@ -41,6 +41,8 @@
     "validation.passwordsDoNotMatch" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Passwords do not match" } } } },
     "validation.fullNameRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter your full name" } } } },
     "validation.fullNameTooLong" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Each part of your name must be 50 characters or fewer" } } } },
+    "validation.codeRequired" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Please enter the code" } } } },
+    "validation.codeInvalid" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the 6-digit code from the email" } } } },
     "validation.amount.tooLarge" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount is too large" } } } },
     "validation.name.tooLong" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Name must be 100 characters or fewer" } } } },
     "validation.description.tooLong" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Description must be 255 characters or fewer" } } } },

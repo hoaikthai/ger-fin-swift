@@ -36,6 +36,13 @@ enum Validators {
         return confirmation == password ? nil : .passwordsDoNotMatch
     }
 
+    static func resetCode(_ value: String) -> FieldError? {
+        let code = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if code.isEmpty { return .codeRequired }
+        let pattern = /[0-9]{6}/
+        return code.wholeMatch(of: pattern) == nil ? .codeInvalid : nil
+    }
+
     static func fullName(_ value: String) -> FieldError? {
         guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .fullNameRequired }
         let name = PersonName(fullName: value)

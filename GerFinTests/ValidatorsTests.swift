@@ -48,6 +48,21 @@ struct ValidatorsTests {
     }
 
     @Test(arguments: ["", "   "])
+    func requiresResetCode(_ code: String) {
+        #expect(Validators.resetCode(code) == .codeRequired)
+    }
+
+    @Test(arguments: ["12345", "1234567", "abcdef", "12345a", "12 456", "١٢٣٤٥٦"])
+    func rejectsMalformedResetCode(_ code: String) {
+        #expect(Validators.resetCode(code) == .codeInvalid)
+    }
+
+    @Test(arguments: ["123456", "  123456  ", "000000"])
+    func acceptsSixDigitResetCode(_ code: String) {
+        #expect(Validators.resetCode(code) == nil)
+    }
+
+    @Test(arguments: ["", "   "])
     func requiresFullName(_ name: String) {
         #expect(Validators.fullName(name) == .fullNameRequired)
     }
