@@ -13,6 +13,8 @@ final class EventFormModel {
     var endDate: Date
     var isArchived = false
 
+    private var pickedIcon: String?
+
     let isEditing: Bool
     let unlinkCount: Int
 
@@ -48,6 +50,11 @@ final class EventFormModel {
         }
     }
 
+    var icon: String {
+        if let pickedIcon { return pickedIcon }
+        return original.map(EmojiIcon.event) ?? EmojiIcon.eventFallback
+    }
+
     var nameError: String? {
         if trimmedName.unicodeScalars.count > Self.maxNameLength { return String(localized: "validation.event.nameTooLong") }
         if takenNames.contains(trimmedName.lowercased()) { return String(localized: "validation.event.nameTaken") }
@@ -72,7 +79,7 @@ final class EventFormModel {
             } else {
                 try repository.create(
                     name: trimmedName, startDate: hasDates ? wire(startDate) : nil,
-                    endDate: hasDates ? wire(endDate) : nil, isArchived: isArchived)
+                    endDate: hasDates ? wire(endDate) : nil, isArchived: isArchived, icon: icon)
             }
             errorMessage = nil
             return true
@@ -80,6 +87,11 @@ final class EventFormModel {
             errorMessage = String(localized: "errors.unexpected")
             return false
         }
+    }
+
+    func pickIcon(_ emoji: String) {
+        guard let value = EmojiRule.normalized(emoji) else { return }
+        pickedIcon = value
     }
 
     func delete() -> Bool {
@@ -109,6 +121,7 @@ final class EventFormModel {
         var edit = EventRepository.Edit()
         if trimmedName != original.name { edit.name = trimmedName }
         if isArchived != original.isArchived { edit.isArchived = isArchived }
+        if let pickedIcon, pickedIcon != EmojiIcon.event(original) { edit.icon = pickedIcon }
         if let originalStart = original.startDate, let originalEnd = original.endDate {
             if !hasDates {
                 edit.dates = .clear
@@ -120,6 +133,6 @@ final class EventFormModel {
         } else if hasDates {
             edit.dates = .set(start: wire(startDate), end: wire(endDate))
         }
-        return edit.name == nil && edit.dates == nil && edit.isArchived == nil ? nil : edit
+        return edit.name == nil && edit.dates == nil && edit.isArchived == nil && edit.icon == nil ? nil : edit
     }
 }

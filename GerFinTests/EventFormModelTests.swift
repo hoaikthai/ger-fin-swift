@@ -122,6 +122,49 @@ struct EventFormModelTests {
         #expect(body["endDate"] == .date(Fixtures.date("2026-12-12T12:00:00Z")))
     }
 
+    @Test func newEventPreselectsTheFallbackIconAndSavesIt() throws {
+        let model = try model()
+        #expect(model.icon == "\u{1F5D3}\u{FE0F}")
+        model.name = "Trip"
+        #expect(model.save())
+        #expect(try payload()["icon"] == .string("\u{1F5D3}\u{FE0F}"))
+    }
+
+    @Test func pickedIconIsSavedOnCreate() throws {
+        let model = try model()
+        model.name = "Trip"
+        model.pickIcon("\u{1F3D6}\u{FE0F}")
+        #expect(model.icon == "\u{1F3D6}\u{FE0F}")
+        #expect(model.save())
+        #expect(try payload()["icon"] == .string("\u{1F3D6}\u{FE0F}"))
+    }
+
+    @Test func invalidPickedIconIsIgnored() throws {
+        let model = try model()
+        model.pickIcon("abc")
+        #expect(model.icon == "\u{1F5D3}\u{FE0F}")
+    }
+
+    @Test func editLoadsTheEventIconOrFallback() throws {
+        let withIcon = try model([Fixtures.event("e", icon: "\u{1F3D6}\u{FE0F}")], editing: "e")
+        #expect(withIcon.icon == "\u{1F3D6}\u{FE0F}")
+        let other = try model([Fixtures.event("n")], editing: "n")
+        #expect(other.icon == "\u{1F5D3}\u{FE0F}")
+    }
+
+    @Test func pickingADifferentIconMakesEditSavableAndSendsIt() throws {
+        let model = try model([Fixtures.event("e", icon: "\u{1F3D6}\u{FE0F}")], editing: "e")
+        #expect(!model.canSave)
+        model.pickIcon("\u{1F3D6}\u{FE0F}")
+        #expect(!model.canSave)
+        model.pickIcon("\u{1F3D5}\u{FE0F}")
+        #expect(model.canSave)
+        #expect(model.save())
+        let body = try payload()
+        #expect(body["icon"] == .string("\u{1F3D5}\u{FE0F}"))
+        #expect(body["name"] == nil)
+    }
+
     @Test func createWithoutDatesOmitsThem() throws {
         let model = try model()
         model.name = "Trip"

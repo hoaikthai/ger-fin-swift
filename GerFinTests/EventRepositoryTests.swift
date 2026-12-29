@@ -29,22 +29,37 @@ struct EventRepositoryTests {
         let start = Fixtures.date("2026-12-01T00:00:00Z")
         let end = Fixtures.date("2026-12-10T00:00:00Z")
 
-        let row = try repository.create(name: "  Trip  ", startDate: start, endDate: end, isArchived: false)
+        let row = try repository.create(name: "  Trip  ", startDate: start, endDate: end, isArchived: false, icon: "\u{1F3D6}\u{FE0F}")
 
         #expect(row.id == "ev-new")
         #expect(try stored("ev-new").name == "Trip")
+        #expect(try stored("ev-new").icon == "\u{1F3D6}\u{FE0F}")
         let body = try #require(try store.changes().first).payloadValue()
-        #expect(keys(body) == ["id", "name", "startDate", "endDate", "isArchived", "clientModifiedAt"])
+        #expect(keys(body) == ["id", "name", "startDate", "endDate", "isArchived", "icon", "clientModifiedAt"])
         #expect(body["name"] == .string("Trip"))
         #expect(body["startDate"] == .date(start))
+        #expect(body["icon"] == .string("\u{1F3D6}\u{FE0F}"))
     }
 
     @Test func createWithoutDatesOmitsThem() throws {
-        try repository.create(name: "Trip", startDate: nil, endDate: nil, isArchived: true)
+        try repository.create(name: "Trip", startDate: nil, endDate: nil, isArchived: true, icon: "\u{1F5D3}\u{FE0F}")
 
         let body = try #require(try store.changes().first).payloadValue()
-        #expect(keys(body) == ["id", "name", "isArchived", "clientModifiedAt"])
+        #expect(keys(body) == ["id", "name", "isArchived", "icon", "clientModifiedAt"])
         #expect(body["isArchived"] == .bool(true))
+    }
+
+    @Test func updateSendsIconOnlyWhenItChanges() throws {
+        try Fixtures.seed(store, [Fixtures.event("e1", icon: "\u{1F5D3}\u{FE0F}")])
+
+        try repository.update("e1", EventRepository.Edit(icon: "\u{1F5D3}\u{FE0F}"))
+        #expect(try store.changes().isEmpty)
+
+        try repository.update("e1", EventRepository.Edit(icon: "\u{1F3D6}\u{FE0F}"))
+        #expect(try stored("e1").icon == "\u{1F3D6}\u{FE0F}")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(keys(body) == ["icon", "clientModifiedAt"])
+        #expect(body["icon"] == .string("\u{1F3D6}\u{FE0F}"))
     }
 
     @Test func updateSendsOnlyChangedFields() throws {
@@ -102,7 +117,7 @@ struct EventRepositoryTests {
         let writer = ChangeWriter(store: store)
         let transactions = TransactionRepository(store: store, writer: writer, makeId: { "tx-new" })
         let events = EventRepository(store: store, writer: writer, transactions: transactions, makeId: { "ev-new" })
-        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false)
+        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false, icon: "\u{1F5D3}\u{FE0F}")
         try transactions.create(
             type: .expense, amount: -1, description: "a", categoryId: "c", accountId: "a",
             date: Fixtures.date("2026-12-02T00:00:00Z"), eventId: "ev-new")
@@ -127,7 +142,7 @@ struct EventRepositoryTests {
         let writer = ChangeWriter(store: store)
         let transactions = TransactionRepository(store: store, writer: writer)
         let events = EventRepository(store: store, writer: writer, transactions: transactions, makeId: { "ev-new" })
-        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false)
+        try events.create(name: "Trip", startDate: nil, endDate: nil, isArchived: false, icon: "\u{1F5D3}\u{FE0F}")
         let legs = try transactions.transfer(
             from: "acc-1", to: "acc-2", amount: 100, description: "Move",
             date: Fixtures.date("2026-12-02T00:00:00Z"), eventId: "ev-new")

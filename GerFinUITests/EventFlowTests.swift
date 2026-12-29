@@ -33,6 +33,9 @@ final class EventFlowTests: XCTestCase {
         app.buttons["events.add"].tap()
         let name = app.textFields["event.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let icon = app.buttons["event.icon"]
+        XCTAssertTrue(icon.exists)
+        XCTAssertTrue(icon.label.contains("\u{1F5D3}\u{FE0F}"))
         name.tap()
         name.typeText("Ha Giang")
         let save = app.buttons["event.save"]

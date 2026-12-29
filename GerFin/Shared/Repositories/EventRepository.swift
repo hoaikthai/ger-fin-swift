@@ -15,6 +15,7 @@ final class EventRepository {
         var name: String? = nil
         var dates: EventDatesChange? = nil
         var isArchived: Bool? = nil
+        var icon: String? = nil
     }
 
     private let store: LocalStore
@@ -33,10 +34,12 @@ final class EventRepository {
     }
 
     @discardableResult
-    func create(name: String, startDate: Date?, endDate: Date?, isArchived: Bool) throws -> EventDTO {
+    func create(name: String, startDate: Date?, endDate: Date?, isArchived: Bool, icon: String) throws -> EventDTO {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let row = EventDTO(id: makeId(), name: trimmed, startDate: startDate, endDate: endDate, isArchived: isArchived)
-        var body: [String: JSONValue] = ["name": .string(trimmed), "isArchived": .bool(isArchived)]
+        let row = EventDTO(id: makeId(), name: trimmed, startDate: startDate, endDate: endDate, isArchived: isArchived, icon: icon)
+        var body: [String: JSONValue] = [
+            "name": .string(trimmed), "isArchived": .bool(isArchived), "icon": .string(icon),
+        ]
         if let startDate { body["startDate"] = .date(startDate) }
         if let endDate { body["endDate"] = .date(endDate) }
         try writer.create(row, body: .object(body))
@@ -70,6 +73,10 @@ final class EventRepository {
         if let isArchived = edit.isArchived {
             row.isArchived = isArchived
             changes["isArchived"] = .bool(isArchived)
+        }
+        if let icon = edit.icon, icon != row.icon {
+            row.icon = icon
+            changes["icon"] = .string(icon)
         }
         if !changes.isEmpty { try writer.update(row, changes: .object(changes)) }
     }

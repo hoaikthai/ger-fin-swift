@@ -3,6 +3,7 @@ import SwiftUI
 struct EventFormView: View {
     @State private var model: EventFormModel
     @State private var confirmsDelete = false
+    @State private var picksIcon = false
     @Environment(\.dismiss) private var dismiss
 
     init(model: EventFormModel) {
@@ -12,6 +13,17 @@ struct EventFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        picksIcon = true
+                    } label: {
+                        LabeledContent("events.icon") {
+                            Text(model.icon)
+                                .font(.largeTitle)
+                        }
+                    }
+                    .accessibilityIdentifier("event.icon")
+                }
                 Section {
                     TextField("events.name", text: $model.name)
                         .accessibilityIdentifier("event.name")
@@ -75,6 +87,9 @@ struct EventFormView: View {
             ) {
                 Button("common.dismiss", role: .cancel) {}
             }
+        }
+        .sheet(isPresented: $picksIcon) {
+            EmojiPicker(current: model.icon) { model.pickIcon($0) }
         }
     }
 
