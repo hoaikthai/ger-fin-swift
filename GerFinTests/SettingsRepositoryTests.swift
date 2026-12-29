@@ -80,7 +80,7 @@ struct SettingsRepositoryTests {
     @Test func createThenHideQueuesCreateFirst() throws {
         try Fixtures.seed(store, [Fixtures.settings()])
         let categories = CategoryRepository(store: store, writer: ChangeWriter(store: store))
-        let created = try categories.create(name: "Pets", type: .expense, parentId: nil)
+        let created = try categories.create(name: "Pets", type: .expense, parentId: nil, icon: "\u{1F355}")
 
         try repository.setCategoryHidden(created.id, hidden: true)
 
@@ -95,7 +95,7 @@ struct SettingsRepositoryTests {
         try Fixtures.seed(store, [Fixtures.settings()])
         let categories = CategoryRepository(store: store, writer: ChangeWriter(store: store))
         try repository.setCategoryHidden("d1", hidden: true)
-        let created = try categories.create(name: "Pets", type: .expense, parentId: nil)
+        let created = try categories.create(name: "Pets", type: .expense, parentId: nil, icon: "\u{1F355}")
 
         try repository.setCategoryHidden(created.id, hidden: true)
 

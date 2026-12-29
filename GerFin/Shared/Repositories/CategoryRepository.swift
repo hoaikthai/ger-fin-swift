@@ -10,6 +10,7 @@ final class CategoryRepository {
         var name: String? = nil
         var type: TransactionType? = nil
         var parentId: String? = nil
+        var icon: String? = nil
     }
 
     private let store: LocalStore
@@ -23,9 +24,9 @@ final class CategoryRepository {
     }
 
     @discardableResult
-    func create(name: String, type: TransactionType, parentId: String?) throws -> CategoryDTO {
-        let row = CategoryDTO(id: makeId(), name: name, type: type.rawValue, parentId: parentId)
-        var body: [String: JSONValue] = ["name": .string(name), "type": .string(type.rawValue)]
+    func create(name: String, type: TransactionType, parentId: String?, icon: String) throws -> CategoryDTO {
+        let row = CategoryDTO(id: makeId(), name: name, type: type.rawValue, parentId: parentId, icon: icon)
+        var body: [String: JSONValue] = ["name": .string(name), "type": .string(type.rawValue), "icon": .string(icon)]
         if let parentId { body["parentId"] = .string(parentId) }
         try writer.create(row, body: .object(body))
         return row
@@ -55,6 +56,10 @@ final class CategoryRepository {
                 row.parentId = parentId
                 changes["parentId"] = .string(parentId)
             }
+        }
+        if let icon = edit.icon, icon != row.icon {
+            row.icon = icon
+            changes["icon"] = .string(icon)
         }
         if !changes.isEmpty { try writer.update(row, changes: .object(changes)) }
     }

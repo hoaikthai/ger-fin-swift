@@ -105,9 +105,11 @@ struct CategoryListModelTests {
     }
 
     @Test func marksDefaultAndStatus() throws {
-        try Fixtures.seed(store, [Fixtures.category("a", name: "Food", isDefault: true, icon: "\u{1F355}")])
+        try Fixtures.seed(
+            store,
+            [Fixtures.category("a", name: "Food", isDefault: true, icon: "\u{1F355}"), Fixtures.category("o", name: "Old")])
         let repository = CategoryRepository(store: store, writer: ChangeWriter(store: store))
-        try repository.create(name: "Pets", type: .expense, parentId: nil)
+        try repository.create(name: "Pets", type: .expense, parentId: nil, icon: "\u{1F35C}")
 
         model.reload()
 
@@ -118,7 +120,8 @@ struct CategoryListModelTests {
         #expect(pets?.isDefault == false)
         #expect(pets?.status == .pending)
         #expect(food?.icon == "\u{1F355}")
-        #expect(pets?.icon == EmojiIcon.categoryFallback)
+        #expect(pets?.icon == "\u{1F35C}")
+        #expect(model.visible.first { $0.name == "Old" }?.icon == EmojiIcon.categoryFallback)
     }
 
     @Test func switchingTypeReloads() throws {

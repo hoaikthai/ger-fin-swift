@@ -32,6 +32,14 @@ final class CategoryFlowTests: XCTestCase {
         name.tap()
         name.typeText("Pets")
 
+        let icon = app.buttons["category.icon"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 5))
+        icon.tap()
+        let pizza = app.buttons["emoji.cell.\u{1F355}"]
+        XCTAssertTrue(pizza.waitForExistence(timeout: 5))
+        pizza.tap()
+        XCTAssertTrue(pizza.waitForNonExistence(timeout: 5))
+
         let save = app.buttons["category.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertTrue(save.isEnabled)

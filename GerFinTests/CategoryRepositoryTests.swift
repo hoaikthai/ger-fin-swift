@@ -29,21 +29,43 @@ struct CategoryRepositoryTests {
     }
 
     @Test func createQueuesPostBody() throws {
-        let row = try repository.create(name: "Pets", type: .expense, parentId: nil)
+        let row = try repository.create(name: "Pets", type: .expense, parentId: nil, icon: "\u{1F355}")
 
         #expect(row.id == "id-1")
         let changes = try store.changes()
         #expect(changes.count == 1)
         #expect(changes[0].changeKind == .create)
         let body = try changes[0].payloadValue()
-        #expect(payloadKeys(body) == ["id", "name", "type", "clientModifiedAt"])
+        #expect(payloadKeys(body) == ["id", "name", "type", "icon", "clientModifiedAt"])
         #expect(body["name"] == .string("Pets"))
         #expect(body["type"] == .string("expense"))
+        #expect(body["icon"] == .string("\u{1F355}"))
+        #expect(row.icon == "\u{1F355}")
         #expect(try stored("id-1").parentId == nil)
+        #expect(try stored("id-1").icon == "\u{1F355}")
+    }
+
+    @Test func updateIconQueuesIcon() throws {
+        try Fixtures.seed(store, [Fixtures.category("c", name: "Food", icon: "\u{1F355}")])
+
+        try repository.update("c", .init(icon: "\u{1F35C}"))
+
+        #expect(try stored("c").icon == "\u{1F35C}")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(payloadKeys(body) == ["icon", "clientModifiedAt"])
+        #expect(body["icon"] == .string("\u{1F35C}"))
+    }
+
+    @Test func unchangedIconQueuesNothing() throws {
+        try Fixtures.seed(store, [Fixtures.category("c", name: "Food", icon: "\u{1F355}")])
+
+        try repository.update("c", .init(icon: "\u{1F355}"))
+
+        #expect(try store.changes().isEmpty)
     }
 
     @Test func createWithParentSendsParentId() throws {
-        try repository.create(name: "Dog food", type: .expense, parentId: "p")
+        try repository.create(name: "Dog food", type: .expense, parentId: "p", icon: "\u{1F355}")
 
         let body = try #require(try store.changes().first).payloadValue()
         #expect(body["parentId"] == .string("p"))
@@ -79,7 +101,7 @@ struct CategoryRepositoryTests {
     }
 
     @Test func clearParentOnUnsentCreateSendsNull() throws {
-        try repository.create(name: "Dog food", type: .expense, parentId: "p")
+        try repository.create(name: "Dog food", type: .expense, parentId: "p", icon: "\u{1F355}")
 
         try repository.update("id-1", .init(parentId: ""))
 
@@ -90,7 +112,7 @@ struct CategoryRepositoryTests {
     }
 
     @Test func editMergesIntoUnsentCreate() throws {
-        try repository.create(name: "Pets", type: .expense, parentId: nil)
+        try repository.create(name: "Pets", type: .expense, parentId: nil, icon: "\u{1F355}")
 
         try repository.update("id-1", .init(name: "Animals", parentId: "p"))
 

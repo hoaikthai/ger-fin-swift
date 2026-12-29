@@ -16,6 +16,7 @@ final class CategoryFormModel {
     var isActive = true
 
     private var storedType: TransactionType
+    private var pickedIcon: String?
     private var original: CategoryDTO?
     private var originalActive = true
     private var usage = CategoryUsage()
@@ -65,6 +66,18 @@ final class CategoryFormModel {
 
     var showsInUseNote: Bool { original != nil && !isDefault && usage.isInUse }
 
+    var icon: String? {
+        if let pickedIcon { return pickedIcon }
+        if isEditing { return original?.icon }
+        guard let parentId else { return nil }
+        return categories.first { $0.id == parentId }?.icon
+    }
+
+    var iconError: String? {
+        if isDefault || icon != nil { return nil }
+        return String(localized: "categories.error.iconRequired")
+    }
+
     var nameError: String? {
         if isDefault { return nil }
         if trimmedName.isEmpty { return String(localized: "categories.error.nameRequired") }
@@ -72,7 +85,7 @@ final class CategoryFormModel {
     }
 
     var canSave: Bool {
-        guard nameError == nil else { return false }
+        guard nameError == nil, iconError == nil else { return false }
         guard isEditing else { return true }
         guard let original else { return false }
         if isActive != originalActive { return true }
@@ -106,6 +119,11 @@ final class CategoryFormModel {
         }
     }
 
+    func pickIcon(_ emoji: String) {
+        guard !isDefault, let value = EmojiRule.normalized(emoji) else { return }
+        pickedIcon = value
+    }
+
     func save() -> Bool {
         guard canSave else { return false }
         do {
@@ -116,7 +134,8 @@ final class CategoryFormModel {
                     try repository.update(editingId, edit)
                 }
             } else {
-                id = try repository.create(name: trimmedName, type: type, parentId: parentId).id
+                guard let icon else { return false }
+                id = try repository.create(name: trimmedName, type: type, parentId: parentId, icon: icon).id
             }
             if isActive != (isEditing ? originalActive : true) {
                 try settings.setCategoryHidden(id, hidden: !isActive)
@@ -165,6 +184,7 @@ final class CategoryFormModel {
         if trimmedName != Self.trimmed(original.name) { edit.name = trimmedName }
         if !isTypeLocked, storedType.rawValue != original.type { edit.type = storedType }
         if !isParentLocked, parentId != original.parentId { edit.parentId = parentId ?? "" }
-        return edit.name == nil && edit.type == nil && edit.parentId == nil ? nil : edit
+        if let pickedIcon, pickedIcon != original.icon { edit.icon = pickedIcon }
+        return edit.name == nil && edit.type == nil && edit.parentId == nil && edit.icon == nil ? nil : edit
     }
 }

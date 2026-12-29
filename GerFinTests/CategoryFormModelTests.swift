@@ -7,6 +7,10 @@ import Testing
 struct CategoryFormModelTests {
     let store: LocalStore
     let repository: CategoryRepository
+    let pizza = "\u{1F355}"
+    let ramen = "\u{1F35C}"
+    let plate = "\u{1F37D}\u{FE0F}"
+    let car = "\u{1F697}"
 
     init() throws {
         store = try Fixtures.store()
@@ -45,6 +49,7 @@ struct CategoryFormModelTests {
         #expect(!model.canDelete)
         #expect(!model.canSave)
         model.name = "Salary"
+        model.pickIcon(pizza)
         #expect(model.canSave)
     }
 
@@ -60,6 +65,7 @@ struct CategoryFormModelTests {
 
     @Test func rejectsTooLongName() throws {
         let model = try model(.new(.expense))
+        model.pickIcon(pizza)
         model.name = String(repeating: "a", count: 101)
         #expect(model.nameError == "Name must be 100 characters or fewer")
         #expect(!model.canSave)
@@ -151,7 +157,7 @@ struct CategoryFormModelTests {
     }
 
     @Test func editSendsOnlyChangedFields() throws {
-        let model = try model(.edit("c"), [Fixtures.category("c", name: "Food"), Fixtures.category("p", name: "Bills")])
+        let model = try model(.edit("c"), [Fixtures.category("c", name: "Food", icon: pizza), Fixtures.category("p", name: "Bills")])
 
         #expect(!model.canSave)
         model.name = "  Dining  "
@@ -166,7 +172,7 @@ struct CategoryFormModelTests {
     }
 
     @Test func editParentToTopLevel() throws {
-        let model = try model(.edit("c"), [Fixtures.category("c", parentId: "p"), Fixtures.category("p", name: "Bills")])
+        let model = try model(.edit("c"), [Fixtures.category("c", parentId: "p", icon: pizza), Fixtures.category("p", name: "Bills")])
 
         #expect(model.parentId == "p")
         model.parentId = nil
@@ -176,7 +182,7 @@ struct CategoryFormModelTests {
     }
 
     @Test func savingWithSwitchOffHides() throws {
-        let model = try model(.edit("c"), [Fixtures.category("c")])
+        let model = try model(.edit("c"), [Fixtures.category("c", icon: pizza)])
 
         model.isActive = false
         #expect(model.canSave)
@@ -188,7 +194,7 @@ struct CategoryFormModelTests {
     }
 
     @Test func savingWithSwitchOnUnhides() throws {
-        let model = try model(.edit("c"), [Fixtures.category("c")], settings: Fixtures.settings(hiddenCategoryIds: ["c"]))
+        let model = try model(.edit("c"), [Fixtures.category("c", icon: pizza)], settings: Fixtures.settings(hiddenCategoryIds: ["c"]))
 
         #expect(!model.isActive)
         model.isActive = true
@@ -200,6 +206,7 @@ struct CategoryFormModelTests {
         let model = try model(.new(.expense))
 
         model.name = "Gifts"
+        model.pickIcon(pizza)
         model.isActive = false
         #expect(model.save())
 
@@ -213,13 +220,14 @@ struct CategoryFormModelTests {
         let model = try model(.new(.expense))
 
         model.name = "Gifts"
+        model.pickIcon(pizza)
         #expect(model.save())
 
         #expect(try payloads().count == 1)
     }
 
     @Test func unchangedSwitchWritesNoSettings() throws {
-        let model = try model(.edit("c"), [Fixtures.category("c", name: "Food")])
+        let model = try model(.edit("c"), [Fixtures.category("c", name: "Food", icon: pizza)])
 
         model.name = "Dining"
         #expect(model.save())
@@ -245,6 +253,7 @@ struct CategoryFormModelTests {
         let model = try model(.new(.expense), settings: nil)
 
         model.name = "Gifts"
+        model.pickIcon(pizza)
         model.isActive = false
         #expect(!model.save())
         #expect(model.errorMessage == String(localized: "errors.unexpected"))
@@ -275,5 +284,88 @@ struct CategoryFormModelTests {
         #expect(!model.canDelete)
         #expect(!model.canSave)
         #expect(model.errorMessage != nil)
+    }
+
+    @Test func newTopLevelRequiresIcon() throws {
+        let model = try model(.new(.expense))
+
+        model.name = "Pets"
+        #expect(model.icon == nil)
+        #expect(!model.canSave)
+        #expect(model.iconError == "Choose an emoji")
+        #expect(!model.save())
+
+        model.pickIcon(pizza)
+        #expect(model.icon == pizza)
+        #expect(model.iconError == nil)
+        #expect(model.canSave)
+        #expect(model.save())
+        let changes = try payloads()
+        #expect(changes.count == 1)
+        #expect(changes[0]["icon"] == .string(pizza))
+        #expect(try store.record(.category, id: "new-id")?.decoded(CategoryDTO.self).icon == pizza)
+    }
+
+    @Test func newChildFollowsParentIconUntilPicked() throws {
+        let model = try model(
+            .new(.expense),
+            [
+                Fixtures.category("p", name: "Food", icon: plate),
+                Fixtures.category("q", name: "Transport", icon: car),
+                Fixtures.category("w", name: "Work", type: "income", icon: ramen),
+            ])
+
+        model.parentId = "p"
+        #expect(model.icon == plate)
+        model.parentId = "q"
+        #expect(model.icon == car)
+        model.parentId = nil
+        #expect(model.icon == nil)
+
+        model.parentId = "p"
+        model.type = .income
+        #expect(model.icon == nil)
+
+        model.type = .expense
+        model.pickIcon(pizza)
+        model.parentId = "q"
+        #expect(model.icon == pizza)
+        model.type = .income
+        #expect(model.icon == pizza)
+    }
+
+    @Test func newChildSavesParentIcon() throws {
+        let model = try model(.new(.expense), [Fixtures.category("p", name: "Food", icon: plate)])
+
+        model.name = "Snacks"
+        model.parentId = "p"
+        #expect(model.canSave)
+        #expect(model.save())
+        #expect(try payloads()[0]["icon"] == .string(plate))
+    }
+
+    @Test func editOwnCategoryChangesIcon() throws {
+        let model = try model(.edit("c"), [Fixtures.category("c", name: "Food", icon: pizza)])
+
+        #expect(model.icon == pizza)
+        #expect(!model.canSave)
+        model.pickIcon(ramen)
+        #expect(model.icon == ramen)
+        #expect(model.canSave)
+        #expect(model.save())
+        let changes = try payloads()
+        #expect(changes.count == 1)
+        #expect(changes[0]["icon"] == .string(ramen))
+        #expect(changes[0]["name"] == nil)
+    }
+
+    @Test func defaultCategoryIconReadOnly() throws {
+        let model = try model(.edit("d"), [Fixtures.category("d", name: "Groceries", isDefault: true, icon: plate)])
+
+        #expect(model.icon == plate)
+        #expect(model.iconError == nil)
+        model.pickIcon(pizza)
+        #expect(model.icon == plate)
+        #expect(!model.canSave)
     }
 }

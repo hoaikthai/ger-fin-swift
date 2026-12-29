@@ -4,6 +4,7 @@ struct CategorySheet: View {
     @State private var model: CategoryFormModel
     @State private var isNameEdited = false
     @State private var confirmsDelete = false
+    @State private var picksIcon = false
     @Environment(\.dismiss) private var dismiss
 
     init(route: CategorySheetRoute, reader: LocalReader, categories: CategoryRepository, settings: SettingsRepository) {
@@ -27,6 +28,7 @@ struct CategorySheet: View {
             Form {
                 if model.isDefault {
                     Section {
+                        iconRow
                         Text(model.name)
                     }
                 } else {
@@ -82,11 +84,41 @@ struct CategorySheet: View {
                 Button("common.dismiss", role: .cancel) {}
             }
         }
+        .sheet(isPresented: $picksIcon) {
+            EmojiPicker(current: model.icon) { model.pickIcon($0) }
+        }
         .onAppear { model.load() }
+    }
+
+    private var iconRow: some View {
+        Button {
+            picksIcon = true
+        } label: {
+            LabeledContent("categories.icon") {
+                if let icon = model.icon {
+                    Text(icon)
+                        .font(.largeTitle)
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4]))
+                        .frame(width: 40, height: 40)
+                }
+            }
+        }
+        .disabled(model.isDefault)
+        .accessibilityIdentifier("category.icon")
     }
 
     @ViewBuilder
     private var ownFields: some View {
+        Section {
+            iconRow
+        } footer: {
+            if isNameEdited, let iconError = model.iconError {
+                Text(iconError)
+                    .foregroundStyle(AppColors.expense)
+            }
+        }
         Section {
             TextField("categories.name", text: name)
                 .accessibilityIdentifier("category.name")
