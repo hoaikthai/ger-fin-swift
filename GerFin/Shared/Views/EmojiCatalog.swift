@@ -234,7 +234,14 @@ enum EmojiCatalog {
 
     private static func matches(_ emoji: String, _ needle: String) -> Bool {
         emoji.unicodeScalars.contains { scalar in
-            scalar.properties.name.map { fold($0).contains(needle) } ?? false
+            !isHelper(scalar) && scalar.properties.name.map { fold($0).contains(needle) } ?? false
+        }
+    }
+
+    private static func isHelper(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0xFE0F, 0x200D, 0x20E3, 0x1F3FB...0x1F3FF, 0xE0020...0xE007F: true
+        default: false
         }
     }
 

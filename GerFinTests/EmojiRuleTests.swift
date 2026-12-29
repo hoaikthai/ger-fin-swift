@@ -49,6 +49,18 @@ struct EmojiRuleTests {
         #expect(EmojiRule.normalized(value) == nil)
     }
 
+    @Test func acceptsExactlyThirtyTwoBytes() {
+        let value = String(repeating: "\u{1F355}\u{200D}", count: 4) + "\u{1F355}"
+        #expect(value.utf8.count == 32)
+        #expect(EmojiRule.normalized(value) == value)
+    }
+
+    @Test func rejectsThirtyThreeBytes() {
+        let value = "\u{1F44D}\u{1F3FD}\u{200D}\u{1F44D}\u{1F3FD}\u{200D}\u{1F355}\u{200D}\u{1F355}"
+        #expect(value.utf8.count == 33)
+        #expect(EmojiRule.normalized(value) == nil)
+    }
+
     @Test func maxBytesIsThirtyTwo() {
         #expect(EmojiRule.maxBytes == 32)
     }

@@ -58,6 +58,11 @@ struct EmojiCatalogTests {
         #expect(EmojiCatalog.search("zzzz").isEmpty)
     }
 
+    @Test(arguments: ["variation", "joiner", "selector", "keycap", "zero width"])
+    func searchIgnoresHelperScalars(query: String) {
+        #expect(EmojiCatalog.search(query).isEmpty)
+    }
+
     @Test func sectionsWithoutMatchesAreLeftOut() {
         let result = EmojiCatalog.search("pizza")
         #expect(!result.isEmpty)

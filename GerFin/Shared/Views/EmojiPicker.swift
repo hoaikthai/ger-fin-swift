@@ -27,6 +27,12 @@ struct EmojiPicker: View {
             }
             .navigationTitle("emoji.title")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("emoji.cancel") { dismiss() }
+                        .accessibilityIdentifier("emoji.cancel")
+                }
+            }
         }
     }
 
