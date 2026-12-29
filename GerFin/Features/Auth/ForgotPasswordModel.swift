@@ -65,7 +65,11 @@ final class ForgotPasswordModel: Identifiable {
         let code = Self.trimmed(code)
         let password = newPassword
         let succeeded = await perform {
-            _ = try await self.api.send(Endpoints.resetPassword(email: email, code: code, password: password))
+            do {
+                _ = try await self.api.send(Endpoints.resetPassword(email: email, code: code, password: password))
+            } catch APIError.server(status: 400, _) {
+                throw ResetCodeRejected()
+            }
         }
         guard succeeded else { return }
         step = .done
@@ -98,6 +102,8 @@ final class ForgotPasswordModel: Identifiable {
         do {
             try await work()
             return true
+        } catch is ResetCodeRejected {
+            showBanner(String(localized: "auth.forgot.invalidCode"))
         } catch let error as APIError {
             showBanner(error.userMessage)
         } catch {
@@ -110,6 +116,8 @@ final class ForgotPasswordModel: Identifiable {
         bannerMessage = message
         noticeMessage = nil
     }
+
+    private struct ResetCodeRejected: Error {}
 
     private static func collect(_ results: [Field: FieldError?]) -> [Field: FieldError] {
         results.compactMapValues { $0 }

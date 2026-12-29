@@ -40,6 +40,7 @@
     "auth.forgot.newPassword" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "New password" } } } },
     "auth.forgot.confirmPassword" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm new password" } } } },
     "auth.forgot.submit" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Set New Password" } } } },
+    "auth.forgot.invalidCode" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid or expired code. Check the code or send a new one." } } } },
     "auth.forgot.resend" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Send a new code" } } } },
     "auth.forgot.changeEmail" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Use a different email" } } } },
     "auth.forgot.doneTitle" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Password updated" } } } },

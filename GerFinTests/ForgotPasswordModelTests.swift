@@ -158,8 +158,25 @@ struct ForgotPasswordModelTests {
         await model.submitReset()
 
         #expect(model.step == .reset)
-        #expect(model.bannerMessage == APIError.server(status: 400, message: "invalid code").userMessage)
+        #expect(model.bannerMessage == String(localized: "auth.forgot.invalidCode"))
+        #expect(model.bannerMessage == "Invalid or expired code. Check the code or send a new one.")
         #expect(model.noticeMessage == nil)
+        #expect(model.isLoading == false)
+    }
+
+    @Test func resetServerErrorShowsUserMessage() async {
+        let model = await modelAtResetStep()
+        let error = APIError.server(status: 500, message: "boom")
+        api.setReply(.failure(error), for: "auth/password/reset")
+        let password = newPassword()
+        model.code = "123456"
+        model.newPassword = password
+        model.confirmPassword = password
+
+        await model.submitReset()
+
+        #expect(model.step == .reset)
+        #expect(model.bannerMessage == error.userMessage)
         #expect(model.isLoading == false)
     }
 
