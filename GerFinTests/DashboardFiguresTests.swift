@@ -205,4 +205,26 @@ struct DashboardFiguresTests {
         #expect(usd.netWorth(pending: []).amount == Fixtures.money("0.3"))
         #expect(flow.income == Fixtures.money("0.3"))
     }
+
+    @Test func dailySpendingGroupsByUTCDayAndSkipsNonSpending() {
+        let budget = Fixtures.budget("b", amount: 100, start: "2026-12-01T00:00:00Z", end: "2026-12-31T00:00:00Z")
+        var excluded = Fixtures.transaction("ex", amount: -900, date: "2026-12-02T09:00:00Z")
+        excluded.isExcludedFromReports = true
+        let transactions = [
+            Fixtures.transaction("a", amount: -10, date: "2026-12-02T01:00:00Z"),
+            Fixtures.transaction("b", amount: -20, date: "2026-12-02T23:30:00Z"),
+            Fixtures.transaction("c", amount: -5, date: "2026-12-03T00:00:00Z"),
+            Fixtures.transaction("income", amount: 500, date: "2026-12-02T09:00:00Z"),
+            Fixtures.transaction("leg", amount: -700, date: "2026-12-02T09:00:00Z", relatedId: "x"),
+            Fixtures.transaction("early", amount: -800, date: "2026-11-30T09:00:00Z"),
+            excluded,
+        ]
+        let result = figures([Fixtures.account("acc-1")]).dailySpending(
+            budget, transactions: transactions, categories: [])
+        #expect(
+            result == [
+                BudgetPeriod.utcDate(year: 2026, month: 12, day: 2): 30,
+                BudgetPeriod.utcDate(year: 2026, month: 12, day: 3): 5,
+            ])
+    }
 }

@@ -89,14 +89,8 @@ struct DashboardFigures {
         let targets = targetCategoryIds(of: budget, categories: categories)
         var spent: Decimal = 0
         var approximate = false
-        for tx in transactions
-        where tx.type == .expense && tx.countsInReports
-            && tx.transactionDate >= budget.periodStart && tx.transactionDate < end
-            && (targets?.contains(tx.categoryId) ?? true)
-        {
-            guard let currency = accountsById[tx.accountId]?.currency,
-                let amount = converter.convert(abs(tx.amount), from: currency, to: budget.currency)
-            else {
+        for tx in budgetExpenses(budget, transactions: transactions, end: end, targets: targets) {
+            guard let amount = budgetAmount(of: tx, in: budget.currency) else {
                 approximate = true
                 continue
             }
@@ -126,6 +120,34 @@ struct DashboardFigures {
             upcoming: upcoming,
             perDay: perDayBase > 0 && daysLeft > 0 ? perDayBase / Decimal(daysLeft) : nil,
             isOverBudget: spent > total, isApproximate: approximate)
+    }
+
+    func dailySpending(
+        _ budget: BudgetDTO, transactions: [TransactionDTO], categories: [CategoryDTO]
+    ) -> [Date: Decimal] {
+        let targets = targetCategoryIds(of: budget, categories: categories)
+        let end = Self.periodEnd(of: budget)
+        var result: [Date: Decimal] = [:]
+        for tx in budgetExpenses(budget, transactions: transactions, end: end, targets: targets) {
+            guard let amount = budgetAmount(of: tx, in: budget.currency) else { continue }
+            result[BudgetPeriod.utcToday(tx.transactionDate), default: 0] += amount
+        }
+        return result
+    }
+
+    private func budgetExpenses(
+        _ budget: BudgetDTO, transactions: [TransactionDTO], end: Date, targets: Set<String>?
+    ) -> [TransactionDTO] {
+        transactions.filter {
+            $0.type == .expense && $0.countsInReports
+                && $0.transactionDate >= budget.periodStart && $0.transactionDate < end
+                && (targets?.contains($0.categoryId) ?? true)
+        }
+    }
+
+    private func budgetAmount(of tx: TransactionDTO, in currency: String) -> Decimal? {
+        guard let source = accountsById[tx.accountId]?.currency else { return nil }
+        return converter.convert(abs(tx.amount), from: source, to: currency)
     }
 
     private func targetCategoryIds(of budget: BudgetDTO, categories: [CategoryDTO]) -> Set<String>? {
