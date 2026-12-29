@@ -15,6 +15,9 @@ struct TransactionFormView: View {
     var body: some View {
         if model.isAvailable {
             VStack(alignment: .leading, spacing: 20) {
+                AccountPickerRow(
+                    title: "transactions.account", accounts: model.accounts, selection: $model.accountId,
+                    identifier: "transaction.account")
                 AmountDisplay(
                     text: model.amountText, currency: model.currency, isActive: activeAmount == .amount,
                     identifier: "transaction.amount"
@@ -39,7 +42,6 @@ struct TransactionFormView: View {
                 }
                 MoreDetailsSection(
                     description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
-                    accounts: model.accounts, accountId: $model.accountId,
                     isExcludedFromReports: $model.isExcludedFromReports,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     repeatFrequency: model.showsRepeat ? $model.repeatFrequency : nil,

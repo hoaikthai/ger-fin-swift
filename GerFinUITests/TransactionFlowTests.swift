@@ -65,6 +65,23 @@ final class TransactionFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testAccountSelectorSitsAboveTheAmount() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        let add = app.buttons["dashboard.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+
+        let account = app.descendants(matching: .any)["transaction.account"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        let amount = app.buttons["transaction.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertLessThan(account.frame.minY, amount.frame.minY)
+    }
+
+    @MainActor
     func testExcludedTransactionShowsIcon() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn"]

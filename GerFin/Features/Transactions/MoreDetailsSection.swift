@@ -5,8 +5,6 @@ struct MoreDetailsSection: View {
     var descriptionFocus: FocusState<Bool>.Binding
     @Binding var date: Date
     let latestDate: Date
-    var accounts: [AccountDTO] = []
-    var accountId: Binding<String?>?
     var isExcludedFromReports: Binding<Bool>?
     var events: [EventDTO] = []
     var eventId: Binding<String?>?
@@ -19,7 +17,6 @@ struct MoreDetailsSection: View {
 
     init(
         description: Binding<String>, descriptionFocus: FocusState<Bool>.Binding, date: Binding<Date>, latestDate: Date,
-        accounts: [AccountDTO] = [], accountId: Binding<String?>? = nil,
         isExcludedFromReports: Binding<Bool>? = nil,
         events: [EventDTO] = [], eventId: Binding<String?>? = nil,
         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
@@ -29,8 +26,6 @@ struct MoreDetailsSection: View {
         self.descriptionFocus = descriptionFocus
         _date = date
         self.latestDate = latestDate
-        self.accounts = accounts
-        self.accountId = accountId
         self.isExcludedFromReports = isExcludedFromReports
         self.events = events
         self.eventId = eventId
@@ -44,15 +39,9 @@ struct MoreDetailsSection: View {
 
     private var summary: String {
         let dateText = Formatters.date(date)
-        let base: String
-        if let name = accounts.first(where: { $0.id == accountId?.wrappedValue })?.name {
-            base = String(localized: "transactions.moreDetails.summary \(name) \(dateText)")
-        } else {
-            base = dateText
-        }
-        var result = base
+        var result = dateText
         if let frequency = repeatFrequency?.wrappedValue {
-            result = String(localized: "transactions.moreDetails.summary \(base) \(Self.title(frequency))")
+            result = String(localized: "transactions.moreDetails.summary \(dateText) \(Self.title(frequency))")
         }
         if let name = events.first(where: { $0.id == eventId?.wrappedValue })?.name {
             result = String(localized: "transactions.moreDetails.summary \(result) \(name)")
@@ -74,16 +63,6 @@ struct MoreDetailsSection: View {
                         .font(.footnote)
                         .foregroundStyle(AppColors.expense)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let accountId {
-                    LabeledContent("transactions.account") {
-                        Picker("transactions.account", selection: accountId) {
-                            ForEach(accounts, id: \.id) { account in
-                                Text(account.name).tag(Optional(account.id))
-                            }
-                        }
-                        .labelsHidden()
-                    }
                 }
                 DatePicker("transactions.date", selection: $date, in: ...latestDate, displayedComponents: .date)
                 if let eventId {

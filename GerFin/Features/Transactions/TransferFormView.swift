@@ -16,12 +16,16 @@ struct TransferFormView: View {
                 .frame(maxWidth: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 16) {
+                AccountPickerRow(
+                    title: "transactions.from", accounts: model.accounts, selection: $model.fromAccountId,
+                    identifier: "transaction.from", showsPlaceholder: true)
+                AccountPickerRow(
+                    title: "transactions.to", accounts: model.toAccounts, selection: $model.toAccountId,
+                    identifier: "transaction.to", showsPlaceholder: true)
                 AmountDisplay(
                     text: model.amountText, currency: model.fromCurrency, isActive: activeAmount == .amount,
                     identifier: "transaction.amount"
                 ) { activate(.amount) }
-                accountPicker("transactions.from", accounts: model.accounts, selection: $model.fromAccountId)
-                accountPicker("transactions.to", accounts: model.toAccounts, selection: $model.toAccountId)
                 if model.needsReceivedAmount {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("transactions.received")
@@ -45,20 +49,5 @@ struct TransferFormView: View {
     private func activate(_ target: AmountTarget) {
         descriptionFocus.wrappedValue = false
         activeAmount = target
-    }
-
-    private func accountPicker(
-        _ title: LocalizedStringKey, accounts: [AccountDTO],
-        selection: Binding<String?>
-    ) -> some View {
-        LabeledContent(title) {
-            Picker(title, selection: selection) {
-                Text("transactions.selectAccount").tag(String?.none)
-                ForEach(accounts, id: \.id) { account in
-                    Text(account.name).tag(Optional(account.id))
-                }
-            }
-            .labelsHidden()
-        }
     }
 }
