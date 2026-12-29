@@ -6,8 +6,50 @@ struct BalanceCard: View {
     let monthNet: Decimal?
     let currency: String
     let pendingCount: Int
+    @Binding var isHidden: Bool
+    let onOpen: () -> Void
+
+    static let maskedText = "••••••"
 
     var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Button(action: onOpen) {
+                content
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("accounts.openHint"))
+            .accessibilityIdentifier("dashboard.balanceCard")
+
+            Button {
+                isHidden.toggle()
+            } label: {
+                Image(systemName: isHidden ? "eye.slash" : "eye")
+                    .font(.body.weight(.medium))
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.16), in: Circle())
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 9)
+            .padding(.trailing, 38)
+            .accessibilityLabel(Text(isHidden ? "dashboard.showBalance" : "dashboard.hideBalance"))
+            .accessibilityIdentifier("dashboard.toggleBalance")
+        }
+    }
+
+    private var netWorthText: String {
+        if isHidden { return Self.maskedText }
+        return Formatters.currency(
+            netWorth?.amount ?? 0, code: currency, approximate: netWorth?.isApproximate ?? false)
+    }
+
+    private var monthChangeText: String {
+        guard let monthNet else { return "" }
+        if isHidden { return Self.maskedText }
+        return Formatters.signedCurrency(monthNet, code: currency, positive: monthNet >= 0)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("dashboard.totalBalance")
@@ -19,13 +61,13 @@ struct BalanceCard: View {
                     .accessibilityHidden(true)
             }
 
-            Text(Formatters.currency(netWorth?.amount ?? 0, code: currency, approximate: netWorth?.isApproximate ?? false))
+            Text(netWorthText)
                 .font(.largeTitle.bold())
                 .redacted(reason: netWorth == nil ? .placeholder : [])
 
             if let monthNet {
                 Label {
-                    Text("dashboard.thisMonthChange \(Formatters.signedCurrency(monthNet, code: currency, positive: monthNet >= 0))")
+                    Text("dashboard.thisMonthChange \(monthChangeText)")
                 } icon: {
                     Image(systemName: monthNet >= 0 ? "arrow.up.right" : "arrow.down.right")
                 }
@@ -49,8 +91,5 @@ struct BalanceCard: View {
         )
         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("accounts.openHint"))
-        .accessibilityIdentifier("dashboard.balanceCard")
     }
 }

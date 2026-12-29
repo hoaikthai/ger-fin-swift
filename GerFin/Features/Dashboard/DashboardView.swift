@@ -9,6 +9,7 @@ struct DashboardView: View {
     @State private var showsRecurring = false
     @State private var showsEvents = false
     @State private var showsSettings = false
+    @AppStorage("dashboard.hidesBalance") private var hidesBalance = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
     private let categoryScreens: CategoryScreens
@@ -159,12 +160,9 @@ struct DashboardView: View {
     }
 
     private func balanceCard(netWorth: Figure?, monthNet: Decimal?, currency: String, pendingCount: Int) -> some View {
-        Button {
-            onOpenAccounts()
-        } label: {
-            BalanceCard(netWorth: netWorth, monthNet: monthNet, currency: currency, pendingCount: pendingCount)
-        }
-        .buttonStyle(.plain)
+        BalanceCard(
+            netWorth: netWorth, monthNet: monthNet, currency: currency, pendingCount: pendingCount,
+            isHidden: $hidesBalance, onOpen: onOpenAccounts)
     }
 }
 
