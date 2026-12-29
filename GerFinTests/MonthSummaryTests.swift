@@ -74,4 +74,14 @@ struct MonthSummaryTests {
         let summary = MonthSummary(cashFlow: CashFlowFigure(income: 10_000_000, expense: -5_200_000), currency: "VND")
         #expect(summary.incomeSpentText == "52% of income spent")
     }
+
+    @Test func monthLabelUsesCalendarTimeZone() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US")
+        let date = Date(timeIntervalSince1970: 1_798_757_400)
+        calendar.timeZone = TimeZone(secondsFromGMT: 7 * 3600)!
+        #expect(MonthSummary.monthLabel(for: date, calendar: calendar) == "January 2027")
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        #expect(MonthSummary.monthLabel(for: date, calendar: calendar) == "December 2026")
+    }
 }

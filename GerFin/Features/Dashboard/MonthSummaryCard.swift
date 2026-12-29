@@ -6,6 +6,7 @@ struct MonthSummaryCard: View {
     let budgetLeft: BudgetProgress?
     let currency: String
     var onBudgetTap: () -> Void = {}
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -13,7 +14,7 @@ struct MonthSummaryCard: View {
                 Text("dashboard.thisMonth")
                     .font(.headline)
                 Spacer()
-                Text(Date.now.formatted(.dateTime.month(.wide).year()))
+                Text(MonthSummary.monthLabel(for: .now, calendar: calendar))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -28,10 +29,7 @@ struct MonthSummaryCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: summary?.expenseRatio ?? 0)
-                    .tint(AppColors.expense)
-                    .scaleEffect(x: 1, y: 2, anchor: .center)
-                    .frame(height: 8)
+                MonthBar(fraction: summary?.expenseRatio ?? 0, tint: AppColors.expense)
                 Text(summary?.incomeSpentText ?? "100% of income spent")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -67,8 +65,7 @@ struct MonthSummaryCard: View {
                             .foregroundStyle(.tertiary)
                     }
                     if cashFlow != nil, let budgetLeft {
-                        ProgressView(value: budgetLeft.spentFraction)
-                            .tint(AppColors.budget)
+                        MonthBar(fraction: budgetLeft.spentFraction, tint: AppColors.budget)
                     }
                     if let line = MonthSummary.budgetLine(budgetLeft) {
                         Text(line)
@@ -104,6 +101,12 @@ struct MonthSummary: Equatable {
     var incomeSpentText: String {
         let percent = Int((expenseRatio * 100).rounded())
         return String(localized: "dashboard.incomeSpent \(percent)")
+    }
+
+    static func monthLabel(for date: Date, calendar: Calendar) -> String {
+        date.formatted(
+            Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+                .month(.wide).year())
     }
 
     static func budgetLine(_ progress: BudgetProgress?) -> String? {
@@ -149,5 +152,24 @@ private struct FigureColumn: View {
                 .redacted(reason: isPlaceholder ? .placeholder : [])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct MonthBar: View {
+    let fraction: Double
+    let tint: Color
+
+    var body: some View {
+        Capsule()
+            .fill(tint.opacity(0.2))
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: proxy.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: 8)
+            .accessibilityHidden(true)
     }
 }
