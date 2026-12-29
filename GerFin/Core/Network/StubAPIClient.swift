@@ -157,6 +157,8 @@ extension StubAPIClient {
         "users/me": .json(#"{"id":"demo-user","email":"demo@gerfin.app"}"#),
         "auth/logout": .json(#"{"message":"Logged out"}"#),
         "auth/register": .json(#"{"message":"If this email is not already registered, an account has been created."}"#),
+        "auth/password/forgot": .json(#"{"message":"If an account exists for this email, we sent a code."}"#),
+        "auth/password/reset": .json(#"{"message":"Password updated. Please log in."}"#),
         "sync/changes": .json(StubAPIClient.demoSyncJSON),
         "currencies/rates": .json("[]"),
         "POST imports/moneylover/preview": .json(StubAPIClient.demoImportPreviewJSON),

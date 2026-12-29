@@ -44,6 +44,16 @@ struct RegisterRequest: Encodable, Sendable {
     let lastName: String?
 }
 
+struct ForgotPasswordRequest: Encodable, Sendable {
+    let email: String
+}
+
+struct ResetPasswordRequest: Encodable, Sendable {
+    let email: String
+    let code: String
+    let password: String
+}
+
 /// Body-agnostic reply: register returns either the created user or a generic message.
 struct EmptyResponse: Decodable, Equatable, Sendable {
     init() {}

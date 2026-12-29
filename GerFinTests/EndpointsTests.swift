@@ -29,6 +29,23 @@ struct EndpointsTests {
         #expect(try jsonBody(endpoint.body).keys.contains("lastName") == false)
     }
 
+    @Test func forgotPasswordIsUnauthenticatedPost() throws {
+        let endpoint = Endpoints.forgotPassword(email: "a@b.co")
+        #expect(endpoint.method == .post)
+        #expect(endpoint.path == "auth/password/forgot")
+        #expect(endpoint.requiresAuth == false)
+        #expect(try jsonBody(endpoint.body) == ["email": "a@b.co"])
+    }
+
+    @Test func resetPasswordSendsCodeAndNewPassword() throws {
+        let newPassword = UUID().uuidString
+        let endpoint = Endpoints.resetPassword(email: "a@b.co", code: "123456", password: newPassword)
+        #expect(endpoint.method == .post)
+        #expect(endpoint.path == "auth/password/reset")
+        #expect(endpoint.requiresAuth == false)
+        #expect(try jsonBody(endpoint.body) == ["email": "a@b.co", "code": "123456", "password": newPassword])
+    }
+
     @Test func syncAndAuthEndpoints() throws {
         let changes = Endpoints.syncChanges(cursor: 42)
         #expect(changes.method == .get)

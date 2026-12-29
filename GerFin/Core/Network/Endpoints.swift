@@ -14,6 +14,18 @@ enum Endpoints {
         return Endpoint(method: .post, path: "auth/register", body: encode(request), requiresAuth: false)
     }
 
+    static func forgotPassword(email: String) -> Endpoint<EmptyResponse> {
+        Endpoint(
+            method: .post, path: "auth/password/forgot",
+            body: encode(ForgotPasswordRequest(email: email)), requiresAuth: false)
+    }
+
+    static func resetPassword(email: String, code: String, password: String) -> Endpoint<EmptyResponse> {
+        Endpoint(
+            method: .post, path: "auth/password/reset",
+            body: encode(ResetPasswordRequest(email: email, code: code, password: password)), requiresAuth: false)
+    }
+
     static func refresh(token: String) -> Endpoint<LoginResponse> {
         Endpoint(method: .post, path: "auth/refresh", body: encode(RefreshRequest(refreshToken: token)), requiresAuth: false)
     }
