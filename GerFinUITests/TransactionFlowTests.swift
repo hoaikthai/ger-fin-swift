@@ -132,10 +132,9 @@ final class TransactionFlowTests: XCTestCase {
         save.tap()
         XCTAssertTrue(app.staticTexts["List latte"].waitForExistence(timeout: 5))
 
-        let viewAll = app.buttons["View All"]
-        XCTAssertTrue(viewAll.waitForExistence(timeout: 5))
-        if !viewAll.isHittable { app.swipeUp() }
-        viewAll.tap()
+        let transactionsTab = app.tabBars.buttons["Transactions"]
+        XCTAssertTrue(transactionsTab.waitForExistence(timeout: 5))
+        transactionsTab.tap()
 
         let list = app.descendants(matching: .any)["transactions.list"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))

@@ -49,6 +49,9 @@ struct TransactionListView: View {
             }
         }
         .accessibilityIdentifier("transactions.list")
+        .overlay(alignment: .bottomTrailing) {
+            AddTransactionButton(identifier: "transactions.add") { route = .new(.expense) }
+        }
         .navigationTitle("transactions.title")
         .navigationBarTitleDisplayMode(.inline)
         .task { model.reload() }

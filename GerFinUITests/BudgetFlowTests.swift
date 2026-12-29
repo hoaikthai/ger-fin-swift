@@ -12,11 +12,8 @@ final class BudgetFlowTests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let budgets = app.buttons["dashboard.budgets"]
-        XCTAssertTrue(budgets.waitForExistence(timeout: 5))
+        let budgets = app.tabBars.buttons["Budgets"]
+        XCTAssertTrue(budgets.waitForExistence(timeout: 10))
         budgets.tap()
 
         XCTAssertTrue(app.navigationBars["Budgets"].waitForExistence(timeout: 5))
