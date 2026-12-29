@@ -5,6 +5,7 @@ struct BudgetPaceWarning: View {
     let over: Decimal
     let perDay: Decimal?
     let currency: String
+    var approximate = false
 
     var body: some View {
         Label {
@@ -22,12 +23,19 @@ struct BudgetPaceWarning: View {
         .accessibilityIdentifier("budgets.detail.warning")
     }
 
+    var amounts: (spent: String, over: String, perDay: String?) {
+        (format(projectedSpent), format(over), perDay.map(format))
+    }
+
     private var message: Text {
-        let spent = Formatters.currency(projectedSpent, code: currency)
-        let overBy = Formatters.currency(over, code: currency)
-        if let perDay {
-            return Text("budgets.detail.warning \(spent) \(overBy) \(Formatters.currency(perDay, code: currency))")
+        let amounts = amounts
+        if let perDay = amounts.perDay {
+            return Text("budgets.detail.warning \(amounts.spent) \(amounts.over) \(perDay)")
         }
-        return Text("budgets.detail.warningNoAdvice \(spent) \(overBy)")
+        return Text("budgets.detail.warningNoAdvice \(amounts.spent) \(amounts.over)")
+    }
+
+    private func format(_ amount: Decimal) -> String {
+        Formatters.currency(amount, code: currency, approximate: approximate)
     }
 }

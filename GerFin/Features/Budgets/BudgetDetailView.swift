@@ -26,7 +26,7 @@ struct BudgetDetailView: View {
                     Section {
                         BudgetPaceWarning(
                             projectedSpent: projectedSpent, over: -projectedLeft, perDay: progress.perDay,
-                            currency: progress.currency)
+                            currency: progress.currency, approximate: progress.isApproximate)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
