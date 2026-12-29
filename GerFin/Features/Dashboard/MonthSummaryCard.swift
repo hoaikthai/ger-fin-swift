@@ -8,32 +8,77 @@ struct MonthSummaryCard: View {
     var onBudgetTap: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("dashboard.thisMonth")
-                .font(.headline)
-
-            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                GridRow {
-                    SummaryItem(
-                        title: "dashboard.income", systemImage: "arrow.down", color: AppColors.income,
-                        value: summary?.income, isPlaceholder: cashFlow == nil)
-                    SummaryItem(
-                        title: "dashboard.expenses", systemImage: "arrow.up", color: AppColors.expense,
-                        value: summary?.expenses, isPlaceholder: cashFlow == nil)
-                }
-                GridRow {
-                    SummaryItem(
-                        title: "dashboard.savings", systemImage: "banknote", color: AppColors.savings,
-                        value: summary?.savings, isPlaceholder: cashFlow == nil)
-                    Button(action: onBudgetTap) {
-                        SummaryItem(
-                            title: "dashboard.budgetLeft", systemImage: "wallet.bifold", color: AppColors.budget,
-                            value: budgetText, detail: MonthSummary.budgetLine(budgetLeft),
-                            isPlaceholder: cashFlow == nil)
-                    }
-                    .buttonStyle(.plain)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("dashboard.thisMonth")
+                    .font(.headline)
+                Spacer()
+                Text(Date.now.formatted(.dateTime.month(.wide).year()))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+
+            HStack(alignment: .top, spacing: 16) {
+                FigureColumn(
+                    title: "dashboard.income", systemImage: "arrow.down", color: AppColors.income,
+                    value: summary?.income, isPlaceholder: cashFlow == nil)
+                FigureColumn(
+                    title: "dashboard.expenses", systemImage: "arrow.up", color: AppColors.expense,
+                    value: summary?.expenses, isPlaceholder: cashFlow == nil)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(value: summary?.expenseRatio ?? 0)
+                    .tint(AppColors.expense)
+                    .scaleEffect(x: 1, y: 2, anchor: .center)
+                    .frame(height: 8)
+                Text(summary?.incomeSpentText ?? "100% of income spent")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .redacted(reason: cashFlow == nil ? .placeholder : [])
+            }
+
+            HStack {
+                Text("dashboard.savings")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(summary?.savings ?? "₫0,000,000")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(AppColors.savings)
+                    .redacted(reason: cashFlow == nil ? .placeholder : [])
+            }
+
+            Divider()
+
+            Button(action: onBudgetTap) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("dashboard.budgetLeft")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(budgetText ?? "₫0,000,000")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(AppColors.budget)
+                            .redacted(reason: cashFlow == nil ? .placeholder : [])
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                    if cashFlow != nil, let budgetLeft {
+                        ProgressView(value: budgetLeft.spentFraction)
+                            .tint(AppColors.budget)
+                    }
+                    if let line = MonthSummary.budgetLine(budgetLeft) {
+                        Text(line)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .cardStyle()
     }
@@ -54,6 +99,12 @@ struct MonthSummary: Equatable {
     let income: String
     let expenses: String
     let savings: String
+    let expenseRatio: Double
+
+    var incomeSpentText: String {
+        let percent = Int((expenseRatio * 100).rounded())
+        return String(localized: "dashboard.incomeSpent \(percent)")
+    }
 
     static func budgetLine(_ progress: BudgetProgress?) -> String? {
         guard let progress else { return nil }
@@ -69,38 +120,34 @@ struct MonthSummary: Equatable {
         income = Formatters.currency(cashFlow.income, code: currency, approximate: approximate)
         expenses = Formatters.currency(abs(cashFlow.expense), code: currency, approximate: approximate)
         savings = Formatters.currency(cashFlow.net, code: currency, approximate: approximate)
+        let spent = abs(cashFlow.expense)
+        if cashFlow.income > 0 {
+            expenseRatio = min(1, max(0, Double(truncating: (spent / cashFlow.income) as NSDecimalNumber)))
+        } else {
+            expenseRatio = spent > 0 ? 1 : 0
+        }
     }
 }
 
-private struct SummaryItem: View {
+private struct FigureColumn: View {
     let title: LocalizedStringKey
     let systemImage: String
     let color: Color
     let value: String?
-    var detail: String?
     let isPlaceholder: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .foregroundStyle(color)
-                .padding(12)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
-            Text(title)
+        VStack(alignment: .leading, spacing: 2) {
+            Label(title, systemImage: systemImage)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(value ?? "₫0,000,000")
-                .font(.subheadline.bold())
+                .font(.title3.bold())
+                .foregroundStyle(color)
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
                 .redacted(reason: isPlaceholder ? .placeholder : [])
-            if let detail {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

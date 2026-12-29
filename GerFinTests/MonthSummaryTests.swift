@@ -52,4 +52,26 @@ struct MonthSummaryTests {
         #expect(one == "≈ ₫1/day · 1 day left")
         #expect(two == "≈ ₫1/day · 2 days left")
     }
+
+    @Test func expenseRatioIsShareOfIncome() {
+        let summary = MonthSummary(cashFlow: CashFlowFigure(income: 10_000_000, expense: -2_500_000), currency: "VND")
+        #expect(summary.expenseRatio == 0.25)
+    }
+
+    @Test func expenseRatioWithoutIncomeIsFullWhenSpending() {
+        #expect(MonthSummary(cashFlow: CashFlowFigure(income: 0, expense: -1), currency: "VND").expenseRatio == 1)
+    }
+
+    @Test func expenseRatioWithNothingIsZero() {
+        #expect(MonthSummary(cashFlow: CashFlowFigure(income: 0, expense: 0), currency: "VND").expenseRatio == 0)
+    }
+
+    @Test func expenseRatioIsCappedAtOne() {
+        #expect(MonthSummary(cashFlow: CashFlowFigure(income: 100, expense: -300), currency: "VND").expenseRatio == 1)
+    }
+
+    @Test func incomeSpentTextShowsRoundedPercent() {
+        let summary = MonthSummary(cashFlow: CashFlowFigure(income: 10_000_000, expense: -5_200_000), currency: "VND")
+        #expect(summary.incomeSpentText == "52% of income spent")
+    }
 }
