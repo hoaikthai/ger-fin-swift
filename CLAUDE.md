@@ -60,4 +60,5 @@ UI tests run in a separate job that may fail without blocking.
 - Base URL from `Config/Dev.xcconfig` / `Prod.xcconfig` (`http:/$()/…` — `//` starts an xcconfig comment).
 - All endpoints live under `/api/v1`; run `ger_fin_api` locally on port 3000 for live testing.
 - UI-test launch arguments: `-uiTestStubAPI` (stub API, in-memory store), `-uiTestSignedIn` (seeded demo
-  session), `-uiTestOffline` (no connectivity).
+  session), `-uiTestOffline` (no connectivity), `-uiTestLargeData` (with the two above: a generated
+  heavy-user set, `LargeDemoData`, for `ScreenTimingTests` and `LargeDataPerformanceTests`).

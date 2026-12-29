@@ -6,6 +6,7 @@ struct AppEnvironment {
     static let stubLaunchArgument = "-uiTestStubAPI"
     static let signedInLaunchArgument = "-uiTestSignedIn"
     static let offlineLaunchArgument = "-uiTestOffline"
+    static let largeDataLaunchArgument = "-uiTestLargeData"
 
     let session: SessionStore
     let api: any APIClient
@@ -31,18 +32,24 @@ struct AppEnvironment {
     ) -> AppEnvironment {
         if arguments.contains(stubLaunchArgument) {
             let signedIn = arguments.contains(signedInLaunchArgument)
+            let largeData = arguments.contains(largeDataLaunchArgument)
             let tokens = InMemoryTokenStore(tokens: signedIn ? TokenPair(accessToken: "demo-token", refreshToken: "demo-refresh") : nil)
             let store = openStore(inMemory: true)
             if signedIn {
                 do {
-                    try DemoData.seed(store, now: .now)
+                    if largeData {
+                        try LargeDemoData.seed(store, now: .now)
+                    } else {
+                        try DemoData.seed(store, now: .now)
+                    }
                 } catch {
                     fatalError("Cannot seed the demo store: \(error)")
                 }
             }
             let network = FixedNetworkMonitor(isOnline: !arguments.contains(offlineLaunchArgument))
             return assemble(
-                session: SessionStore(tokenStore: tokens), api: StubAPIClient(), store: store, network: network,
+                session: SessionStore(tokenStore: tokens),
+                api: largeData ? StubAPIClient(replies: LargeDemoData.stubReplies) : StubAPIClient(), store: store, network: network,
                 importFileReader: FixedImportFile(data: Data("PK".utf8)), importPicksFile: false)
         }
         let tokenStore = KeychainTokenStore()
