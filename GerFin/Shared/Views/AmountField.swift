@@ -38,15 +38,21 @@ struct AmountField: View {
             }
         }
         .onAppear { if focusOnAppear { isFocused = true } }
-        .onChange(of: shownText) { previous, typed in
-            let raw = AmountInput.raw(fromTyped: typed, previousDisplay: previous, wholeOnly: isWholeOnly)
+        .onChange(of: isFocused) { _, focused in
+            let shown = focused ? text : AmountInput.display(text)
+            if shownText != shown { shownText = shown }
+        }
+        .onChange(of: shownText) { _, typed in
+            let raw = isFocused ? AmountInput.raw(fromEditing: typed, wholeOnly: isWholeOnly) : text
             if text != raw { text = raw }
-            let display = AmountInput.display(text)
-            if shownText != display { shownText = display }
+            if isFocused, shownText != raw { shownText = raw }
         }
         .onChange(of: text) { _, saved in
-            let display = AmountInput.display(saved)
-            if shownText != display { shownText = display }
+            if isFocused {
+                if AmountInput.raw(fromEditing: shownText, wholeOnly: isWholeOnly) != saved { shownText = saved }
+            } else if shownText != AmountInput.display(saved) {
+                shownText = AmountInput.display(saved)
+            }
         }
     }
 }

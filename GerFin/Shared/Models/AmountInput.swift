@@ -39,11 +39,10 @@ enum AmountInput {
         }
     }
 
-    static func raw(fromTyped typed: String, previousDisplay: String, wholeOnly: Bool) -> String {
-        if !wholeOnly, typed == previousDisplay + "," {
-            return sanitize(previousDisplay.replacingOccurrences(of: ",", with: "") + ".", wholeOnly: wholeOnly)
-        }
-        return sanitize(typed.replacingOccurrences(of: ",", with: ""), wholeOnly: wholeOnly)
+    static func raw(fromEditing typed: String, wholeOnly: Bool) -> String {
+        let commas = typed.filter { $0 == "," }.count
+        let ungrouped = commas > 1 || typed.contains(".") ? typed.replacingOccurrences(of: ",", with: "") : typed
+        return sanitize(ungrouped, wholeOnly: wholeOnly).replacingOccurrences(of: ",", with: ".")
     }
 
     static func symbol(currency: String) -> String {
