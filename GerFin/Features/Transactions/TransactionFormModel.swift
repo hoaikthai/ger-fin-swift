@@ -200,7 +200,7 @@ final class TransactionFormModel {
         let activeIds = Set(activeAccounts.map(\.id))
         if let id = try reader.settings()?.defaultAccountId, activeIds.contains(id) { return id }
         if let id = try reader.latestTransactions(limit: 1).first?.accountId, activeIds.contains(id) { return id }
-        return activeAccounts.first?.id
+        return activeAccounts.sortedByName().first?.id
     }
 
     static func message(for error: any Error) -> String {

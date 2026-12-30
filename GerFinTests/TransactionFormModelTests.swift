@@ -99,6 +99,20 @@ struct TransactionFormModelTests {
             ]) == "acc-1")
     }
 
+    @Test func defaultAccountFallsBackToFirstByNameNotMostUsed() throws {
+        #expect(
+            try Self.defaultAccount([
+                Fixtures.account("acc-0", isActive: false),
+                Fixtures.account("acc-1"),
+                Fixtures.account("acc-2"),
+                Fixtures.transaction("a", account: "acc-2", date: "2026-10-10T09:00:00Z"),
+                Fixtures.transaction("b", account: "acc-2", date: "2026-10-11T09:00:00Z"),
+                Fixtures.transaction("c", account: "acc-2", date: "2026-10-12T09:00:00Z"),
+                Fixtures.transaction("d", account: "acc-1", date: "2026-10-13T09:00:00Z"),
+                Fixtures.transaction("e", account: "acc-0", date: "2026-10-14T09:00:00Z"),
+            ]) == "acc-1")
+    }
+
     @Test func gridHasTypeCategoriesWithoutTransfersOrderedByRecentUse() throws {
         let model = try model(
             Self.accounts + Self.categories + [

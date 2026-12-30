@@ -14,7 +14,8 @@ struct AccountPickerRow: View {
 
     private func menuLabel(_ account: AccountDTO) -> String {
         let count = uses[account.id, default: 0]
-        return count > 0 ? "\(account.name) · \(count)" : account.name
+        return count > 0
+            ? String(localized: "transactions.accountWithUses \(account.name) \(count)") : account.name
     }
 
     var body: some View {
