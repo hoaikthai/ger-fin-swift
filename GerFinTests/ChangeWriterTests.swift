@@ -26,6 +26,24 @@ struct ChangeWriterTests {
         return row
     }
 
+    @Test func failedWriteLeavesNoUnsavedChanges() throws {
+        _ = try createLunch()
+        try #require(try store.changes().first).payload = Data("not json".utf8)
+        try store.save()
+        var writes = 0
+        writer.onWrite = { writes += 1 }
+        var edited = Fixtures.transaction("t1")
+        edited.description = "Dinner"
+
+        #expect(throws: (any Error).self) {
+            try writer.update(edited, changes: .object(["description": .string("Dinner")]))
+        }
+
+        #expect(!store.context.hasChanges)
+        #expect(try store.record(.transaction, id: "t1")?.decoded(TransactionDTO.self).description == "Lunch")
+        #expect(writes == 0)
+    }
+
     @Test func createSavesRecordAndQueuesCreateWithIdAndStamp() throws {
         var writes = 0
         writer.onWrite = { writes += 1 }

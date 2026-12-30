@@ -310,6 +310,18 @@ struct TransactionRepositoryTests {
         #expect(try queued() == ["create transfer \(legs.source.id)", "create transaction \(fee.id)"])
     }
 
+    @Test func transferWithFeeIsSavedInOneWrite() throws {
+        try Fixtures.seed(store, Self.transferCategories + [Self.feeCategory])
+        let before = store.revision
+
+        _ = try repository.transfer(
+            from: "acc-1", to: "acc-2", amount: 100_000, description: "Move", date: .now, fee: 5_000)
+
+        #expect(store.revision == before + 1)
+        #expect(try store.records(.transaction).count == 3)
+        #expect(try store.changes().count == 2)
+    }
+
     @Test func transferWithFeeWithoutFeeCategoryWritesNothing() throws {
         try Fixtures.seed(store, Self.transferCategories)
 

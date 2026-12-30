@@ -58,19 +58,25 @@ final class TransactionRepository {
             categoryId: categoryId, accountId: accountId, transactionDate: date,
             recurringTransactionId: recurringTransactionId, isExcludedFromReports: isExcludedFromReports,
             eventId: eventId)
-        var body: [String: JSONValue] = [
-            "type": .string(type.rawValue),
-            "amount": .money(amount),
-            "description": .string(description),
-            "categoryId": .string(categoryId),
-            "accountId": .string(accountId),
-            "transactionDate": .date(date),
-            "isExcludedFromReports": .bool(isExcludedFromReports),
-        ]
-        if let recurringTransactionId { body["recurringTransactionId"] = .string(recurringTransactionId) }
-        if let eventId { body["eventId"] = .string(eventId) }
-        try writer.create(row, body: .object(body))
+        try writer.create(row, body: Self.createBody(row))
         return row
+    }
+
+    private static func createBody(_ row: TransactionDTO) -> JSONValue {
+        var body: [String: JSONValue] = [
+            "type": .string(row.type.rawValue),
+            "amount": .money(row.amount),
+            "description": .string(row.description),
+            "categoryId": .string(row.categoryId),
+            "accountId": .string(row.accountId),
+            "transactionDate": .date(row.transactionDate),
+            "isExcludedFromReports": .bool(row.isExcludedFromReports),
+        ]
+        if let recurringTransactionId = row.recurringTransactionId {
+            body["recurringTransactionId"] = .string(recurringTransactionId)
+        }
+        if let eventId = row.eventId { body["eventId"] = .string(eventId) }
+        return .object(body)
     }
 
     func update(_ id: String, _ edit: Edit) throws {
@@ -166,12 +172,17 @@ final class TransactionRepository {
         ]
         if let destinationAmount { body["destinationAmount"] = .money(abs(destinationAmount)) }
         if let eventId { body["eventId"] = .string(eventId) }
-        try writer.createTransfer(source: source, destination: destination, body: .object(body))
-        if let fee, let feeCategoryId {
-            try create(
-                type: .expense, amount: -abs(fee), description: String(localized: "transactions.transferFee.description"),
-                categoryId: feeCategoryId, accountId: sourceAccountId, date: date, eventId: eventId)
+        let feeRow = fee.flatMap { fee in
+            feeCategoryId.map { categoryId in
+                TransactionDTO(
+                    id: makeId(), type: .expense, amount: -abs(fee),
+                    description: String(localized: "transactions.transferFee.description"),
+                    categoryId: categoryId, accountId: sourceAccountId, transactionDate: date, eventId: eventId)
+            }
         }
+        try writer.createTransfer(
+            source: source, destination: destination, body: .object(body),
+            fee: feeRow.map { ($0, Self.createBody($0)) })
         return (source, destination)
     }
 
