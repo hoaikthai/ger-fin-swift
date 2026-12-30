@@ -2,6 +2,7 @@ import SwiftUI
 
 struct QuickActionsCard: View {
     let onSelect: (TransactionSheetMode) -> Void
+    let onReports: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -17,7 +18,10 @@ struct QuickActionsCard: View {
                 QuickAction(title: "dashboard.transfer", systemImage: "arrow.left.arrow.right", color: AppColors.savings) {
                     onSelect(.transfer)
                 }
-                QuickAction(title: "dashboard.viewReports", systemImage: "doc.text", color: AppColors.budget) {}
+                QuickAction(title: "dashboard.viewReports", systemImage: "doc.text", color: AppColors.budget) {
+                    onReports()
+                }
+                .accessibilityIdentifier("dashboard.viewReports")
             }
         }
         .cardStyle()

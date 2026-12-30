@@ -9,6 +9,7 @@ struct DashboardView: View {
     @State private var showsRecurring = false
     @State private var showsEvents = false
     @State private var showsSettings = false
+    @State private var showsReportsSoon = false
     @AppStorage("dashboard.hidesBalance") private var hidesBalance = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
@@ -120,6 +121,9 @@ struct DashboardView: View {
         .navigationDestination(isPresented: $showsSettings) {
             settingsScreens.list().toolbarVisibility(.hidden, for: .tabBar)
         }
+        .alert("dashboard.reportsComingSoon", isPresented: $showsReportsSoon) {
+            Button("common.ok") {}
+        }
         .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
             Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
         } message: {
@@ -152,7 +156,7 @@ struct DashboardView: View {
                 cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency,
                 onBudgetTap: onOpenBudgets)
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
-            QuickActionsCard { route = .new($0) }
+            QuickActionsCard(onSelect: { route = .new($0) }, onReports: { showsReportsSoon = true })
             RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: onViewAllTransactions)
         }
     }
