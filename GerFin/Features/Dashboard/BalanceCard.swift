@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct BalanceCard: View {
-    /// `nil` while setting up (placeholder).
     let netWorth: Figure?
     let monthNet: Decimal?
     let currency: String
@@ -71,8 +70,8 @@ struct BalanceCard: View {
     }
 
     private var spokenSummary: Text {
-        var summary = Text("dashboard.balanceSummary \(netWorthText)")
-        if monthNet != nil {
+        var summary = isHidden ? Text("dashboard.balanceHiddenSummary") : Text("dashboard.balanceSummary \(netWorthText)")
+        if monthNet != nil, !isHidden {
             summary = summary + Text("common.listSeparator") + Text("dashboard.thisMonthChange \(monthChangeText)")
         }
         if pendingCount > 0 {
