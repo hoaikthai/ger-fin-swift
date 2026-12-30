@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import SwiftData
 import Testing
 
 @testable import GerFin
@@ -43,5 +44,24 @@ struct StoreRecoveryTests {
         #expect(!StoreRecovery.isCorruption(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: 134110))))
         #expect(!StoreRecovery.isCorruption(Self.wrapping(NSError(domain: "NSSQLiteErrorDomain", code: 5))))
         #expect(!StoreRecovery.isCorruption(WrappedError(underlying: CocoaError(.fileReadNoPermission))))
+    }
+
+    @Test func migrationErrorsAreMigrationFailures() {
+        if #available(iOS 27, *) {
+            #expect(StoreRecovery.isMigrationFailure(SwiftDataError.unknownDataStoreSchema))
+        }
+        #expect(StoreRecovery.isMigrationFailure(SwiftDataError.unknownSchema))
+        #expect(StoreRecovery.isMigrationFailure(SwiftDataError.backwardMigration))
+        #expect(StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: 134110))))
+        #expect(StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: 134504))))
+        #expect(StoreRecovery.isMigrationFailure(WrappedError(underlying: CocoaError(.migrationMissingSourceModel))))
+    }
+
+    @Test func otherErrorsAreNotMigrationFailures() {
+        #expect(!StoreRecovery.isMigrationFailure(SwiftDataError.loadIssueModelContainer))
+        #expect(!StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError))))
+        #expect(!StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError))))
+        #expect(!StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: "NSSQLiteErrorDomain", code: 13))))
+        #expect(!StoreRecovery.isMigrationFailure(WrappedError(underlying: nil)))
     }
 }

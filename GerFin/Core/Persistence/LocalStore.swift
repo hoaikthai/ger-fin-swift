@@ -14,7 +14,7 @@ final class LocalStore {
     @ObservationIgnored private let container: ModelContainer
     var context: ModelContext { container.mainContext }
 
-    private static let schema = Schema(versionedSchema: LocalStoreSchemaV2.self)
+    private static let schema = Schema(versionedSchema: LocalStoreSchemaV3.self)
     private static let logger = Logger(subsystem: "com.gerfin.app", category: "store")
 
     convenience init(inMemory: Bool) throws {
@@ -43,6 +43,10 @@ final class LocalStore {
         } catch let error where StoreRecovery.isCorruption(error) && StoreRecovery.isReadable(location) {
             logger.error("Local store is corrupt, moving it aside: \(String(describing: error), privacy: .public)")
             try StoreRecovery.moveAside(location, at: now)
+            return try LocalStore(url: location)
+        } catch let error where StoreRecovery.isMigrationFailure(error) && StoreRecovery.isReadable(location) {
+            logger.error("Local store cannot migrate, moving it aside: \(String(describing: error), privacy: .public)")
+            try StoreRecovery.moveAside(location, at: now, label: "unmigrated")
             return try LocalStore(url: location)
         }
     }
@@ -96,6 +100,71 @@ final class LocalStore {
             FetchDescriptor(
                 predicate: #Predicate<EntityRecord> { $0.table == name && $0.balancePending == true },
                 sortBy: [SortDescriptor(\.rowId)]))
+    }
+
+    func transactionRecords(eventId: String) throws -> [EntityRecord] {
+        let name = SyncEntity.transaction.rawValue
+        let target: String? = eventId
+        return try context.fetch(
+            FetchDescriptor(
+                predicate: #Predicate<EntityRecord> { $0.table == name && $0.deletedLocally == false && $0.eventId == target },
+                sortBy: [SortDescriptor(\.rowId)]))
+    }
+
+    func transactionCount(accountId: String) throws -> Int {
+        let name = SyncEntity.transaction.rawValue
+        let target: String? = accountId
+        return try context.fetchCount(
+            FetchDescriptor<EntityRecord>(
+                predicate: #Predicate { $0.table == name && $0.deletedLocally == false && $0.accountId == target }))
+    }
+
+    func transactionCount(categoryId: String) throws -> Int {
+        let name = SyncEntity.transaction.rawValue
+        let target: String? = categoryId
+        return try context.fetchCount(
+            FetchDescriptor<EntityRecord>(
+                predicate: #Predicate { $0.table == name && $0.deletedLocally == false && $0.categoryId == target }))
+    }
+
+    func transactionKeysReady() throws -> Bool {
+        let name = SyncEntity.transaction.rawValue
+        let filled = EntityRecord.keysFilled
+        var descriptor = FetchDescriptor<EntityRecord>(
+            predicate: #Predicate { $0.table == name && $0.deletedLocally == false && $0.keysVersion != filled })
+        descriptor.fetchLimit = 1
+        return try context.fetchCount(descriptor) == 0
+    }
+
+    func fillRecordKeys(batchSize: Int = 200) async {
+        do {
+            try retryFailedRecordKeys()
+            while try fillRecordKeysBatch(size: batchSize) { await Task.yield() }
+        } catch {
+            context.rollback()
+            Self.logger.error("Cannot fill record keys: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func retryFailedRecordKeys() throws {
+        guard !context.hasChanges else { return }
+        let failed = EntityRecord.keysFailed
+        let records = try context.fetch(FetchDescriptor<EntityRecord>(predicate: #Predicate { $0.keysVersion == failed }))
+        guard !records.isEmpty else { return }
+        for record in records { record.keysVersion = 0 }
+        try context.save()
+    }
+
+    private func fillRecordKeysBatch(size: Int) throws -> Bool {
+        guard !context.hasChanges else { return false }
+        let unfilled = 0
+        var descriptor = FetchDescriptor<EntityRecord>(predicate: #Predicate { $0.keysVersion == unfilled })
+        descriptor.fetchLimit = size
+        let records = try context.fetch(descriptor)
+        guard !records.isEmpty else { return false }
+        for record in records { record.fillKeys() }
+        try context.save()
+        return records.count == size
     }
 
     func changes() throws -> [PendingChange] {

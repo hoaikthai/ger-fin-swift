@@ -5,13 +5,18 @@ import SwiftData
 @Model
 final class EntityRecord {
     #Unique<EntityRecord>([\.table, \.rowId])
-    #Index<EntityRecord>([\.table], [\.table, \.date])
+    #Index<EntityRecord>(
+        [\.table], [\.table, \.date], [\.table, \.accountId], [\.table, \.categoryId], [\.table, \.eventId],
+        [\.table, \.keysVersion])
+
+    static let keysFilled = 1
+    static let keysFailed = -1
 
     /// `SyncEntity` raw value.
     var table: String
     var rowId: String
     /// Current local version (may include unsynced edits).
-    var json: Data
+    private(set) var json: Data
     /// Last server-confirmed version; `nil` if the server has never confirmed this row.
     var serverJSON: Data?
     /// `transactionDate` for transactions, `.distantPast` otherwise.
@@ -24,6 +29,10 @@ final class EntityRecord {
     var balanceBase: Data?
     /// When the server last confirmed a push of this row.
     var confirmedAt: Date?
+    var accountId: String?
+    var categoryId: String?
+    var eventId: String?
+    var keysVersion: Int = 0
 
     init(table: SyncEntity, stored: StoredRow, confirmed: Bool) {
         self.table = table.rawValue
@@ -35,6 +44,7 @@ final class EntityRecord {
         balancePending = false
         balanceBase = nil
         confirmedAt = nil
+        setKeys(stored.keys)
     }
 
     var entity: SyncEntity { SyncEntity(rawValue: table) ?? .transaction }
@@ -42,6 +52,25 @@ final class EntityRecord {
     func apply(_ row: StoredRow) {
         json = row.json
         date = row.date
+        setKeys(row.keys)
+    }
+
+    func replaceJSON(_ data: Data) {
+        json = data
+        keysVersion = 0
+    }
+
+    func fillKeys() {
+        guard table == SyncEntity.transaction.rawValue else { return setKeys(nil) }
+        setKeys(try? decoded(TransactionDTO.self).recordKeys)
+    }
+
+    private func setKeys(_ keys: RecordKeys?) {
+        let required = table == SyncEntity.transaction.rawValue
+        accountId = keys?.accountId
+        categoryId = keys?.categoryId
+        eventId = keys?.eventId
+        keysVersion = required && keys == nil ? Self.keysFailed : Self.keysFilled
     }
 
     /// Records the pre-change version once; later edits keep the first base.

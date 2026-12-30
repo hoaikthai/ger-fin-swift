@@ -23,6 +23,7 @@ struct RootView: View {
         .sheet(isPresented: $session.needsSignIn) {
             AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
         }
+        .task { await environment.store.fillRecordKeys() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, session.isAuthenticated { environment.engine.requestSync() }
         }

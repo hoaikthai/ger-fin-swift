@@ -51,7 +51,7 @@ struct TabAppearTests {
     }
 
     private func replaceWithoutRevision(_ row: AccountDTO) throws {
-        try #require(try store.record(.account, id: row.id)).json = try StoredRow(row).json
+        try #require(try store.record(.account, id: row.id)).replaceJSON(try StoredRow(row).json)
         try store.context.save()
     }
 

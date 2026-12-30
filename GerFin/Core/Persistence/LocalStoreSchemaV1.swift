@@ -75,15 +75,3 @@ enum LocalStoreSchemaV1: VersionedSchema {
         }
     }
 }
-
-enum LocalStoreSchemaV2: VersionedSchema {
-    static let versionIdentifier = Schema.Version(2, 0, 0)
-    static var models: [any PersistentModel.Type] { [EntityRecord.self, PendingChange.self, SyncState.self] }
-}
-
-enum LocalStoreMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [LocalStoreSchemaV1.self, LocalStoreSchemaV2.self] }
-    static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: LocalStoreSchemaV1.self, toVersion: LocalStoreSchemaV2.self)]
-    }
-}

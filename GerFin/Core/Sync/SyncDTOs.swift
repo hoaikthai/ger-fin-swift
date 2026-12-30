@@ -8,10 +8,12 @@ protocol SyncDTO: Codable, Equatable, Sendable {
     var clientModifiedAt: Date? { get set }
     /// Stored in `EntityRecord.date` for range reads (transactions only).
     var indexDate: Date { get }
+    var recordKeys: RecordKeys? { get }
 }
 
 extension SyncDTO {
     var indexDate: Date { .distantPast }
+    var recordKeys: RecordKeys? { nil }
 }
 
 struct AccountDTO: SyncDTO {
@@ -55,6 +57,7 @@ struct TransactionDTO: SyncDTO {
     var eventId: String? = nil
 
     var indexDate: Date { transactionDate }
+    var recordKeys: RecordKeys? { RecordKeys(accountId: accountId, categoryId: categoryId, eventId: eventId) }
     /// One side of a transfer; excluded from cash flow, budgets and spending.
     var isTransferLeg: Bool { relatedTransactionId != nil }
     var countsInReports: Bool { !isTransferLeg && !isExcludedFromReports }
@@ -278,10 +281,12 @@ struct StoredRow: Equatable, Sendable {
     let id: String
     let json: Data
     let date: Date
+    let keys: RecordKeys?
 
     init(_ row: some SyncDTO) throws {
         id = row.id
         json = try JSONCoding.makeEncoder().encode(row)
         date = row.indexDate
+        keys = row.recordKeys
     }
 }

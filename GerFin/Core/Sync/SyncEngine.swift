@@ -370,7 +370,7 @@ final class SyncEngine {
         var delta: Decimal = 0
         if let localStart = local.initialBalance, let serverStart = server.initialBalance { delta = localStart - serverStart }
         local.balance = server.balance + delta
-        record.json = try StoredRow(local).json
+        record.replaceJSON(try StoredRow(local).json)
     }
 
     /// After a complete pull that started at `start`, the pulled account balances include every

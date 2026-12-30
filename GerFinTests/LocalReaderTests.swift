@@ -205,7 +205,7 @@ struct LocalReaderTests {
                 Fixtures.transaction("bad", date: "2026-10-06T09:00:00Z"),
             ])
         let bad = try #require(try store.record(.transaction, id: "bad"))
-        bad.json = Data(#"{"id":"bad"}"#.utf8)
+        bad.replaceJSON(Data(#"{"id":"bad"}"#.utf8))
         bad.balancePending = true
         try store.save()
 

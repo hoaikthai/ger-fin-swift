@@ -51,7 +51,10 @@ final class LocalReader {
     }
 
     func transactions(eventId: String) throws -> [TransactionDTO] {
-        decodable(try store.records(.transaction), as: TransactionDTO.self).filter { $0.eventId == eventId }
+        guard try store.transactionKeysReady() else {
+            return decodable(try store.records(.transaction), as: TransactionDTO.self).filter { $0.eventId == eventId }
+        }
+        return decodable(try store.transactionRecords(eventId: eventId), as: TransactionDTO.self)
     }
 
     func liveEventId(of transaction: TransactionDTO, events: [EventDTO]) -> String? {
@@ -86,7 +89,10 @@ final class LocalReader {
     }
 
     func transactionCount(accountId: String) throws -> Int {
-        try strictAll(TransactionDTO.self).count { $0.accountId == accountId }
+        guard try store.transactionKeysReady() else {
+            return try strictAll(TransactionDTO.self).count { $0.accountId == accountId }
+        }
+        return try store.transactionCount(accountId: accountId)
     }
 
     func recurringCount(accountId: String) throws -> Int {
@@ -95,11 +101,18 @@ final class LocalReader {
 
     func categoryUsage(categoryId: String) throws -> CategoryUsage {
         CategoryUsage(
-            transactions: try strictAll(TransactionDTO.self).count { $0.categoryId == categoryId },
+            transactions: try categoryTransactionCount(categoryId),
             recurring: try strictAll(RecurringTransactionDTO.self).count { $0.categoryId == categoryId },
             budgets: try strictAll(BudgetDTO.self).count { $0.categoryId == categoryId },
             children: try strictAll(CategoryDTO.self).count { $0.parentId == categoryId }
         )
+    }
+
+    private func categoryTransactionCount(_ categoryId: String) throws -> Int {
+        guard try store.transactionKeysReady() else {
+            return try strictAll(TransactionDTO.self).count { $0.categoryId == categoryId }
+        }
+        return try store.transactionCount(categoryId: categoryId)
     }
 
     func hiddenCategoryIds() throws -> Set<String> {

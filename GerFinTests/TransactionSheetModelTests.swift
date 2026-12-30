@@ -158,7 +158,7 @@ struct TransactionSheetModelTests {
     @Test func newTransferKeepsFormLoadError() throws {
         try Fixtures.seed(store, Self.rows + [Fixtures.settings(baseCurrency: "VND")])
         let record = try #require(try store.records(.userSettings).first)
-        record.json = Data("{}".utf8)
+        record.replaceJSON(Data("{}".utf8))
         try store.save()
         let model = TransactionSheetModel(
             route: .new(.transfer), reader: reader, repository: repository,
@@ -175,7 +175,7 @@ struct TransactionSheetModelTests {
     @Test func newTransferSkipsUnreadableCategory() throws {
         try Fixtures.seed(store, Self.rows)
         let record = try #require(try store.record(.category, id: "food"))
-        record.json = Data("{}".utf8)
+        record.replaceJSON(Data("{}".utf8))
         try store.save()
         let model = TransactionSheetModel(
             route: .new(.transfer), reader: reader, repository: repository,
