@@ -29,18 +29,18 @@ final class LargeDataPerformanceTests: XCTestCase {
     @MainActor
     func testSwitchingEveryTab() {
         let app = launch()
-        for tab in ["Transactions", "Budgets", "Accounts", "Dashboard"] { open(tab, in: app) }
+        for tab in ["Transactions", "Budgets", "More", "Dashboard"] { open(tab, in: app) }
         measure(metrics: [XCTClockMetric()], options: options) {
-            for tab in ["Transactions", "Budgets", "Accounts", "Dashboard"] { open(tab, in: app) }
+            for tab in ["Transactions", "Budgets", "More", "Dashboard"] { open(tab, in: app) }
         }
     }
 
     @MainActor
     func testSwitchingEveryTabWithDemoData() {
         let app = launch(largeData: false)
-        for tab in ["Transactions", "Budgets", "Accounts", "Dashboard"] { open(tab, in: app) }
+        for tab in ["Transactions", "Budgets", "More", "Dashboard"] { open(tab, in: app) }
         measure(metrics: [XCTClockMetric()], options: options) {
-            for tab in ["Transactions", "Budgets", "Accounts", "Dashboard"] { open(tab, in: app) }
+            for tab in ["Transactions", "Budgets", "More", "Dashboard"] { open(tab, in: app) }
         }
     }
 

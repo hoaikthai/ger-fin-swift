@@ -7,12 +7,12 @@ final class SettingsFlowTests: XCTestCase {
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let settings = app.buttons["dashboard.settings"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        settings.tap()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let row = app.buttons["more.settings"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 
@@ -44,7 +44,7 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertEqual(app.buttons["settings.firstWeekday"].value as? String, "Monday")
 
         app.navigationBars["Settings"].buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["More"].waitForExistence(timeout: 5))
 
         openSettings(app)
         XCTAssertTrue(app.buttons["settings.baseCurrency"].waitForExistence(timeout: 5))

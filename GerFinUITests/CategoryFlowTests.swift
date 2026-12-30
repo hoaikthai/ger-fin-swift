@@ -13,10 +13,10 @@ final class CategoryFlowTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
 
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let categories = app.buttons["Categories"].firstMatch
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let categories = app.buttons["more.categories"]
         XCTAssertTrue(categories.waitForExistence(timeout: 5))
         categories.tap()
 
@@ -49,6 +49,8 @@ final class CategoryFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         app.navigationBars["Categories"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["More"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Dashboard"].tap()
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
         let addVisible = app.buttons["dashboard.add"]
         XCTAssertTrue(addVisible.waitForExistence(timeout: 5))
@@ -61,7 +63,7 @@ final class CategoryFlowTests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
 
-        menu.tap()
+        more.tap()
         XCTAssertTrue(categories.waitForExistence(timeout: 5))
         categories.tap()
         XCTAssertTrue(app.navigationBars["Categories"].waitForExistence(timeout: 5))
@@ -84,6 +86,8 @@ final class CategoryFlowTests: XCTestCase {
         XCTAssertGreaterThan(pets.frame.minY, hiddenHeader.frame.minY)
 
         app.navigationBars["Categories"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["More"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Dashboard"].tap()
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
 
         let addTransaction = app.buttons["dashboard.add"]

@@ -16,7 +16,6 @@ final class DashboardViewModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let engine: SyncEngine
-    @ObservationIgnored private let coordinator: SessionCoordinator
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var loadedRevision: Int?
@@ -24,12 +23,11 @@ final class DashboardViewModel {
     @ObservationIgnored private var isVisible = false
 
     init(
-        reader: LocalReader, engine: SyncEngine, coordinator: SessionCoordinator,
+        reader: LocalReader, engine: SyncEngine,
         now: @escaping () -> Date = Date.init, calendar: Calendar = .current
     ) {
         self.reader = reader
         self.engine = engine
-        self.coordinator = coordinator
         self.now = now
         self.calendar = calendar
         status = engine.status
@@ -37,8 +35,6 @@ final class DashboardViewModel {
 
     /// Changes after every local save or pull; the view reloads on change.
     var revision: Int { reader.revision }
-
-    var hasUnsyncedChanges: Bool { status.pendingCount + status.failedCount > 0 }
 
     func reload() {
         do {
@@ -86,14 +82,6 @@ final class DashboardViewModel {
 
     func dismissError() {
         errorMessage = nil
-    }
-
-    func logOut() async {
-        do {
-            try await coordinator.logOut()
-        } catch {
-            errorMessage = String(localized: "errors.unexpected")
-        }
     }
 
     private func makeState() throws -> DashboardState {

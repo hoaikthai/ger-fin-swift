@@ -29,10 +29,12 @@ final class LoginFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Grocery Shopping"].exists)
 
         dismissSavePasswordPromptIfShown()
-        let accountMenu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(accountMenu.waitForExistence(timeout: 5))
-        openAccountMenu(accountMenu)
-        app.buttons["Logout"].tap()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.tap()
+        let logout = app.buttons["more.logout"]
+        XCTAssertTrue(logout.waitForExistence(timeout: 5))
+        logout.tap()
 
         XCTAssertTrue(app.textFields["login.email"].waitForExistence(timeout: 10))
     }
@@ -48,15 +50,6 @@ final class LoginFlowTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Please enter a valid email"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Please enter your password"].exists)
-    }
-
-    /// The first tap can be swallowed while the dashboard is still settling after the
-    /// "Save Password?" prompt, so retry until the menu item appears.
-    private func openAccountMenu(_ accountMenu: XCUIElement) {
-        for _ in 0..<3 {
-            accountMenu.tap()
-            if app.buttons["Logout"].waitForExistence(timeout: 3) { return }
-        }
     }
 
     private func dismissSavePasswordPromptIfShown() {

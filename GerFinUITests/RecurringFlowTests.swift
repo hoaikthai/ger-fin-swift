@@ -48,12 +48,12 @@ final class RecurringFlowTests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         save.tap()
 
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let recurring = app.buttons["dashboard.recurring"]
-        XCTAssertTrue(recurring.waitForExistence(timeout: 5))
-        recurring.tap()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let row = app.buttons["more.recurring"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
 
         XCTAssertTrue(app.navigationBars["Recurring"].waitForExistence(timeout: 5))
         let rows = app.buttons.matching(identifier: "recurring.row")

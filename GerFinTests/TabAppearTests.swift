@@ -26,10 +26,9 @@ struct TabAppearTests {
         let engine = SyncEngine(
             store: store, api: api, network: FixedNetworkMonitor(isOnline: true), defaults: Fixtures.syncDefaults(),
             sleep: { _ in throw CancellationError() })
-        let session = SessionStore(tokenStore: InMemoryTokenStore(token: "tok"))
         let fixedNow = now
         return DashboardViewModel(
-            reader: reader, engine: engine, coordinator: SessionCoordinator(api: api, session: session, store: store),
+            reader: reader, engine: engine,
             now: { fixedNow }, calendar: calendar)
     }
 

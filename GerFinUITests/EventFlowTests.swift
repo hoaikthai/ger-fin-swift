@@ -16,12 +16,12 @@ final class EventFlowTests: XCTestCase {
 
     @MainActor
     private func openEvents(_ app: XCUIApplication) {
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let events = app.buttons["dashboard.events"]
-        XCTAssertTrue(events.waitForExistence(timeout: 5))
-        events.tap()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let row = app.buttons["more.events"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         XCTAssertTrue(app.navigationBars["Events"].waitForExistence(timeout: 5))
     }
 
@@ -48,6 +48,7 @@ final class EventFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         app.navigationBars["Events"].buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["Dashboard"].tap()
         let add = app.buttons["dashboard.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()

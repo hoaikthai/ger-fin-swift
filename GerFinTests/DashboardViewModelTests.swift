@@ -10,7 +10,6 @@ struct DashboardViewModelTests {
     let writer: ChangeWriter
     let network = FixedNetworkMonitor(isOnline: true)
     let engine: SyncEngine
-    let session = SessionStore(tokenStore: InMemoryTokenStore(token: "tok"))
     let model: DashboardViewModel
     let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -28,7 +27,6 @@ struct DashboardViewModelTests {
         api.setReply(.json("[]"), for: "currencies/rates")
         model = DashboardViewModel(
             reader: LocalReader(store: store), engine: engine,
-            coordinator: SessionCoordinator(api: api, session: session, store: store),
             now: { Fixtures.date("2026-10-09T12:00:00Z") }, calendar: calendar)
     }
 
@@ -128,19 +126,5 @@ struct DashboardViewModelTests {
 
         #expect(content?.netWorth.amount == 42)
         #expect(model.status.lastSyncedAt != nil)
-    }
-
-    @Test func logOutWipesLocalData() async throws {
-        try seedSyncedData()
-        await model.logOut()
-        #expect(try store.records(.account).isEmpty)
-        #expect(session.isAuthenticated == false)
-    }
-
-    @Test func unsyncedChangesAreReported() async throws {
-        try seedSyncedData()
-        try writer.create(Fixtures.transaction("t9"), body: .object([:]))
-        engine.refreshCounts()
-        #expect(model.hasUnsyncedChanges)
     }
 }

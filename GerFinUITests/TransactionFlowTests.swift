@@ -87,8 +87,11 @@ final class TransactionFlowTests: XCTestCase {
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
         app.launch()
 
-        let accounts = app.tabBars.buttons["Accounts"]
-        XCTAssertTrue(accounts.waitForExistence(timeout: 10))
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let accounts = app.buttons["more.accounts"]
+        XCTAssertTrue(accounts.waitForExistence(timeout: 5))
         accounts.tap()
         let addAccount = app.buttons["accounts.add"]
         XCTAssertTrue(addAccount.waitForExistence(timeout: 5))

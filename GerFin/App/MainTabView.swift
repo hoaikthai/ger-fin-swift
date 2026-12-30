@@ -4,6 +4,7 @@ struct MainTabView: View {
     let environment: AppEnvironment
     let signIn: () -> Void
     @State private var selection: AppTab = .dashboard
+    @State private var morePath = NavigationPath()
 
     private var transactionScreens: TransactionScreens {
         TransactionScreens(
@@ -27,22 +28,34 @@ struct MainTabView: View {
                 }
             }
             .accessibilityIdentifier("tab.budgets")
-            Tab("tabs.accounts", systemImage: "creditcard", value: AppTab.accounts) {
-                NavigationStack {
-                    AccountScreens(reader: environment.reader, repository: environment.accounts).list()
-                }
+            Tab("tabs.more", systemImage: "ellipsis.circle", value: AppTab.more) {
+                NavigationStack(path: $morePath) { more }
             }
-            .accessibilityIdentifier("tab.accounts")
+            .accessibilityIdentifier("tab.more")
         }
     }
 
     private var dashboard: DashboardView {
         DashboardView(
             model: DashboardViewModel(
-                reader: environment.reader, engine: environment.engine,
-                coordinator: environment.coordinator),
+                reader: environment.reader, engine: environment.engine),
             failedChanges: FailedChangesModel(reader: environment.reader, writer: environment.writer),
             screens: transactionScreens,
+            signIn: signIn,
+            onViewAllTransactions: { selection = .transactions },
+            onOpenBudgets: { selection = .budgets },
+            onOpenAccounts: {
+                morePath = NavigationPath([MoreRoute.accounts])
+                selection = .more
+            })
+    }
+
+    private var more: MoreView {
+        MoreView(
+            model: MoreViewModel(
+                reader: environment.reader, engine: environment.engine,
+                coordinator: environment.coordinator),
+            accountScreens: AccountScreens(reader: environment.reader, repository: environment.accounts),
             categoryScreens: CategoryScreens(
                 reader: environment.reader, categories: environment.categories,
                 settings: environment.settings),
@@ -52,10 +65,6 @@ struct MainTabView: View {
                 transactionScreens: transactionScreens),
             settingsScreens: SettingsScreens(
                 reader: environment.reader, settings: environment.settings,
-                imports: ImportScreens(environment: environment)),
-            signIn: signIn,
-            onViewAllTransactions: { selection = .transactions },
-            onOpenBudgets: { selection = .budgets },
-            onOpenAccounts: { selection = .accounts })
+                imports: ImportScreens(environment: environment)))
     }
 }

@@ -13,8 +13,11 @@ final class AccountFlowTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
 
-        let accounts = app.tabBars.buttons["Accounts"]
-        XCTAssertTrue(accounts.waitForExistence(timeout: 10))
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let accounts = app.buttons["more.accounts"]
+        XCTAssertTrue(accounts.waitForExistence(timeout: 5))
         accounts.tap()
 
         XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))

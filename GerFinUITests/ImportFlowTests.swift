@@ -16,12 +16,12 @@ final class ImportFlowTests: XCTestCase {
 
     @MainActor
     private func openImport(_ app: XCUIApplication) {
-        let menu = app.buttons["dashboard.accountMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let settings = app.buttons["dashboard.settings"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        settings.tap()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let row = app.buttons["more.settings"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         let entry = app.buttons["settings.import"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))

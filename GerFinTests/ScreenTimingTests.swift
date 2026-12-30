@@ -71,7 +71,7 @@ struct ScreenTimingTests {
         let environment = Self.environment()
         let reader = environment.reader
         let dashboard = DashboardViewModel(
-            reader: reader, engine: environment.engine, coordinator: environment.coordinator)
+            reader: reader, engine: environment.engine)
         let transactions = TransactionListModel(reader: reader, repository: environment.transactions)
         let budgets = BudgetListModel(reader: reader)
         let accounts = AccountListModel(reader: reader)
@@ -117,7 +117,7 @@ struct ScreenTimingTests {
         let environment = Self.environment()
         let reader = environment.reader
         let dashboard = DashboardViewModel(
-            reader: reader, engine: environment.engine, coordinator: environment.coordinator)
+            reader: reader, engine: environment.engine)
         let transactions = TransactionListModel(reader: reader, repository: environment.transactions)
         let budgets = BudgetListModel(reader: reader)
         let accounts = AccountListModel(reader: reader)

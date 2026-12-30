@@ -1,0 +1,87 @@
+import SwiftUI
+
+struct MoreView: View {
+    @State private var model: MoreViewModel
+    @State private var confirmsLogout = false
+    private let accountScreens: AccountScreens
+    private let categoryScreens: CategoryScreens
+    private let recurringScreens: RecurringScreens
+    private let eventScreens: EventScreens
+    private let settingsScreens: SettingsScreens
+
+    init(
+        model: MoreViewModel, accountScreens: AccountScreens, categoryScreens: CategoryScreens,
+        recurringScreens: RecurringScreens, eventScreens: EventScreens, settingsScreens: SettingsScreens
+    ) {
+        _model = State(initialValue: model)
+        self.accountScreens = accountScreens
+        self.categoryScreens = categoryScreens
+        self.recurringScreens = recurringScreens
+        self.eventScreens = eventScreens
+        self.settingsScreens = settingsScreens
+    }
+
+    var body: some View {
+        List {
+            if let message = model.errorMessage {
+                ErrorBanner(message: message, onDismiss: { model.dismissError() })
+            }
+            Section("more.money") {
+                NavigationLink(value: MoreRoute.accounts) {
+                    MoreRow(
+                        title: "more.accounts", subtitle: model.accountsSummary, systemName: "creditcard",
+                        tint: AppColors.primary)
+                }
+                .accessibilityIdentifier("more.accounts")
+                NavigationLink(value: MoreRoute.categories) {
+                    MoreRow(title: "more.categories", systemName: "square.grid.2x2", tint: .purple)
+                }
+                .accessibilityIdentifier("more.categories")
+                NavigationLink(value: MoreRoute.recurring) {
+                    MoreRow(title: "more.recurring", systemName: "arrow.triangle.2.circlepath", tint: .blue)
+                }
+                .accessibilityIdentifier("more.recurring")
+                NavigationLink(value: MoreRoute.events) {
+                    MoreRow(title: "more.events", systemName: "calendar", tint: .orange)
+                }
+                .accessibilityIdentifier("more.events")
+            }
+            Section("more.app") {
+                NavigationLink(value: MoreRoute.settings) {
+                    MoreRow(title: "more.settings", systemName: "gearshape", tint: .gray)
+                }
+                .accessibilityIdentifier("more.settings")
+            }
+            Section {
+                Button("auth.logout", role: .destructive) {
+                    if model.hasUnsyncedChanges {
+                        confirmsLogout = true
+                    } else {
+                        Task { await model.logOut() }
+                    }
+                }
+                .accessibilityIdentifier("more.logout")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("more.title")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: MoreRoute.self) { route in
+            switch route {
+            case .accounts: accountScreens.list()
+            case .categories: categoryScreens.list()
+            case .recurring: recurringScreens.list()
+            case .events: eventScreens.list()
+            case .settings: settingsScreens.list()
+            }
+        }
+        .onAppear { model.appear() }
+        .onDisappear { model.disappear() }
+        .onChange(of: model.revision) { model.revisionChanged() }
+        .confirmationDialog("sync.logoutTitle", isPresented: $confirmsLogout, titleVisibility: .visible) {
+            Button("sync.logoutConfirm", role: .destructive) { Task { await model.logOut() } }
+        } message: {
+            Text("sync.logoutMessage")
+        }
+    }
+}
