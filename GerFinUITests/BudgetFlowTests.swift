@@ -32,6 +32,7 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         amount.tap()
         amount.typeText("1000000")
+        XCTAssertEqual(amount.value as? String, "1,000,000")
 
         let save = app.buttons["budgets.form.save"]
         XCTAssertTrue(save.isEnabled)
