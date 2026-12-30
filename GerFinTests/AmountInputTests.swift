@@ -98,12 +98,15 @@ struct AmountInputTests {
         #expect(AmountInput.applying(.delete, to: "", wholeOnly: true) == "")
     }
 
-    @Test func capsTheIntegerPartAtFifteenDigits() {
-        let fifteen = String(repeating: "9", count: 15)
-        #expect(AmountInput.applying(.digit(1), to: fifteen, wholeOnly: true) == fifteen)
+    @Test func capsTheIntegerPartAtTheMoneyMaximum() {
         let thirteen = String(repeating: "9", count: 13)
-        #expect(AmountInput.applying(.thousand, to: thirteen, wholeOnly: true) == thirteen)
-        #expect(AmountInput.applying(.digit(1), to: fifteen + ".5", wholeOnly: false) == fifteen + ".51")
+        #expect(AmountInput.applying(.digit(1), to: thirteen, wholeOnly: true) == thirteen)
+        let eleven = String(repeating: "9", count: 11)
+        #expect(AmountInput.applying(.thousand, to: eleven, wholeOnly: true) == eleven)
+        let ten = String(repeating: "9", count: 10)
+        #expect(AmountInput.applying(.thousand, to: ten, wholeOnly: true) == ten + "000")
+        #expect(AmountInput.applying(.digit(1), to: thirteen + ".9", wholeOnly: false) == thirteen + ".91")
+        #expect(AmountInput.error(for: thirteen + ".99", wholeOnly: false, locale: Locale(identifier: "en_US")) == nil)
     }
 
     @Test func padLayoutHasTwelveKeys() {

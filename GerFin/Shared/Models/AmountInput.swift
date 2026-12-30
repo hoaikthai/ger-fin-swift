@@ -1,7 +1,7 @@
 import Foundation
 
 enum AmountInput {
-    static let maxIntegerDigits = 15
+    static let maxIntegerDigits = Decimal.maxMoneyMagnitude.description.prefix { $0 != "." }.count
 
     static func display(_ raw: String) -> String {
         let parts = raw.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
