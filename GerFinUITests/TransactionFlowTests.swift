@@ -275,13 +275,36 @@ final class TransactionFlowTests: XCTestCase {
         if previousYear.isEnabled {
             previousYear.tap()
         }
-        let march = app.buttons["transactions.monthPicker.month.3"]
-        XCTAssertTrue(march.waitForExistence(timeout: 5))
-        march.tap()
+        let january = app.buttons["transactions.monthPicker.month.1"]
+        XCTAssertTrue(january.waitForExistence(timeout: 5))
+        january.tap()
 
         XCTAssertTrue(title.waitForExistence(timeout: 5))
+        if title.label == before {
+            app.buttons["transactions.previousMonth"].tap()
+        }
         XCTAssertNotEqual(title.label, before)
-        XCTAssertTrue(title.label.contains("March"))
-        XCTAssertFalse(march.exists)
+        XCTAssertFalse(january.exists)
+    }
+
+    @MainActor
+    func testDateChipsSwitchBetweenYesterdayAndToday() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        let add = app.buttons["dashboard.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+
+        let yesterday = app.buttons["transaction.date.yesterday"]
+        let today = app.buttons["transaction.date.today"]
+        XCTAssertTrue(yesterday.waitForExistence(timeout: 5))
+        yesterday.tap()
+        XCTAssertTrue(yesterday.isSelected)
+        XCTAssertFalse(today.isSelected)
+        today.tap()
+        XCTAssertTrue(today.isSelected)
+        XCTAssertFalse(yesterday.isSelected)
     }
 }

@@ -32,19 +32,19 @@ struct DateChoiceTests {
     @Test func yesterdayKeepsTheTimeOfDay() {
         let now = Self.date(30, 9)
         let result = DateChoice.date(
-            for: .yesterday, keeping: Self.date(25, 18, 45), now: now, calendar: Self.calendar)
+            daysAgo: 1, keeping: Self.date(25, 18, 45), now: now, calendar: Self.calendar)
         #expect(result == Self.date(29, 18, 45))
     }
 
     @Test func todayNeverPassesNow() {
         let now = Self.date(30, 9)
-        let result = DateChoice.date(for: .today, keeping: Self.date(25, 18, 45), now: now, calendar: Self.calendar)
+        let result = DateChoice.date(daysAgo: 0, keeping: Self.date(25, 18, 45), now: now, calendar: Self.calendar)
         #expect(result == now)
     }
 
     @Test func todayKeepsAnEarlierTimeOfDay() {
         let now = Self.date(30, 20)
-        let result = DateChoice.date(for: .today, keeping: Self.date(25, 8, 15), now: now, calendar: Self.calendar)
+        let result = DateChoice.date(daysAgo: 0, keeping: Self.date(25, 8, 15), now: now, calendar: Self.calendar)
         #expect(result == Self.date(30, 8, 15))
     }
 }

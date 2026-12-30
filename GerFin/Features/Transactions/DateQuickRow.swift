@@ -11,32 +11,30 @@ struct DateQuickRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text("transactions.date")
-                .font(.subheadline.weight(.semibold))
-            Spacer(minLength: 8)
-            chip("transactions.date.today", isSelected: choice == .today, identifier: "transaction.date.today") {
-                select(.today)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                label
+                Spacer(minLength: 8)
+                todayChip
+                yesterdayChip
+                otherChip
             }
-            chip("transactions.date.yesterday", isSelected: choice == .yesterday, identifier: "transaction.date.yesterday") {
-                select(.yesterday)
-            }
-            Button {
-                showsPicker = true
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "calendar")
-                    if choice == .other {
-                        Text(Formatters.date(date))
-                    } else {
-                        Text("transactions.date.other")
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                HStack(spacing: 8) {
+                    todayChip
+                    yesterdayChip
+                    otherChip
                 }
-                .modifier(ChipStyle(isSelected: choice == .other))
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("transaction.date.other")
-            .accessibilityAddTraits(choice == .other ? .isSelected : [])
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                HStack(spacing: 8) {
+                    todayChip
+                    yesterdayChip
+                }
+                otherChip
+            }
         }
         .sheet(isPresented: $showsPicker) {
             NavigationStack {
@@ -56,8 +54,51 @@ struct DateQuickRow: View {
         }
     }
 
-    private func select(_ target: DateChoice) {
-        date = DateChoice.date(for: target, keeping: date, now: min(now, latestDate), calendar: .current)
+    private var label: some View {
+        Text("transactions.date")
+            .font(.subheadline.weight(.semibold))
+    }
+
+    private var todayChip: some View {
+        chip("transactions.date.today", isSelected: choice == .today, identifier: "transaction.date.today") {
+            select(daysAgo: 0)
+        }
+    }
+
+    private var yesterdayChip: some View {
+        chip("transactions.date.yesterday", isSelected: choice == .yesterday, identifier: "transaction.date.yesterday") {
+            select(daysAgo: 1)
+        }
+    }
+
+    private var otherChip: some View {
+        Button {
+            showsPicker = true
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "calendar")
+                if choice == .other {
+                    Text(Formatters.date(date))
+                } else {
+                    Text("transactions.date.other")
+                }
+            }
+            .modifier(ChipStyle(isSelected: choice == .other))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(otherLabel)
+        .accessibilityIdentifier("transaction.date.other")
+        .accessibilityAddTraits(choice == .other ? .isSelected : [])
+    }
+
+    private var otherLabel: Text {
+        choice == .other
+            ? Text("transactions.date.otherSelected \(Formatters.date(date))")
+            : Text("transactions.date.other")
+    }
+
+    private func select(daysAgo: Int) {
+        date = DateChoice.date(daysAgo: daysAgo, keeping: date, now: min(now, latestDate), calendar: .current)
     }
 
     private func chip(_ title: LocalizedStringKey, isSelected: Bool, identifier: String, action: @escaping () -> Void)

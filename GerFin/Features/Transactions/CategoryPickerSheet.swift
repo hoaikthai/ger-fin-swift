@@ -13,9 +13,9 @@ struct CategoryPickerSheet: View {
             List {
                 ForEach(visibleGroups) { group in
                     Section {
-                        row(group.parent, isParent: true, childCount: group.children.count)
+                        row(group.parent, isParent: true)
                         ForEach(group.children) { child in
-                            row(child, isParent: false, childCount: 0)
+                            row(child, isParent: false)
                         }
                     }
                 }
@@ -31,7 +31,7 @@ struct CategoryPickerSheet: View {
         }
     }
 
-    private func row(_ option: CategoryOption, isParent: Bool, childCount: Int) -> some View {
+    private func row(_ option: CategoryOption, isParent: Bool) -> some View {
         Button {
             selection = option.id
             dismiss()
