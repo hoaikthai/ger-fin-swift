@@ -25,14 +25,14 @@ struct BudgetForecastChart: View {
         Chart {
             RuleMark(y: .value("budgets.detail.budget", total.doubleValue))
                 .foregroundStyle(AppColors.budget)
-                .lineStyle(StrokeStyle(lineWidth: 1))
+                .lineStyle(Self.budgetStroke)
             ForEach(Array(forecast.ideal.enumerated()), id: \.offset) { _, point in
                 LineMark(
                     x: .value("budgets.detail.axisDay", point.day), y: .value("budgets.detail.axisAmount", point.amount.doubleValue),
                     series: .value("series", "ideal")
                 )
                 .foregroundStyle(.secondary)
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                .lineStyle(Self.idealStroke)
             }
             ForEach(Array(forecast.actual.enumerated()), id: \.offset) { _, point in
                 LineMark(
@@ -40,7 +40,7 @@ struct BudgetForecastChart: View {
                     series: .value("series", "actual")
                 )
                 .foregroundStyle(AppColors.primary)
-                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                .lineStyle(Self.actualStroke)
             }
             ForEach(Array(forecast.projection.enumerated()), id: \.offset) { _, point in
                 LineMark(
@@ -48,7 +48,7 @@ struct BudgetForecastChart: View {
                     series: .value("series", "projection")
                 )
                 .foregroundStyle(projectionColor)
-                .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                .lineStyle(Self.projectionStroke)
             }
             if let end = forecast.projection.last, forecast.projection.count > 1 {
                 PointMark(x: .value("budgets.detail.axisDay", end.day), y: .value("budgets.detail.axisAmount", end.amount.doubleValue))
@@ -97,10 +97,10 @@ struct BudgetForecastChart: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem("budgets.detail.actual", AppColors.primary, StrokeStyle(lineWidth: 2.5))
-            legendItem("budgets.detail.projection", projectionColor, StrokeStyle(lineWidth: 2, dash: [4, 3]))
-            legendItem("budgets.detail.ideal", .secondary, StrokeStyle(lineWidth: 1, dash: [2, 2]))
-            legendItem("budgets.detail.budget", AppColors.budget, StrokeStyle(lineWidth: 1))
+            legendItem("budgets.detail.actual", AppColors.primary, Self.actualStroke)
+            legendItem("budgets.detail.projection", projectionColor, Self.projectionStroke)
+            legendItem("budgets.detail.ideal", .secondary, Self.idealStroke)
+            legendItem("budgets.detail.budget", AppColors.budget, Self.budgetStroke)
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
@@ -147,6 +147,11 @@ struct BudgetForecastChart: View {
     private func compact(_ amount: Decimal) -> String {
         (isApproximate ? "≈ " : "") + Formatters.compactCurrency(amount, code: currency)
     }
+
+    private static let actualStroke = StrokeStyle(lineWidth: 2.5)
+    private static let projectionStroke = StrokeStyle(lineWidth: 2, dash: [6, 4])
+    private static let idealStroke = StrokeStyle(lineWidth: 1, dash: [2, 3])
+    private static let budgetStroke = StrokeStyle(lineWidth: 1)
 
     private static let dayFormat = Date.FormatStyle(timeZone: BudgetPeriod.utc.timeZone)
         .locale(Locale(identifier: "en_US")).month(.abbreviated).day()
