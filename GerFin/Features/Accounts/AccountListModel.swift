@@ -10,6 +10,7 @@ final class AccountListModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private var loadedRevision: Int?
+    @ObservationIgnored private var isVisible = false
 
     init(reader: LocalReader) {
         self.reader = reader
@@ -19,8 +20,18 @@ final class AccountListModel {
 
     var isEmpty: Bool { active.isEmpty && archived.isEmpty }
 
-    func reloadIfChanged() {
+    func appear() {
+        isVisible = true
         guard loadedRevision != reader.revision else { return }
+        reload()
+    }
+
+    func disappear() {
+        isVisible = false
+    }
+
+    func revisionChanged() {
+        guard isVisible else { return }
         reload()
     }
 

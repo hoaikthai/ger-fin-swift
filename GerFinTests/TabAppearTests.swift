@@ -96,15 +96,15 @@ struct TabAppearTests {
     @Test func accountListSkipsTheReloadWhenNothingChanged() throws {
         try Fixtures.seed(store, [Fixtures.account("acc-1")])
         let model = AccountListModel(reader: reader)
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.active.count == 1)
 
         try insertWithoutRevision(Fixtures.account("acc-2"))
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.active.count == 1)
 
         try Fixtures.seed(store, [Fixtures.account("acc-3")])
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.active.count == 3)
     }
 
@@ -114,15 +114,15 @@ struct TabAppearTests {
         let model = TransactionListModel(
             reader: reader, repository: TransactionRepository(store: store, writer: ChangeWriter(store: store)),
             now: { fixedNow }, calendar: calendar)
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.items).count == 1)
 
         try insertWithoutRevision(Fixtures.transaction("t2"))
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.items).count == 1)
 
         try Fixtures.seed(store, [Fixtures.transaction("t3")])
-        model.reloadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.items).count == 3)
     }
 
@@ -130,15 +130,91 @@ struct TabAppearTests {
         try Fixtures.seed(store, [Fixtures.category("food", name: "Food"), Fixtures.budget("overall")])
         let fixedNow = now
         let model = BudgetListModel(reader: reader, now: { fixedNow })
-        model.loadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.rows).count == 1)
 
         try insertWithoutRevision(Fixtures.budget("b-food", categoryId: "food"))
-        model.loadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.rows).count == 1)
 
         try Fixtures.seed(store, [Fixtures.category("gym", name: "Gym")])
-        model.loadIfChanged()
+        model.appear()
         #expect(model.sections.flatMap(\.rows).count == 2)
+    }
+
+    @Test func dashboardWaitsForTheSyncToEndBeforeItReloads() async throws {
+        try markSynced(secondsAgo: 30)
+        let model = dashboard()
+        await model.appear()
+
+        model.status.phase = .syncing
+        try replaceWithoutRevision(Fixtures.account("acc-1", balance: 99))
+        try Fixtures.seed(store, [Fixtures.category()])
+        model.revisionChanged()
+        model.phaseChanged()
+        #expect(netWorth(model) == 42)
+
+        model.status.phase = .idle
+        model.phaseChanged()
+        #expect(netWorth(model) == 99)
+    }
+
+    @Test func dashboardOffScreenSkipsRevisionReloads() async throws {
+        try markSynced(secondsAgo: 30)
+        let model = dashboard()
+        await model.appear()
+        model.disappear()
+
+        try replaceWithoutRevision(Fixtures.account("acc-1", balance: 99))
+        try Fixtures.seed(store, [Fixtures.category()])
+        model.revisionChanged()
+        #expect(netWorth(model) == 42)
+
+        await model.appear()
+        #expect(netWorth(model) == 99)
+    }
+
+    @Test func listTabsReloadOnRevisionOnlyWhileOnScreen() throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-1")])
+        let model = AccountListModel(reader: reader)
+        model.appear()
+
+        try Fixtures.seed(store, [Fixtures.account("acc-2")])
+        model.revisionChanged()
+        #expect(model.active.count == 2)
+
+        model.disappear()
+        try Fixtures.seed(store, [Fixtures.account("acc-3")])
+        model.revisionChanged()
+        #expect(model.active.count == 2)
+
+        model.appear()
+        #expect(model.active.count == 3)
+    }
+
+    @Test func transactionAndBudgetTabsSkipRevisionReloadsOffScreen() throws {
+        try Fixtures.seed(
+            store,
+            [Fixtures.account(), Fixtures.category(), Fixtures.category("food", name: "Food"), Fixtures.budget("overall")])
+        let fixedNow = now
+        let transactions = TransactionListModel(
+            reader: reader, repository: TransactionRepository(store: store, writer: ChangeWriter(store: store)),
+            now: { fixedNow }, calendar: calendar)
+        let budgets = BudgetListModel(reader: reader, now: { fixedNow })
+        transactions.appear()
+        budgets.appear()
+        transactions.disappear()
+        budgets.disappear()
+
+        try Fixtures.seed(store, [Fixtures.transaction("t1"), Fixtures.budget("b-food", categoryId: "food")])
+        transactions.revisionChanged()
+        budgets.revisionChanged()
+        #expect(transactions.sections.isEmpty)
+        #expect(budgets.sections.flatMap(\.rows).count == 1)
+
+        transactions.appear()
+        budgets.appear()
+        #expect(transactions.sections.flatMap(\.items).count == 1)
+        #expect(budgets.sections.flatMap(\.rows).count == 2)
     }
 }

@@ -20,6 +20,8 @@ final class DashboardViewModel {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var loadedRevision: Int?
+    @ObservationIgnored private var loadedPhase: SyncStatus.Phase?
+    @ObservationIgnored private var isVisible = false
 
     init(
         reader: LocalReader, engine: SyncEngine, coordinator: SessionCoordinator,
@@ -41,8 +43,10 @@ final class DashboardViewModel {
     func reload() {
         do {
             let revision = reader.revision
+            let phase = status.phase
             state = try makeState()
             loadedRevision = revision
+            loadedPhase = phase
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")
@@ -50,9 +54,24 @@ final class DashboardViewModel {
     }
 
     func appear() async {
-        if loadedRevision != reader.revision { reload() }
+        isVisible = true
+        if loadedRevision != reader.revision || loadedPhase != status.phase { reload() }
         guard shouldSyncOnAppear else { return }
         await refresh()
+    }
+
+    func disappear() {
+        isVisible = false
+    }
+
+    func revisionChanged() {
+        guard isVisible, status.phase != .syncing else { return }
+        reload()
+    }
+
+    func phaseChanged() {
+        guard isVisible, status.phase != .syncing else { return }
+        reload()
     }
 
     private var shouldSyncOnAppear: Bool {

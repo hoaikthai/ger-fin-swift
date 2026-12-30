@@ -55,8 +55,9 @@ struct BudgetListView: View {
             }
         }
         .navigationDestination(for: String.self) { detail($0) }
-        .task { model.loadIfChanged() }
-        .onChange(of: model.revision) { model.load() }
+        .onAppear { model.appear() }
+        .onDisappear { model.disappear() }
+        .onChange(of: model.revision) { model.revisionChanged() }
         .sheet(isPresented: $showsForm) { form(nil) }
     }
 }

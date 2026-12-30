@@ -9,6 +9,7 @@ final class BudgetListModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private var loadedRevision: Int?
+    @ObservationIgnored private var isVisible = false
     @ObservationIgnored private let now: () -> Date
 
     init(reader: LocalReader, now: @escaping () -> Date = Date.init) {
@@ -19,8 +20,18 @@ final class BudgetListModel {
     var revision: Int { reader.revision }
     var isEmpty: Bool { sections.isEmpty }
 
-    func loadIfChanged() {
+    func appear() {
+        isVisible = true
         guard loadedRevision != reader.revision else { return }
+        load()
+    }
+
+    func disappear() {
+        isVisible = false
+    }
+
+    func revisionChanged() {
+        guard isVisible else { return }
         load()
     }
 

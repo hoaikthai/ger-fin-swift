@@ -10,6 +10,7 @@ final class TransactionListModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private var loadedRevision: Int?
+    @ObservationIgnored private var isVisible = false
     @ObservationIgnored private let repository: TransactionRepository
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
@@ -29,8 +30,18 @@ final class TransactionListModel {
 
     var revision: Int { reader.revision }
 
-    func reloadIfChanged() {
+    func appear() {
+        isVisible = true
         guard loadedRevision != reader.revision else { return }
+        reload()
+    }
+
+    func disappear() {
+        isVisible = false
+    }
+
+    func revisionChanged() {
+        guard isVisible else { return }
         reload()
     }
 

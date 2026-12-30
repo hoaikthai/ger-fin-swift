@@ -66,8 +66,9 @@ struct DashboardView: View {
         .background(AppColors.background)
         .refreshable { await model.refresh() }
         .task { await model.appear() }
-        .onChange(of: model.revision) { model.reload() }
-        .onChange(of: model.status.phase) { model.reload() }
+        .onDisappear { model.disappear() }
+        .onChange(of: model.revision) { model.revisionChanged() }
+        .onChange(of: model.status.phase) { model.phaseChanged() }
         .navigationTitle("dashboard.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
