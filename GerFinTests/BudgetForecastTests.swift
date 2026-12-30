@@ -58,4 +58,17 @@ struct BudgetForecastTests {
         #expect(forecast.averagePerDay == nil)
         #expect(forecast.projectedLeft == nil)
     }
+
+    @Test func futureDatedSpendingCountsTowardToday() {
+        var spending = daily(through: 10)
+        spending[Fixtures.date("2026-11-20T00:00:00Z")] = 2_000_000
+        let forecast = BudgetForecast.make(
+            budget: budget, daily: spending, total: 3_000_000, now: Fixtures.date("2026-11-10T15:00:00Z"))
+        #expect(forecast.actual.count == 10)
+        #expect(forecast.actual.last?.amount == 3_000_000)
+        #expect(forecast.projection.first?.amount == 3_000_000)
+        #expect((forecast.projectedSpent ?? 0) >= 3_000_000)
+        #expect(forecast.averagePerDay == 300_000)
+        #expect(forecast.projectedSpent == 9_000_000)
+    }
 }

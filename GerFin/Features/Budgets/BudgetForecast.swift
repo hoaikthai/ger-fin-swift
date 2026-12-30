@@ -28,8 +28,10 @@ struct BudgetForecast: Equatable {
         var actual: [Point] = []
         var cumulative: Decimal = 0
         var day = start
+        let later = daily.filter { $0.key > lastDay && $0.key <= end }.values.reduce(0, +)
         while day <= lastDay {
             cumulative += daily[day] ?? 0
+            if day == lastDay { cumulative += later }
             actual.append(Point(day: day, amount: cumulative))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
