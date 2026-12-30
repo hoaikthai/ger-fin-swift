@@ -78,6 +78,12 @@ struct ScreenTimingTests {
         let overall = BudgetDetailModel(reader: reader, seriesId: "bs-l-overall")
         let yearly = BudgetDetailModel(reader: reader, seriesId: "bs-l-year")
         let event = EventDetailModel(eventId: "ev-l-0", reader: reader)
+        let reports = ReportsModel(reader: reader, defaults: UserDefaults(suiteName: "ScreenTimingTests.reports")!)
+        let yearlyReports = ReportsModel(reader: reader, defaults: UserDefaults(suiteName: "ScreenTimingTests.reports")!)
+        yearlyReports.select(.current(.year, now: yearlyReports.now, calendar: yearlyReports.calendar))
+        reports.load()
+        let firstRow = try #require(reports.overview?.rows.first)
+        let reportCategory = ReportCategoryModel(reader: reader, selection: reports.selection(for: firstRow.id))
         let medians = [
             Self.time("screen.dashboard.reload") { dashboard.reload() },
             Self.time("screen.transactionList.reload") { transactions.reload() },
@@ -86,6 +92,9 @@ struct ScreenTimingTests {
             Self.time("screen.budgetDetail.monthly.load") { overall.load() },
             Self.time("screen.budgetDetail.yearly.load") { yearly.load() },
             Self.time("screen.eventDetail.load") { event.load() },
+            Self.time("screen.reports.load") { reports.load() },
+            Self.time("screen.reports.year.load") { yearlyReports.load() },
+            Self.time("screen.reportCategory.load") { reportCategory.load() },
             Self.time("sheet.newTransaction.load") {
                 TransactionSheetModel(
                     route: .new(.expense), reader: reader, repository: environment.transactions,
@@ -97,6 +106,9 @@ struct ScreenTimingTests {
         #expect(!transactions.sections.isEmpty)
         #expect(!budgets.sections.isEmpty)
         #expect(overall.forecast != nil)
+        #expect(reports.overview != nil)
+        #expect(yearlyReports.overview != nil)
+        #expect(reportCategory.detail != nil)
         #expect(medians.allSatisfy { $0 < Self.limit })
     }
 
