@@ -55,8 +55,9 @@ struct TransferFormView: View {
                         }
                     }
                 }
+                DateQuickRow(date: $model.date, latestDate: model.latestDate, now: .now)
                 MoreDetailsSection(
-                    description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
+                    description: $model.description, descriptionFocus: descriptionFocus,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     descriptionError: model.descriptionError)
             }

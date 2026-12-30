@@ -3,8 +3,6 @@ import SwiftUI
 struct MoreDetailsSection: View {
     @Binding var description: String
     var descriptionFocus: FocusState<Bool>.Binding
-    @Binding var date: Date
-    let latestDate: Date
     var isExcludedFromReports: Binding<Bool>?
     var events: [EventDTO] = []
     var eventId: Binding<String?>?
@@ -16,7 +14,7 @@ struct MoreDetailsSection: View {
     @State private var isExpanded: Bool
 
     init(
-        description: Binding<String>, descriptionFocus: FocusState<Bool>.Binding, date: Binding<Date>, latestDate: Date,
+        description: Binding<String>, descriptionFocus: FocusState<Bool>.Binding,
         isExcludedFromReports: Binding<Bool>? = nil,
         events: [EventDTO] = [], eventId: Binding<String?>? = nil,
         repeatFrequency: Binding<RecurrenceFrequency?>? = nil, endDate: Binding<Date?>? = nil,
@@ -24,8 +22,6 @@ struct MoreDetailsSection: View {
     ) {
         _description = description
         self.descriptionFocus = descriptionFocus
-        _date = date
-        self.latestDate = latestDate
         self.isExcludedFromReports = isExcludedFromReports
         self.events = events
         self.eventId = eventId
@@ -38,17 +34,11 @@ struct MoreDetailsSection: View {
     }
 
     private var summary: String {
-        let dateText = Formatters.date(date)
-        var result = dateText
-        if let frequency = repeatFrequency?.wrappedValue {
-            result = String(localized: "transactions.moreDetails.summary \(dateText) \(Self.title(frequency))")
-        }
-        if let name = events.first(where: { $0.id == eventId?.wrappedValue })?.name {
-            result = String(localized: "transactions.moreDetails.summary \(result) \(name)")
-        }
-        guard isExcludedFromReports?.wrappedValue == true else { return result }
-        let excluded = String(localized: "transactions.excludedFromReports")
-        return String(localized: "transactions.moreDetails.summary \(result) \(excluded)")
+        var parts: [String] = []
+        if let frequency = repeatFrequency?.wrappedValue { parts.append(Self.title(frequency)) }
+        if let name = events.first(where: { $0.id == eventId?.wrappedValue })?.name { parts.append(name) }
+        if isExcludedFromReports?.wrappedValue == true { parts.append(String(localized: "transactions.excludedFromReports")) }
+        return parts.joined(separator: String(localized: "common.listSeparator"))
     }
 
     var body: some View {
@@ -64,7 +54,6 @@ struct MoreDetailsSection: View {
                         .foregroundStyle(AppColors.expense)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                DatePicker("transactions.date", selection: $date, in: ...latestDate, displayedComponents: .date)
                 if let eventId {
                     LabeledContent("transactions.event") {
                         Picker("transactions.event", selection: eventId) {
@@ -134,7 +123,7 @@ extension MoreDetailsSection {
                 .accessibilityIdentifier("transaction.endDate")
                 Button("transactions.endDate.remove", role: .destructive) { endDate.wrappedValue = nil }
             } else {
-                Button("transactions.endDate.add") { endDate.wrappedValue = nextDueDate ?? date }
+                Button("transactions.endDate.add") { endDate.wrappedValue = nextDueDate ?? .now }
                     .accessibilityIdentifier("transaction.endDate")
             }
         }

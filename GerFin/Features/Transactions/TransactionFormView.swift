@@ -40,8 +40,9 @@ struct TransactionFormView: View {
                         showsCategoryPicker = true
                     }
                 }
+                DateQuickRow(date: $model.date, latestDate: model.latestDate, now: .now)
                 MoreDetailsSection(
-                    description: $model.description, descriptionFocus: descriptionFocus, date: $model.date, latestDate: model.latestDate,
+                    description: $model.description, descriptionFocus: descriptionFocus,
                     isExcludedFromReports: $model.isExcludedFromReports,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     repeatFrequency: model.showsRepeat ? $model.repeatFrequency : nil,

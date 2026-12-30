@@ -14,14 +14,14 @@ struct CategoryGrid: View {
                 Button {
                     selection = category.id
                 } label: {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 4) {
                         Text(category.icon)
                             .font(.title3)
                             .accessibilityHidden(true)
                         Text(category.name)
                             .font(.caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
                     }
                     .foregroundStyle(isSelected ? AppColors.primary : .primary)
                     .frame(maxWidth: .infinity, minHeight: 64)
