@@ -23,8 +23,10 @@ struct ReportPeriod: Hashable, Sendable {
             let start = calendar.date(from: DateComponents(year: parts.year, month: firstMonth, day: 1))!
             let end = calendar.date(byAdding: .month, value: 3, to: start)!
             interval = DateInterval(start: start, end: end)
-        case .month, .custom:
+        case .month:
             interval = calendar.dateInterval(of: .month, for: date)
+        case .custom:
+            preconditionFailure("A custom period has no container")
         }
         return ReportPeriod(kind: kind, start: interval!.start, end: interval!.end)
     }
@@ -63,7 +65,7 @@ struct ReportPeriod: Hashable, Sendable {
     func comparisonRange(now: Date, calendar: Calendar) -> Range<Date> {
         let previous = previous(calendar: calendar)
         let figures = figureRange(now: now, calendar: calendar)
-        guard kind != .custom, figures.upperBound < end else { return previous.start..<previous.end }
+        guard kind != .custom, start <= now, now < end else { return previous.start..<previous.end }
         let elapsed = calendar.dateComponents([.day], from: start, to: figures.upperBound).day ?? 0
         let matching = calendar.date(byAdding: .day, value: elapsed, to: previous.start)!
         return previous.start..<min(previous.end, matching)
@@ -94,7 +96,8 @@ struct ReportPeriod: Hashable, Sendable {
             return previous.start.formatted(Self.style(calendar, locale).month(.abbreviated))
         case .quarter:
             let parts = calendar.dateComponents([.month], from: previous.start)
-            return "Q\((parts.month! - 1) / 3 + 1)"
+            let format = String(localized: "reports.quarter.short %lld", locale: locale)
+            return String(format: format, (parts.month! - 1) / 3 + 1)
         case .year:
             return previous.start.formatted(Self.style(calendar, locale).year())
         case .week, .custom:

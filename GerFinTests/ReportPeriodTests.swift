@@ -123,6 +123,20 @@ struct ReportPeriodTests {
         #expect(period.comparisonRange(now: now, calendar: calendar) == day("2026-11-01")..<day("2026-11-21"))
     }
 
+    @Test func lastDayOfRunningMonthComparesSameDays() {
+        let calendar = makeCalendar()
+        let now = Fixtures.date("2026-11-30T15:00:00Z")
+        let period = ReportPeriod.current(.month, now: now, calendar: calendar)
+        #expect(period.comparisonRange(now: now, calendar: calendar) == day("2026-10-01")..<day("2026-10-31"))
+    }
+
+    @Test func lastDayOfRunningQuarterComparesSameDays() {
+        let calendar = makeCalendar()
+        let now = Fixtures.date("2026-12-31T10:00:00Z")
+        let period = ReportPeriod.current(.quarter, now: now, calendar: calendar)
+        #expect(period.comparisonRange(now: now, calendar: calendar) == day("2026-07-01")..<day("2026-10-01"))
+    }
+
     @Test func runningMonthComparisonCapsAtShortMonth() {
         let calendar = makeCalendar()
         let now = Fixtures.date("2026-03-31T15:00:00Z")
