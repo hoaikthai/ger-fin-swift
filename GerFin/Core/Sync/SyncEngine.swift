@@ -330,10 +330,11 @@ final class SyncEngine {
     }
 
     private func purgeUnseen(_ seen: Set<String>) throws {
+        let changedRows = Set(try store.changes().flatMap(\.rowIds))
         for entity in SyncEntity.allCases {
             for record in try store.records(entity, includeDeleted: true)
             where record.serverJSON != nil && !seen.contains(seenKey(entity, record.rowId)) {
-                guard try !store.hasChanges(forRow: record.rowId) else { continue }
+                guard !changedRows.contains(record.rowId) else { continue }
                 store.context.delete(record)
             }
         }
