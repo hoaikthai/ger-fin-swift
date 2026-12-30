@@ -57,6 +57,7 @@ final class MoreViewModel {
                 netWorth = nil
                 activeAccountCount = 0
                 loadedRevision = revision
+                errorMessage = nil
                 return
             }
             baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency

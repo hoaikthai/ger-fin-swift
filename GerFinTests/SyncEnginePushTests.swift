@@ -35,6 +35,15 @@ struct SyncEnginePushTests {
             .map { "\($0.method.rawValue) \($0.path)" }
     }
 
+    @Test func stopClearsAKeptSyncError() async {
+        engine.status.phase = .error("old")
+
+        await engine.stop()
+
+        #expect(engine.status.phase == .idle)
+        #expect(engine.status.lastError == nil)
+    }
+
     @Test func pushesQueuedChangesInOrderAndAppliesReplies() async throws {
         try writer.create(Fixtures.transaction("t1", description: "lunch"), body: .object(["description": .string("lunch")]))
         try Fixtures.seed(store, [Fixtures.account("a1")])

@@ -80,6 +80,7 @@ final class SyncEngine {
         followUpRequested = false
         backoff = .zero
         if let current { await current.value }
+        status.phase = .idle
     }
 
     func refreshCounts() {
