@@ -7,18 +7,13 @@ struct RootView: View {
     let environment: AppEnvironment
     @Environment(\.scenePhase) private var scenePhase
 
-    private func appCalendar() -> Calendar {
-        _ = environment.reader.revision
-        return environment.reader.appCalendar()
-    }
-
     var body: some View {
         @Bindable var session = environment.session
         Group {
             if session.isAuthenticated {
-                let calendar = appCalendar()
-                MainTabView(environment: environment, signIn: { environment.session.needsSignIn = true })
-                    .environment(\.calendar, calendar)
+                AppCalendarScope(reader: environment.reader) {
+                    MainTabView(environment: environment, signIn: { environment.session.needsSignIn = true })
+                }
             } else {
                 AuthView(model: AuthViewModel(api: environment.api, coordinator: environment.coordinator))
             }
