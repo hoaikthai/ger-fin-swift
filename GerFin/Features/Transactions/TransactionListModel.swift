@@ -9,6 +9,7 @@ final class TransactionListModel {
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let reader: LocalReader
+    @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private let repository: TransactionRepository
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
@@ -28,9 +29,16 @@ final class TransactionListModel {
 
     var revision: Int { reader.revision }
 
+    func reloadIfChanged() {
+        guard loadedRevision != reader.revision else { return }
+        reload()
+    }
+
     func reload() {
         do {
+            let revision = reader.revision
             sections = try makeSections()
+            loadedRevision = revision
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")

@@ -57,7 +57,7 @@ struct AccountListView: View {
                 .accessibilityIdentifier("accounts.add")
             }
         }
-        .task { model.reload() }
+        .task { model.reloadIfChanged() }
         .onChange(of: model.revision) { model.reload() }
         .sheet(item: $route) { sheet($0) }
     }

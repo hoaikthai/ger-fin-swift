@@ -8,6 +8,7 @@ final class DashboardViewModel {
     static let recentLimit = 5
     /// The API's default base currency.
     static let fallbackCurrency = "USD"
+    static let appearSyncInterval: TimeInterval = 60
 
     private(set) var state: DashboardState = .settingUp
     private(set) var errorMessage: String?
@@ -18,6 +19,7 @@ final class DashboardViewModel {
     @ObservationIgnored private let coordinator: SessionCoordinator
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private var loadedRevision: Int?
 
     init(
         reader: LocalReader, engine: SyncEngine, coordinator: SessionCoordinator,
@@ -38,11 +40,24 @@ final class DashboardViewModel {
 
     func reload() {
         do {
+            let revision = reader.revision
             state = try makeState()
+            loadedRevision = revision
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")
         }
+    }
+
+    func appear() async {
+        if loadedRevision != reader.revision { reload() }
+        guard shouldSyncOnAppear else { return }
+        await refresh()
+    }
+
+    private var shouldSyncOnAppear: Bool {
+        guard let lastSyncedAt = try? reader.lastSyncedAt() else { return true }
+        return now().timeIntervalSince(lastSyncedAt) >= Self.appearSyncInterval
     }
 
     func refresh() async {

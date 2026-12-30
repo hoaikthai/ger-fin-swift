@@ -55,7 +55,7 @@ struct BudgetListView: View {
             }
         }
         .navigationDestination(for: String.self) { detail($0) }
-        .task { model.load() }
+        .task { model.loadIfChanged() }
         .onChange(of: model.revision) { model.load() }
         .sheet(isPresented: $showsForm) { form(nil) }
     }

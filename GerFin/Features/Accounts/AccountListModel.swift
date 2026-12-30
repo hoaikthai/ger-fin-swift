@@ -9,6 +9,7 @@ final class AccountListModel {
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let reader: LocalReader
+    @ObservationIgnored private var loadedRevision: Int?
 
     init(reader: LocalReader) {
         self.reader = reader
@@ -18,8 +19,14 @@ final class AccountListModel {
 
     var isEmpty: Bool { active.isEmpty && archived.isEmpty }
 
+    func reloadIfChanged() {
+        guard loadedRevision != reader.revision else { return }
+        reload()
+    }
+
     func reload() {
         do {
+            let revision = reader.revision
             let accounts = try reader.all(AccountDTO.self).sortedByName()
             let balances = AccountBalances.current(accounts, pending: try reader.pendingEffects())
             let statuses = try reader.rowStatuses()
@@ -30,6 +37,7 @@ final class AccountListModel {
             }
             active = accounts.filter(\.isActive).map(item)
             archived = accounts.filter { !$0.isActive }.map(item)
+            loadedRevision = revision
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")

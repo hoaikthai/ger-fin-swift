@@ -8,6 +8,7 @@ final class BudgetListModel {
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let reader: LocalReader
+    @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private let now: () -> Date
 
     init(reader: LocalReader, now: @escaping () -> Date = Date.init) {
@@ -18,9 +19,16 @@ final class BudgetListModel {
     var revision: Int { reader.revision }
     var isEmpty: Bool { sections.isEmpty }
 
+    func loadIfChanged() {
+        guard loadedRevision != reader.revision else { return }
+        load()
+    }
+
     func load() {
         do {
+            let revision = reader.revision
             sections = try makeSections()
+            loadedRevision = revision
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "errors.unexpected")
