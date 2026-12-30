@@ -48,6 +48,7 @@ struct TransactionListView: View {
                 }
             }
         }
+        .contentMargins(.bottom, 88, for: .scrollContent)
         .accessibilityIdentifier("transactions.list")
         .overlay(alignment: .bottomTrailing) {
             AddTransactionButton(identifier: "transactions.add") { route = .new(.expense) }
