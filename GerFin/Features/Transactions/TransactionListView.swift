@@ -111,9 +111,8 @@ struct TransactionListView: View {
                     .foregroundStyle(AppColors.primary)
             }
         }
-        .accessibilityLabel(
-            Text("\(model.month.formatted(.dateTime.month(.wide).year())), \(Text("transactions.monthPicker.open"))")
-        )
+        .accessibilityLabel(Text(model.month, format: .dateTime.month(.wide).year()))
+        .accessibilityHint(Text("transactions.monthPicker.open"))
         .accessibilityIdentifier("transactions.monthTitle")
     }
 }
