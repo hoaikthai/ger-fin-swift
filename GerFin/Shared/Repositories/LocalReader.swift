@@ -123,7 +123,7 @@ final class LocalReader {
     }
 
     func pendingEffects() throws -> [PendingEffect] {
-        try store.records(.transaction, includeDeleted: true).filter(\.balancePending).compactMap { record in
+        try store.balancePendingRecords().compactMap { record in
             do {
                 return PendingEffect(
                     current: record.deletedLocally ? nil : try record.decoded(TransactionDTO.self),

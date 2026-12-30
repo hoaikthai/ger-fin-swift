@@ -8,8 +8,8 @@ import os
 @MainActor
 @Observable
 final class LocalStore {
-    /// Increments after every save, so views can recompute derived data.
     private(set) var revision = 0
+    @ObservationIgnored private var ratesChanged = false
 
     @ObservationIgnored private let container: ModelContainer
     var context: ModelContext { container.mainContext }
@@ -90,6 +90,14 @@ final class LocalStore {
         return try context.fetch(descriptor)
     }
 
+    func balancePendingRecords() throws -> [EntityRecord] {
+        let name = SyncEntity.transaction.rawValue
+        return try context.fetch(
+            FetchDescriptor(
+                predicate: #Predicate<EntityRecord> { $0.table == name && $0.balancePending == true },
+                sortBy: [SortDescriptor(\.rowId)]))
+    }
+
     func changes() throws -> [PendingChange] {
         try context.fetch(FetchDescriptor<PendingChange>(sortBy: [SortDescriptor(\.seq)]))
     }
@@ -130,12 +138,20 @@ final class LocalStore {
     }
 
     func setRates(_ rates: [String: Double]) throws {
+        guard (try? self.rates()) != rates else { return }
         try state().ratesJSON = try JSONEncoder().encode(rates)
+        ratesChanged = true
     }
 
     func save() throws {
+        guard context.hasChanges else { return }
+        let changesData =
+            ratesChanged
+            || [context.insertedModelsArray, context.changedModelsArray, context.deletedModelsArray]
+                .joined().contains { !($0 is SyncState) }
         try context.save()
-        revision += 1
+        ratesChanged = false
+        if changesData { revision += 1 }
     }
 
     /// Deletes every synced row, queued change and sync bookmark (log out / different user).
@@ -143,6 +159,8 @@ final class LocalStore {
         try context.delete(model: EntityRecord.self)
         try context.delete(model: PendingChange.self)
         try context.delete(model: SyncState.self)
-        try save()
+        try context.save()
+        ratesChanged = false
+        revision += 1
     }
 }

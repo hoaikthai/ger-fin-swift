@@ -375,7 +375,7 @@ final class SyncEngine {
     /// After a complete pull that started at `start`, the pulled account balances include every
     /// transaction push confirmed before `start`, so those no longer add a pending effect.
     private func settleBalances(confirmedBefore start: Date) throws {
-        for record in try store.records(.transaction, includeDeleted: true) where record.balancePending {
+        for record in try store.balancePendingRecords() {
             guard let confirmedAt = record.confirmedAt, confirmedAt <= start,
                 try !store.hasChanges(forRow: record.rowId)
             else { continue }
