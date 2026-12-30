@@ -45,6 +45,7 @@ struct ReportBreakdownCard: View {
             }
         }
         .cardStyle()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reports.breakdown")
     }
 

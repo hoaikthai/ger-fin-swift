@@ -12,7 +12,7 @@ final class ReportCategoryModel {
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private let clock: () -> Date
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let calendar: Calendar
 
     init(
         reader: LocalReader, selection: ReportSelection, now: @escaping () -> Date = Date.init,
@@ -65,6 +65,10 @@ final class ReportCategoryModel {
         } catch {
             errorMessage = String(localized: "errors.unexpected")
         }
+    }
+
+    func dismissError() {
+        errorMessage = nil
     }
 
     func revisionChanged() {
