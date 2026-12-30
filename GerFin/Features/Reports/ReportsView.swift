@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReportsView: View {
     @State private var model: ReportsModel
+    @State private var showsPeriodSheet = false
 
     init(model: ReportsModel) {
         _model = State(initialValue: model)
@@ -28,7 +29,7 @@ struct ReportsView: View {
                     canGoNext: model.canShowNext,
                     onPrevious: { model.showPrevious() },
                     onNext: { model.showNext() },
-                    onPick: {})
+                    onPick: { showsPeriodSheet = true })
 
                 if let overview = model.overview {
                     ReportBreakdownCard(model: model, overview: overview)
@@ -36,7 +37,7 @@ struct ReportsView: View {
                     if !overview.movers.isEmpty {
                         ReportMoversCard(
                             movers: overview.movers,
-                            comparison: ReportChangeText.comparisonName(model.period, calendar: model.calendar),
+                            comparison: model.period.comparisonName(calendar: model.calendar, locale: .current),
                             currency: model.baseCurrency, isIncome: isIncome)
                     }
                     footer(overview)
@@ -49,6 +50,7 @@ struct ReportsView: View {
         .navigationTitle("reports.title")
         .navigationBarTitleDisplayMode(.inline)
         .task { if model.overview == nil { model.load() } }
+        .sheet(isPresented: $showsPeriodSheet) { ReportPeriodSheet(model: model) }
         .onChange(of: model.revision) { model.revisionChanged() }
     }
 

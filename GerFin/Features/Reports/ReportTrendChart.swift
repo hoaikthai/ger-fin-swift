@@ -34,7 +34,7 @@ struct ReportTrendChart: View {
                     .interpolationMethod(.monotone)
                 }
             }
-            if let average = trend.average, trend.bars.contains(where: \.isHighlighted) {
+            if let average = trend.average {
                 RuleMark(y: .value(Text("reports.chart.average"), average.doubleValue))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .foregroundStyle(AppColors.budget)
