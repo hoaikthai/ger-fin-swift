@@ -50,9 +50,14 @@ struct BudgetDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("budgets.detail.edit") { showsForm = true }
-                    .disabled(model.series == nil)
-                    .accessibilityIdentifier("budgets.detail.edit")
+                Button {
+                    showsForm = true
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .accessibilityLabel(Text("budgets.form.edit"))
+                .disabled(model.series == nil)
+                .accessibilityIdentifier("budgets.detail.edit")
             }
         }
         .task { model.load() }

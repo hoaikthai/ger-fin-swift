@@ -58,9 +58,14 @@ struct EventDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("events.edit") { showsForm = true }
-                    .disabled(model.event == nil)
-                    .accessibilityIdentifier("event.edit")
+                Button {
+                    showsForm = true
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .accessibilityLabel(Text("events.edit"))
+                .disabled(model.event == nil)
+                .accessibilityIdentifier("event.edit")
             }
         }
         .task { model.load() }
