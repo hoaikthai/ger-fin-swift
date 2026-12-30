@@ -104,14 +104,46 @@ struct TransactionFormModelTests {
             Self.accounts + Self.categories + [
                 Fixtures.transaction("c1", category: "coffee", date: "2026-10-10T09:00:00Z"),
                 Fixtures.transaction("c2", category: "coffee", date: "2026-10-11T09:00:00Z"),
-                Fixtures.transaction("t1", category: "taxi", date: "2026-09-01T09:00:00Z"),
-                Fixtures.transaction("f1", category: "food", date: "2026-07-01T09:00:00Z"),
-                Fixtures.transaction("f2", category: "food", date: "2026-07-02T09:00:00Z"),
-                Fixtures.transaction("f3", category: "food", date: "2026-07-03T09:00:00Z"),
+                Fixtures.transaction("t1", category: "taxi", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("f1", category: "food", date: "2026-10-01T09:00:00Z"),
+                Fixtures.transaction("f2", category: "food", date: "2026-10-02T09:00:00Z"),
+                Fixtures.transaction("f3", category: "food", date: "2026-10-03T09:00:00Z"),
             ])
 
-        #expect(model.topCategories.map(\.name) == ["Coffee", "Taxi", "Food"])
+        #expect(model.topCategories.map(\.name) == ["Food", "Coffee", "Taxi"])
         #expect(model.topCategories.first?.icon == EmojiIcon.categoryFallback)
+    }
+
+    @Test func accountsAreOrderedByUseInThirtyDays() throws {
+        let model = try model(
+            [Fixtures.account("acc-1"), Fixtures.account("acc-2"), Fixtures.account("acc-3"), Fixtures.account("acc-4")]
+                + Self.categories + [
+                    Fixtures.transaction("a", account: "acc-3", category: "food", date: "2026-10-10T09:00:00Z"),
+                    Fixtures.transaction("b", account: "acc-3", category: "food", date: "2026-10-11T09:00:00Z"),
+                    Fixtures.transaction("c", account: "acc-3", category: "food", date: "2026-10-12T09:00:00Z"),
+                    Fixtures.transaction("d", account: "acc-2", category: "food", date: "2026-10-12T09:00:00Z"),
+                    Fixtures.transaction("e", account: "acc-4", category: "food", date: "2026-09-19T09:00:00Z"),
+                    Fixtures.transaction("f", account: "acc-4", category: "food", date: "2026-09-18T09:00:00Z"),
+                ])
+
+        #expect(model.accounts.map(\.id) == ["acc-3", "acc-2", "acc-1", "acc-4"])
+        #expect(model.accountUses == ["acc-3": 3, "acc-2": 1])
+    }
+
+    @Test func usageWindowIsThirtyDays() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("t1", category: "taxi", date: "2026-09-10T09:00:00Z"),
+                Fixtures.transaction("c1", category: "coffee", date: "2026-10-19T09:00:00Z"),
+            ])
+
+        let ids = model.topCategories.map(\.id)
+
+        #expect(ids.first == "coffee")
+        if let taxi = ids.firstIndex(of: "taxi") {
+            #expect(taxi > 0)
+            #expect(model.topCategories[taxi].uses == 0)
+        }
     }
 
     @Test func topCategoriesFollowTheSelectedAccount() throws {

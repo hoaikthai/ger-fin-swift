@@ -41,6 +41,19 @@ struct TransferFormModelTests {
         return model
     }
 
+    @Test func accountsAreOrderedByUse() throws {
+        let model = try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("a", account: "acc-3", category: "out", date: "2026-10-10T09:00:00Z"),
+                Fixtures.transaction("b", account: "acc-3", category: "out", date: "2026-10-11T09:00:00Z"),
+                Fixtures.transaction("c", account: "acc-2", category: "out", date: "2026-10-12T09:00:00Z"),
+                Fixtures.transaction("d", account: "acc-1", category: "out", date: "2026-09-01T09:00:00Z"),
+            ])
+
+        #expect(model.accounts.map(\.id) == ["acc-3", "acc-2", "acc-1"])
+        #expect(model.accountUses == ["acc-3": 2, "acc-2": 1])
+    }
+
     private func payload(_ index: Int = 0) throws -> [String: JSONValue] {
         guard case .object(let body) = try store.changes()[index].payloadValue() else {
             Issue.record("payload is not an object")

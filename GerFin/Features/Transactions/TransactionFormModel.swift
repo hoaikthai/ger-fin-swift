@@ -4,11 +4,12 @@ import Observation
 @MainActor
 @Observable
 final class TransactionFormModel {
-    static let usageWindowDays = 90
+    static let usageWindowDays = 30
 
     private(set) var topCategories: [CategoryOption] = []
     private(set) var categoryGroups: [CategoryGroup] = []
     private(set) var accounts: [AccountDTO] = []
+    private(set) var accountUses: [String: Int] = [:]
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
     var categoryId: String? {
@@ -126,7 +127,9 @@ final class TransactionFormModel {
             allEvents = try reader.events()
             let allAccounts = try reader.all(AccountDTO.self)
             let start = calendar.date(byAdding: .day, value: -Self.usageWindowDays, to: now()) ?? now()
-            usage = Dictionary(grouping: try reader.transactions(from: start, to: .distantFuture), by: \.accountId)
+            let recent = try reader.transactions(from: start, to: .distantFuture)
+            accountUses = Dictionary(grouping: recent, by: \.accountId).mapValues(\.count)
+            usage = Dictionary(grouping: recent, by: \.accountId)
                 .mapValues { Dictionary(grouping: $0, by: \.categoryId).mapValues(\.count) }
             if let editingId {
                 guard let row = try reader.transaction(id: editingId) else {
@@ -135,7 +138,7 @@ final class TransactionFormModel {
                 }
                 original = row
                 storedType = row.type
-                accounts = allAccounts.filter { $0.isActive || $0.id == row.accountId }.sortedByName()
+                accounts = allAccounts.filter { $0.isActive || $0.id == row.accountId }.sortedByUsage(accountUses)
                 isAvailable = true
                 storedAccountId = row.accountId
                 storedAmountText = AmountInput.format(abs(row.amount), wholeOnly: isWholeOnly)
@@ -146,7 +149,7 @@ final class TransactionFormModel {
                 isExcludedFromReports = row.isExcludedFromReports
                 selectedEventId = reader.liveEventId(of: row, events: allEvents)
             } else {
-                accounts = allAccounts.filter(\.isActive).sortedByName()
+                accounts = allAccounts.filter(\.isActive).sortedByUsage(accountUses)
                 isAvailable = !accounts.isEmpty
                 accountId = try Self.defaultAccountId(among: accounts, reader: reader)
             }
@@ -281,6 +284,7 @@ final class TransactionFormModel {
         }
         topCategories = CategorySuggestions.top(
             candidates, usage: accountId.flatMap { usage[$0] } ?? [:], selectedId: categoryId)
-        categoryGroups = CategorySuggestions.groups(candidates)
+        categoryGroups = CategorySuggestions.groups(
+            candidates, usage: accountId.flatMap { usage[$0] } ?? [:])
     }
 }

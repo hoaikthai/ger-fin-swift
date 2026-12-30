@@ -5,6 +5,7 @@ import Observation
 @Observable
 final class TransferFormModel {
     private(set) var accounts: [AccountDTO] = []
+    private(set) var accountUses: [String: Int] = [:]
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
     private(set) var showsFee = false
@@ -100,7 +101,11 @@ final class TransferFormModel {
     func load() {
         do {
             let active = try reader.all(AccountDTO.self).filter(\.isActive)
-            accounts = active.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            let start = calendar.date(byAdding: .day, value: -TransactionFormModel.usageWindowDays, to: now()) ?? now()
+            accountUses = Dictionary(
+                grouping: try reader.transactions(from: start, to: .distantFuture), by: \.accountId
+            ).mapValues(\.count)
+            accounts = active.sortedByUsage(accountUses)
             isAvailable = accounts.count >= 2
             allEvents = try reader.events()
             showsFee = try repository.feeCategoryId() != nil

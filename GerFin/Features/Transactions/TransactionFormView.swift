@@ -17,7 +17,7 @@ struct TransactionFormView: View {
             VStack(alignment: .leading, spacing: 20) {
                 AccountPickerRow(
                     title: "transactions.account", accounts: model.accounts, selection: $model.accountId,
-                    identifier: "transaction.account")
+                    identifier: "transaction.account", uses: model.accountUses)
                 AmountDisplay(
                     text: model.amountText, currency: model.currency, isActive: activeAmount == .amount,
                     identifier: "transaction.amount"

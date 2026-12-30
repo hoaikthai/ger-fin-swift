@@ -46,13 +46,14 @@ struct CategoryPickerSheet: View {
                     .fontWeight(isParent ? .bold : .regular)
                     .foregroundStyle(.primary)
                 Spacer()
+                if option.uses > 0 {
+                    Text(verbatim: "\(option.uses)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if option.id == selection {
                     Image(systemName: "checkmark")
                         .foregroundStyle(AppColors.primary)
-                } else if isParent && childCount > 0 {
-                    Text(childCount, format: .number)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.leading, isParent ? 0 : 24)

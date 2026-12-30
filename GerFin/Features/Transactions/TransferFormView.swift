@@ -18,10 +18,12 @@ struct TransferFormView: View {
             VStack(alignment: .leading, spacing: 16) {
                 AccountPickerRow(
                     title: "transactions.from", accounts: model.accounts, selection: $model.fromAccountId,
-                    identifier: "transaction.from", showsPlaceholder: true)
+                    identifier: "transaction.from", showsPlaceholder: true,
+                    uses: model.accountUses)
                 AccountPickerRow(
                     title: "transactions.to", accounts: model.toAccounts, selection: $model.toAccountId,
-                    identifier: "transaction.to", showsPlaceholder: true)
+                    identifier: "transaction.to", showsPlaceholder: true,
+                    uses: model.accountUses)
                 AmountDisplay(
                     text: model.amountText, currency: model.fromCurrency, isActive: activeAmount == .amount,
                     identifier: "transaction.amount"

@@ -6,9 +6,15 @@ struct AccountPickerRow: View {
     @Binding var selection: String?
     let identifier: String
     var showsPlaceholder = false
+    var uses: [String: Int] = [:]
 
     private var selected: AccountDTO? {
         accounts.first { $0.id == selection }
+    }
+
+    private func menuLabel(_ account: AccountDTO) -> String {
+        let count = uses[account.id, default: 0]
+        return count > 0 ? "\(account.name) · \(count)" : account.name
     }
 
     var body: some View {
@@ -18,7 +24,7 @@ struct AccountPickerRow: View {
                     Text("transactions.selectAccount").tag(String?.none)
                 }
                 ForEach(accounts, id: \.id) { account in
-                    Text(account.name).tag(Optional(account.id))
+                    Text(menuLabel(account)).tag(Optional(account.id))
                 }
             }
         } label: {
