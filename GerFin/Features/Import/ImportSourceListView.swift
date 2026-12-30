@@ -26,6 +26,7 @@ struct ImportSourceListView: View {
 
     var body: some View {
         content
+            .toolbarVisibility(.hidden, for: .tabBar)
             .navigationTitle("import.title")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $detail) { destination($0) }

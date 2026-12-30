@@ -3,6 +3,7 @@ import SwiftUI
 struct MoreView: View {
     @State private var model: MoreViewModel
     @State private var confirmsLogout = false
+    @AppStorage("dashboard.hidesBalance") private var hidesBalance = false
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
     private let recurringScreens: RecurringScreens
@@ -29,7 +30,7 @@ struct MoreView: View {
             Section("more.money") {
                 NavigationLink(value: MoreRoute.accounts) {
                     MoreRow(
-                        title: "more.accounts", subtitle: model.accountsSummary, systemName: "creditcard",
+                        title: "more.accounts", subtitle: model.accountsSummary(hidesBalance: hidesBalance), systemName: "creditcard",
                         tint: AppColors.primary)
                 }
                 .accessibilityIdentifier("more.accounts")

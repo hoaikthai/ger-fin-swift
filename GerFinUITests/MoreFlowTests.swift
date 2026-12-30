@@ -18,5 +18,10 @@ final class MoreFlowTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["More"].isSelected)
+        XCTAssertTrue(app.staticTexts["Main"].waitForExistence(timeout: 5))
+
+        app.navigationBars["Accounts"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["More"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["more.accounts"].exists)
     }
 }

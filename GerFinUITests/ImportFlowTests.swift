@@ -30,6 +30,19 @@ final class ImportFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testTabBarIsHiddenDuringImport() {
+        let app = launch()
+        openImport(app)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+
+        let source = app.buttons["import.source.moneyLover"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        source.tap()
+        XCTAssertTrue(app.buttons["import.commit"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+    }
+
+    @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
         while !element.isHittable && swipes < 4 {

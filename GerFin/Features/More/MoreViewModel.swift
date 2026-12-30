@@ -25,9 +25,12 @@ final class MoreViewModel {
 
     var hasUnsyncedChanges: Bool { status.pendingCount + status.failedCount > 0 }
 
-    var accountsSummary: String? {
+    func accountsSummary(hidesBalance: Bool = false) -> String? {
         guard let netWorth else { return nil }
-        let amount = Formatters.currency(netWorth.amount, code: baseCurrency, approximate: netWorth.isApproximate)
+        let amount =
+            hidesBalance
+            ? BalanceCard.maskedText
+            : Formatters.currency(netWorth.amount, code: baseCurrency, approximate: netWorth.isApproximate)
         return String(localized: "more.accountsSummary \(amount) \(activeAccountCount)")
     }
 
@@ -50,13 +53,13 @@ final class MoreViewModel {
         do {
             let revision = reader.revision
             let accounts = try reader.all(AccountDTO.self)
-            guard let settings = try reader.settings(), !accounts.isEmpty else {
+            guard !accounts.isEmpty else {
                 netWorth = nil
                 activeAccountCount = 0
                 loadedRevision = revision
                 return
             }
-            baseCurrency = settings.baseCurrency
+            baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
             let figures = DashboardFigures(accounts: accounts, baseCurrency: baseCurrency, rates: try reader.rates())
             netWorth = figures.netWorth(pending: try reader.pendingEffects())
             activeAccountCount = accounts.filter(\.isActive).count

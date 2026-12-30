@@ -37,7 +37,6 @@ struct ImportChoiceListView: View {
                 }
             }
         }
-        .toolbarVisibility(.hidden, for: .tabBar)
         .searchable(text: $search, prompt: Text("import.search"))
         .navigationTitle(kind == .duplicates ? "import.section.duplicates" : "import.transfers.unpaired")
         .navigationBarTitleDisplayMode(.inline)

@@ -56,11 +56,17 @@ final class CategoryFlowTests: XCTestCase {
         XCTAssertTrue(addVisible.waitForExistence(timeout: 5))
         addVisible.tap()
         XCTAssertTrue(app.buttons["transaction.category.cat-food"].waitForExistence(timeout: 5))
+        let moreTile = app.buttons["transaction.category.more"]
+        XCTAssertTrue(moreTile.waitForExistence(timeout: 5))
+        moreTile.tap()
         let visiblePets = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pets'")).firstMatch
         XCTAssertTrue(visiblePets.waitForExistence(timeout: 5))
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
+        let cancelForm = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancelForm.waitForExistence(timeout: 5))
+        cancelForm.tap()
         XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 5))
 
         more.tap()
@@ -96,6 +102,12 @@ final class CategoryFlowTests: XCTestCase {
 
         let food = app.buttons["transaction.category.cat-food"]
         XCTAssertTrue(food.waitForExistence(timeout: 5))
+        let hiddenMoreTile = app.buttons["transaction.category.more"]
+        XCTAssertTrue(hiddenMoreTile.waitForExistence(timeout: 5))
+        hiddenMoreTile.tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'transaction.categoryPicker.'")).firstMatch.waitForExistence(
+                timeout: 5))
         let petsOption = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pets'"))
         XCTAssertEqual(petsOption.count, 0)
     }
