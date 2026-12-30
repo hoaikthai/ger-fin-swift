@@ -112,11 +112,12 @@ enum ReportBuilder {
                 id: range.lowerBound, range: range, total: sum(range),
                 isHighlighted: buckets.highlightsLast && index == lastIndex)
         }
-        let averaged = buckets.highlightsLast ? Array(bars.dropLast()) : bars
+        let elapsed = bars.filter { $0.range.lowerBound < tomorrow }
+        let averaged = buckets.highlightsLast ? Array(elapsed.dropLast()) : elapsed
         let average = averaged.isEmpty ? nil : averaged.map(\.total).reduce(0, +) / Decimal(averaged.count)
         var highest: ReportBar?
         if !buckets.highlightsLast {
-            for bar in bars where bar.total > (highest?.total ?? 0) { highest = bar }
+            for bar in elapsed where bar.total > (highest?.total ?? 0) { highest = bar }
         }
         return ReportTrend(
             unit: buckets.unit, bars: bars, previousYear: buckets.previousYear?.map(sum), average: average,

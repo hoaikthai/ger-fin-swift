@@ -271,7 +271,7 @@ struct ReportBuilderTests {
         #expect(result.slices.isEmpty)
     }
 
-    @Test func averageIsNilWithoutOtherBars() {
+    @Test func singleDayCustomAverageIsThatDay() {
         let date = Fixtures.date("2026-12-20T12:00:00Z")
         let period = ReportPeriod.custom(from: date, to: date, calendar: calendar)
         var single = input([spend("a", 10, "food", "2026-12-20T09:00:00Z")])
@@ -281,6 +281,16 @@ struct ReportBuilderTests {
         #expect(result.trend.bars.map(\.total) == [10])
         #expect(result.trend.average == 10)
         #expect(result.trend.highest?.total == 10)
+    }
+
+    @Test func runningYearAverageIgnoresFutureMonths() {
+        let result = overview(
+            (1...6).map { spend("m\($0)", Decimal($0 * 10), "food", "2027-0\($0)-02T09:00:00Z") },
+            now: "2027-06-15T12:00:00Z", kind: .year)
+
+        #expect(result.trend.bars.count == 12)
+        #expect(result.trend.average == Decimal(35))
+        #expect(result.trend.highest?.total == 60)
     }
 
     @Test func incomeUsesIncomeRows() {
