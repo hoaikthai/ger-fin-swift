@@ -50,7 +50,7 @@ struct CategoryPickerSheet: View {
                     Image(systemName: "checkmark")
                         .foregroundStyle(AppColors.primary)
                 } else if isParent && childCount > 0 {
-                    Text("\(childCount)")
+                    Text(childCount, format: .number)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

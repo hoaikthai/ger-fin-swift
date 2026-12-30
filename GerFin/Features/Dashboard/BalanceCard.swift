@@ -71,12 +71,12 @@ struct BalanceCard: View {
     }
 
     private var spokenSummary: Text {
-        var summary = Text("dashboard.totalBalance") + Text(", \(netWorthText)")
+        var summary = Text("dashboard.balanceSummary \(netWorthText)")
         if monthNet != nil {
-            summary = summary + Text(", ") + Text("dashboard.thisMonthChange \(monthChangeText)")
+            summary = summary + Text("common.listSeparator") + Text("dashboard.thisMonthChange \(monthChangeText)")
         }
         if pendingCount > 0 {
-            summary = summary + Text(", ") + Text("sync.pendingCaption \(pendingCount)")
+            summary = summary + Text("common.listSeparator") + Text("sync.pendingCaption \(pendingCount)")
         }
         return summary
     }
