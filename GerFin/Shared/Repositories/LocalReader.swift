@@ -46,6 +46,10 @@ final class LocalReader {
         decodable(try store.latestTransactionRecords(limit: limit), as: TransactionDTO.self)
     }
 
+    func oldestTransactionDate() throws -> Date? {
+        try store.oldestTransactionRecord()?.date
+    }
+
     func events() throws -> [EventDTO] {
         decodable(try store.records(.event), as: EventDTO.self)
     }

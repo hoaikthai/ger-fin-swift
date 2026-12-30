@@ -115,4 +115,39 @@ struct TransactionListModelTests {
         model.reload()
         #expect(model.sections.flatMap(\.items).count == 1)
     }
+
+    @Test func showMonthLoadsThatMonth() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("old", date: "2025-03-12T09:00:00Z"),
+            ])
+        let model = model()
+        model.show(month: Fixtures.date("2025-03-17T00:00:00Z"))
+
+        #expect(model.month == Fixtures.date("2025-03-01T00:00:00Z"))
+        #expect(model.sections.flatMap(\.items).map(\.id) == ["old"])
+        #expect(model.canGoForward)
+    }
+
+    @Test func showMonthClampsFutureToCurrent() {
+        let model = model()
+        model.show(month: Fixtures.date("2027-02-01T00:00:00Z"))
+
+        #expect(model.month == Fixtures.date("2026-10-01T00:00:00Z"))
+    }
+
+    @Test func oldestMonthFollowsOldestTransaction() throws {
+        let model = model()
+        #expect(model.oldestMonth == Fixtures.date("2026-10-01T00:00:00Z"))
+
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.transaction("a", date: "2026-10-05T09:00:00Z"),
+                Fixtures.transaction("old", date: "2025-03-12T09:00:00Z"),
+            ])
+        #expect(model.oldestMonth == Fixtures.date("2025-03-01T00:00:00Z"))
+    }
 }

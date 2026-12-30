@@ -4,6 +4,7 @@ struct TransactionListView: View {
     @State private var model: TransactionListModel
     @State private var route: TransactionSheetRoute?
     @State private var pendingDelete: TransactionItem?
+    @State private var showsMonthPicker = false
     private let sheet: (TransactionSheetRoute) -> TransactionSheet
 
     init(model: TransactionListModel, sheet: @escaping (TransactionSheetRoute) -> TransactionSheet) {
@@ -59,6 +60,9 @@ struct TransactionListView: View {
         .onDisappear { model.disappear() }
         .onChange(of: model.revision) { model.revisionChanged() }
         .sheet(item: $route) { sheet($0) }
+        .sheet(isPresented: $showsMonthPicker) {
+            MonthPickerSheet(model: model)
+        }
         .confirmationDialog(
             Text(deleteTitle),
             isPresented: Binding(
@@ -81,8 +85,7 @@ struct TransactionListView: View {
             .accessibilityLabel(Text("transactions.previousMonth"))
             .accessibilityIdentifier("transactions.previousMonth")
             Spacer()
-            Text(model.month, format: .dateTime.month(.wide).year())
-                .font(.headline)
+            monthTitle
             Spacer()
             Button {
                 model.nextMonth()
@@ -94,5 +97,23 @@ struct TransactionListView: View {
             .accessibilityIdentifier("transactions.nextMonth")
         }
         .buttonStyle(.borderless)
+    }
+
+    private var monthTitle: some View {
+        Button {
+            showsMonthPicker = true
+        } label: {
+            HStack(spacing: 6) {
+                Text(model.month, format: .dateTime.month(.wide).year())
+                    .font(.headline)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppColors.primary)
+            }
+        }
+        .accessibilityLabel(
+            Text("\(model.month.formatted(.dateTime.month(.wide).year())), \(Text("transactions.monthPicker.open"))")
+        )
+        .accessibilityIdentifier("transactions.monthTitle")
     }
 }

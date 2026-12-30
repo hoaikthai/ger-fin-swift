@@ -253,4 +253,35 @@ final class TransactionFlowTests: XCTestCase {
         XCTAssertFalse(list.staticTexts["List latte"].exists)
         XCTAssertTrue(next.isEnabled)
     }
+
+    @MainActor
+    func testMonthPickerJumpsToAnOlderMonth() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+        let transactionsTab = app.tabBars.buttons["Transactions"]
+        XCTAssertTrue(transactionsTab.waitForExistence(timeout: 5))
+        transactionsTab.tap()
+
+        let title = app.buttons["transactions.monthTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let before = title.label
+        title.tap()
+
+        let previousYear = app.buttons["transactions.monthPicker.previousYear"]
+        XCTAssertTrue(previousYear.waitForExistence(timeout: 5))
+        if previousYear.isEnabled {
+            previousYear.tap()
+        }
+        let march = app.buttons["transactions.monthPicker.month.3"]
+        XCTAssertTrue(march.waitForExistence(timeout: 5))
+        march.tap()
+
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(title.label, before)
+        XCTAssertTrue(title.label.contains("March"))
+        XCTAssertFalse(march.exists)
+    }
 }

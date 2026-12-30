@@ -28,6 +28,13 @@ final class TransactionListModel {
 
     var canGoForward: Bool { month < Self.monthStart(of: now(), calendar: calendar) }
 
+    var currentMonth: Date { Self.monthStart(of: now(), calendar: calendar) }
+
+    var oldestMonth: Date {
+        guard let oldest = try? reader.oldestTransactionDate() else { return currentMonth }
+        return min(Self.monthStart(of: oldest, calendar: calendar), currentMonth)
+    }
+
     var revision: Int { reader.revision }
 
     func appear() {
@@ -63,6 +70,11 @@ final class TransactionListModel {
     func nextMonth() {
         guard canGoForward else { return }
         shiftMonth(by: 1)
+    }
+
+    func show(month target: Date) {
+        month = min(Self.monthStart(of: target, calendar: calendar), currentMonth)
+        reload()
     }
 
     func delete(_ id: String) {

@@ -94,6 +94,16 @@ final class LocalStore {
         return try context.fetch(descriptor)
     }
 
+    func oldestTransactionRecord() throws -> EntityRecord? {
+        let name = SyncEntity.transaction.rawValue
+        var descriptor = FetchDescriptor<EntityRecord>(
+            predicate: #Predicate { $0.table == name && $0.deletedLocally == false },
+            sortBy: [SortDescriptor(\.date, order: .forward)]
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
     func balancePendingRecords() throws -> [EntityRecord] {
         let name = SyncEntity.transaction.rawValue
         return try context.fetch(
