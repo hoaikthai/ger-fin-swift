@@ -6,10 +6,14 @@ enum ReportBuilder {
     static let sliceLimit = 7
     static let moverCount = 3
 
+    static let largestCount = 4
+
     private struct Spend {
-        let date: Date
+        let transaction: TransactionDTO
         let key: String
         let amount: Decimal
+
+        var date: Date { transaction.transactionDate }
     }
 
     private struct Label {
@@ -17,7 +21,56 @@ enum ReportBuilder {
         let icon: String?
     }
 
+    private struct Figures {
+        let byId: [String: CategoryDTO]
+        let spends: [Spend]
+        let isApproximate: Bool
+        let figureRange: Range<Date>
+        let current: [String: Decimal]
+        let previous: [String: Decimal]
+        let labels: [String: Label]
+
+        var grandTotal: Decimal { current.values.reduce(0, +) }
+    }
+
     static func overview(_ input: ReportInput) -> ReportOverview {
+        let figures = figures(input)
+        let rows = figures.current.keys.compactMap { row(for: $0, figures) }.sorted(by: ranksBefore)
+        let keys = Set(figures.current.keys).union(figures.previous.keys)
+        let movers = keys.compactMap { key -> ReportMover? in
+            let change = figures.current[key, default: 0] - figures.previous[key, default: 0]
+            guard change != 0 else { return nil }
+            return ReportMover(id: key, name: figures.labels[key]!.name, icon: figures.labels[key]!.icon, change: change)
+        }.sorted { first, second in
+            let a = abs(first.change)
+            let b = abs(second.change)
+            return a != b ? a > b : first.name < second.name
+        }
+
+        return ReportOverview(
+            total: figures.grandTotal, before: figures.previous.values.reduce(0, +), rows: rows, slices: slices(rows),
+            trend: trend(input, size: input.trendSize, spends: figures.spends), movers: Array(movers.prefix(moverCount)),
+            isApproximate: figures.isApproximate)
+    }
+
+    static func detail(_ input: ReportInput, key: String) -> ReportCategoryDetail? {
+        let figures = figures(input)
+        guard let row = row(for: key, figures) else { return nil }
+        let own = figures.spends.filter { $0.key == key }
+        let listed = own.filter { figures.figureRange.contains($0.date) }
+        let size: TrendSize = input.period.kind == .month ? .long : input.trendSize
+        return ReportCategoryDetail(
+            row: row, count: listed.count,
+            subcategories: input.groupsSubcategories ? subcategoryRows(key, own, row, figures, input) : [],
+            trend: trend(input, size: size, spends: own),
+            largest: Array(
+                listed.sorted { first, second in
+                    first.amount != second.amount ? first.amount > second.amount : first.date > second.date
+                }.prefix(largestCount).map(\.transaction)),
+            all: listed.sorted { $0.date > $1.date }.map(\.transaction))
+    }
+
+    private static func figures(_ input: ReportInput) -> Figures {
         let byId = Dictionary(input.categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var approximate = false
         let spends: [Spend] = input.transactions.compactMap { tx in
@@ -28,47 +81,62 @@ enum ReportBuilder {
                 approximate = true
                 return nil
             }
-            return Spend(date: tx.transactionDate, key: key(for: tx.categoryId, byId, input), amount: amount)
+            return Spend(transaction: tx, key: key(for: tx.categoryId, byId, input), amount: amount)
         }
-
-        func totals(_ range: Range<Date>) -> [String: Decimal] {
-            spends.filter { range.contains($0.date) }.reduce(into: [:]) { $0[$1.key, default: 0] += $1.amount }
-        }
-        func total(_ range: Range<Date>) -> Decimal {
-            spends.filter { range.contains($0.date) }.map(\.amount).reduce(0, +)
-        }
-
-        let figures = input.period.figureRange(now: input.now, calendar: input.calendar)
+        let figureRange = input.period.figureRange(now: input.now, calendar: input.calendar)
         let comparison = input.period.comparisonRange(now: input.now, calendar: input.calendar)
-        let current = totals(figures)
-        let previous = totals(comparison)
-        let grandTotal = current.values.reduce(0, +)
+        let current = totals(spends, in: figureRange)
+        let previous = totals(spends, in: comparison)
         let labels = Dictionary(
             uniqueKeysWithValues: Set(current.keys).union(previous.keys).map { ($0, label(for: $0, byId, input)) })
+        return Figures(
+            byId: byId, spends: spends, isApproximate: approximate, figureRange: figureRange, current: current,
+            previous: previous, labels: labels)
+    }
 
-        let rows = current.filter { $0.value > 0 }.map { key, amount -> ReportCategoryRow in
-            let before = previous[key, default: 0]
-            return ReportCategoryRow(
-                id: key, name: labels[key]!.name, icon: labels[key]!.icon, total: amount,
-                share: (amount / grandTotal).doubleValue,
-                change: before == 0 ? nil : ((amount - before) / before).doubleValue, before: before)
-        }.sorted { first, second in
-            first.total != second.total ? first.total > second.total : first.name < second.name
+    private static func totals(_ spends: [Spend], in range: Range<Date>) -> [String: Decimal] {
+        spends.filter { range.contains($0.date) }.reduce(into: [:]) { $0[$1.key, default: 0] += $1.amount }
+    }
+
+    private static func row(for key: String, _ figures: Figures) -> ReportCategoryRow? {
+        guard let amount = figures.current[key], amount > 0, let label = figures.labels[key] else { return nil }
+        return makeRow(
+            id: key, label: label, amount: amount, before: figures.previous[key, default: 0], of: figures.grandTotal)
+    }
+
+    private static func makeRow(id: String, label: Label, amount: Decimal, before: Decimal, of total: Decimal)
+        -> ReportCategoryRow
+    {
+        ReportCategoryRow(
+            id: id, name: label.name, icon: label.icon, total: amount, share: (amount / total).doubleValue,
+            change: before == 0 ? nil : ((amount - before) / before).doubleValue, before: before)
+    }
+
+    private static func ranksBefore(_ first: ReportCategoryRow, _ second: ReportCategoryRow) -> Bool {
+        first.total != second.total ? first.total > second.total : first.name < second.name
+    }
+
+    private static func subcategoryRows(
+        _ key: String, _ own: [Spend], _ parent: ReportCategoryRow, _ figures: Figures, _ input: ReportInput
+    ) -> [ReportCategoryRow] {
+        guard let category = figures.byId[key] else { return [] }
+        let comparison = input.period.comparisonRange(now: input.now, calendar: input.calendar)
+        func split(_ range: Range<Date>) -> [String: Decimal] {
+            own.filter { range.contains($0.date) }.reduce(into: [:]) { $0[$1.transaction.categoryId, default: 0] += $1.amount }
         }
-
-        let movers = Set(current.keys).union(previous.keys).compactMap { key -> ReportMover? in
-            let change = current[key, default: 0] - previous[key, default: 0]
-            guard change != 0 else { return nil }
-            return ReportMover(id: key, name: labels[key]!.name, icon: labels[key]!.icon, change: change)
-        }.sorted { first, second in
-            let a = abs(first.change)
-            let b = abs(second.change)
-            return a != b ? a > b : first.name < second.name
-        }
-
-        return ReportOverview(
-            total: grandTotal, before: previous.values.reduce(0, +), rows: rows, slices: slices(rows),
-            trend: trend(input, total: total), movers: Array(movers.prefix(moverCount)), isApproximate: approximate)
+        let current = split(figures.figureRange)
+        let previous = split(comparison)
+        guard current.contains(where: { $0.key != key && $0.value > 0 }) else { return [] }
+        return current.compactMap { id, amount -> ReportCategoryRow? in
+            guard amount > 0 else { return nil }
+            let label =
+                id == key
+                ? Label(
+                    name: String(format: String(localized: "reports.detail.ownTransactions %@"), category.name),
+                    icon: EmojiIcon.category(category))
+                : label(for: id, figures.byId, input)
+            return makeRow(id: id, label: label, amount: amount, before: previous[id, default: 0], of: parent.total)
+        }.sorted(by: ranksBefore)
     }
 
     private static func key(for categoryId: String, _ byId: [String: CategoryDTO], _ input: ReportInput) -> String {
@@ -99,12 +167,13 @@ enum ReportBuilder {
         return kept + [ReportSlice(id: otherId, name: String(localized: "reports.other"), total: rest, rank: kept.count)]
     }
 
-    private static func trend(_ input: ReportInput, total: (Range<Date>) -> Decimal) -> ReportTrend {
-        let buckets = ReportBuckets.make(for: input.period, size: input.trendSize, calendar: input.calendar)
+    private static func trend(_ input: ReportInput, size: TrendSize, spends: [Spend]) -> ReportTrend {
+        let buckets = ReportBuckets.make(for: input.period, size: size, calendar: input.calendar)
         let tomorrow = input.calendar.date(byAdding: .day, value: 1, to: input.calendar.startOfDay(for: input.now))!
         func sum(_ range: Range<Date>) -> Decimal {
             guard range.lowerBound < tomorrow else { return 0 }
-            return total(range.lowerBound..<min(range.upperBound, tomorrow))
+            let clipped = range.lowerBound..<min(range.upperBound, tomorrow)
+            return spends.filter { clipped.contains($0.date) }.map(\.amount).reduce(0, +)
         }
         let lastIndex = buckets.ranges.count - 1
         let bars = buckets.ranges.enumerated().map { index, range in
