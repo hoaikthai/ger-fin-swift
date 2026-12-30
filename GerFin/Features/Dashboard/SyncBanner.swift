@@ -9,7 +9,9 @@ enum SyncBannerKind: Equatable {
     case failed(Int)
     case error(String)
 
-    static func resolve(phase: SyncStatus.Phase, failedCount: Int, lastSyncedAt: Date?) -> SyncBannerKind {
+    static func resolve(
+        phase: SyncStatus.Phase, failedCount: Int, lastSyncedAt: Date?, lastError: String? = nil
+    ) -> SyncBannerKind {
         switch phase {
         case .needsSignIn: return .signIn
         case .offline: return .offline(lastSyncedAt: lastSyncedAt)
@@ -18,7 +20,7 @@ enum SyncBannerKind: Equatable {
         if failedCount > 0 { return .failed(failedCount) }
         switch phase {
         case .error(let message): return .error(message)
-        case .syncing: return .syncing
+        case .syncing: return lastError.map { .error($0) } ?? .syncing
         default: return .none
         }
     }
@@ -50,7 +52,10 @@ struct SyncBanner: View {
 
     @ViewBuilder
     private var content: some View {
-        switch SyncBannerKind.resolve(phase: status.phase, failedCount: status.failedCount, lastSyncedAt: status.lastSyncedAt) {
+        switch SyncBannerKind.resolve(
+            phase: status.phase, failedCount: status.failedCount, lastSyncedAt: status.lastSyncedAt,
+            lastError: status.lastError)
+        {
         case .none:
             EmptyView()
         case .syncing:

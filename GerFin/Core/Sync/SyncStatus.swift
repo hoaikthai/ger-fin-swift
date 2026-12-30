@@ -13,7 +13,16 @@ final class SyncStatus {
         case error(String)
     }
 
-    var phase: Phase = .idle
+    var phase: Phase = .idle {
+        didSet {
+            switch phase {
+            case .error(let message): lastError = message
+            case .syncing: break
+            case .idle, .offline, .needsSignIn: lastError = nil
+            }
+        }
+    }
+    private(set) var lastError: String?
     var lastSyncedAt: Date?
     var pendingCount = 0
     var failedCount = 0

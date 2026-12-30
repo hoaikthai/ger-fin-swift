@@ -24,4 +24,12 @@ struct SyncBannerKindTests {
         #expect(SyncBannerKind.resolve(phase: .syncing, failedCount: 0, lastSyncedAt: nil) == .syncing)
         #expect(SyncBannerKind.resolve(phase: .idle, failedCount: 0, lastSyncedAt: synced) == .none)
     }
+
+    @Test func retryKeepsTheLastError() {
+        #expect(SyncBannerKind.resolve(phase: .syncing, failedCount: 0, lastSyncedAt: nil, lastError: "boom") == .error("boom"))
+    }
+
+    @Test func failedChangesOutrankAKeptError() {
+        #expect(SyncBannerKind.resolve(phase: .syncing, failedCount: 2, lastSyncedAt: nil, lastError: "boom") == .failed(2))
+    }
 }
