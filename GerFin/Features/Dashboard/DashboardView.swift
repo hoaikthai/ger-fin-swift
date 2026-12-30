@@ -4,7 +4,6 @@ struct DashboardView: View {
     @State private var model: DashboardViewModel
     @State private var showsFailedChanges = false
     @State private var route: TransactionSheetRoute?
-    @State private var showsReportsSoon = false
     @AppStorage("dashboard.hidesBalance") private var hidesBalance = false
     private let failedChanges: FailedChangesModel
     private let screens: TransactionScreens
@@ -12,11 +11,12 @@ struct DashboardView: View {
     private let onViewAllTransactions: () -> Void
     private let onOpenBudgets: () -> Void
     private let onOpenAccounts: () -> Void
+    private let onOpenReports: () -> Void
 
     init(
         model: DashboardViewModel, failedChanges: FailedChangesModel, screens: TransactionScreens,
         signIn: @escaping () -> Void, onViewAllTransactions: @escaping () -> Void, onOpenBudgets: @escaping () -> Void,
-        onOpenAccounts: @escaping () -> Void
+        onOpenAccounts: @escaping () -> Void, onOpenReports: @escaping () -> Void
     ) {
         _model = State(initialValue: model)
         self.failedChanges = failedChanges
@@ -25,6 +25,7 @@ struct DashboardView: View {
         self.onViewAllTransactions = onViewAllTransactions
         self.onOpenBudgets = onOpenBudgets
         self.onOpenAccounts = onOpenAccounts
+        self.onOpenReports = onOpenReports
     }
 
     var body: some View {
@@ -73,9 +74,6 @@ struct DashboardView: View {
             FailedChangesView(model: failedChanges)
         }
         .sheet(item: $route) { screens.sheet($0) }
-        .alert("dashboard.reportsComingSoon", isPresented: $showsReportsSoon) {
-            Button("common.ok") {}
-        }
     }
 
     @ViewBuilder
@@ -103,7 +101,7 @@ struct DashboardView: View {
                 cashFlow: content.cashFlow, budgetLeft: content.budgetLeft, currency: content.baseCurrency,
                 onBudgetTap: onOpenBudgets)
             SpendingCard(insights: content.insights, currency: content.baseCurrency)
-            QuickActionsCard(onSelect: { route = .new($0) }, onReports: { showsReportsSoon = true })
+            QuickActionsCard(onSelect: { route = .new($0) }, onReports: onOpenReports)
             RecentTransactionsCard(items: content.recent, onSelect: { route = .edit($0) }, onViewAll: onViewAllTransactions)
         }
     }
@@ -125,6 +123,7 @@ struct DashboardView: View {
             screens: TransactionScreens(
                 reader: environment.reader, repository: environment.transactions,
                 recurring: environment.recurring),
-            signIn: {}, onViewAllTransactions: {}, onOpenBudgets: {}, onOpenAccounts: {})
+            signIn: {}, onViewAllTransactions: {}, onOpenBudgets: {}, onOpenAccounts: {},
+            onOpenReports: {})
     }
 }

@@ -5,6 +5,7 @@ struct MainTabView: View {
     let signIn: () -> Void
     @State private var selection: AppTab = .dashboard
     @State private var morePath = NavigationPath()
+    @State private var dashboardPath = NavigationPath()
 
     private var transactionScreens: TransactionScreens {
         TransactionScreens(
@@ -12,10 +13,17 @@ struct MainTabView: View {
             recurring: environment.recurring)
     }
 
+    private var reportScreens: ReportScreens {
+        ReportScreens(reader: environment.reader, transactions: transactionScreens)
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             Tab("tabs.dashboard", systemImage: "house", value: AppTab.dashboard) {
-                NavigationStack { dashboard }
+                NavigationStack(path: $dashboardPath) {
+                    dashboard
+                        .navigationDestination(for: ReportsRoute.self) { reportScreens.destination($0) }
+                }
             }
             .accessibilityIdentifier("tab.dashboard")
             Tab("tabs.transactions", systemImage: "list.bullet.rectangle", value: AppTab.transactions) {
@@ -47,7 +55,8 @@ struct MainTabView: View {
             onOpenAccounts: {
                 morePath = NavigationPath([MoreRoute.accounts])
                 selection = .more
-            })
+            },
+            onOpenReports: { dashboardPath.append(ReportsRoute.overview) })
     }
 
     private var more: MoreView {

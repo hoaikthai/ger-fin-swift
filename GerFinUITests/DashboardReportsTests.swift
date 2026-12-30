@@ -6,7 +6,7 @@ final class DashboardReportsTests: XCTestCase {
     }
 
     @MainActor
-    func testViewReportsSaysComingSoon() {
+    func testViewReportsOpensReports() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn", "-uiTestOffline"]
         app.launch()
@@ -19,10 +19,7 @@ final class DashboardReportsTests: XCTestCase {
         XCTAssertTrue(reports.waitForExistence(timeout: 10))
         reports.tap()
 
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts["Reports are coming soon."].exists)
-        alert.buttons["OK"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Reports"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["reports.period.title"].exists)
     }
 }

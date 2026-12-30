@@ -93,6 +93,10 @@ final class ReportsModel {
         select(period.next(calendar: calendar))
     }
 
+    func dismissError() {
+        errorMessage = nil
+    }
+
     func revisionChanged() {
         load()
     }
