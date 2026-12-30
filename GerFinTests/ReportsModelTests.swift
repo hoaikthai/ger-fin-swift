@@ -149,4 +149,18 @@ struct ReportsModelTests {
         #expect(selection.trendSize == .short)
         #expect(selection.groupsSubcategories)
     }
+
+    @Test func showNextClipsCustomPeriodAtToday() {
+        let model = makeModel()
+        let from = Fixtures.date("2026-12-01T00:00:00Z")
+        let to = Fixtures.date("2026-12-10T00:00:00Z")
+        model.select(.custom(from: from, to: to, calendar: calendar))
+        let nextStart = calendar.date(byAdding: .day, value: 10, to: from)!
+
+        model.showNext()
+
+        #expect(model.period.start == nextStart)
+        #expect(model.period.end <= calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!)
+        #expect(!model.canShowNext)
+    }
 }

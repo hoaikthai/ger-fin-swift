@@ -85,4 +85,27 @@ struct ReportCategoryModelTests {
         #expect(model.detail?.count == 3)
         #expect(model.selection == makeSelection())
     }
+
+    @Test func emptyAfterLastTransactionRemoved() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("misc", name: "Misc"),
+                Fixtures.transaction("only", amount: -10, category: "misc", date: "2026-12-03T09:00:00Z"),
+            ])
+        let model = ReportCategoryModel(
+            reader: reader, selection: makeSelection(key: "misc"), now: { now }, calendar: calendar)
+        model.load()
+        #expect(model.detail != nil)
+
+        let revision = model.revision
+        try Fixtures.seed(
+            store, [Fixtures.transaction("only", amount: -10, category: "misc", date: "2026-02-03T09:00:00Z")])
+        #expect(model.revision != revision)
+        model.revisionChanged()
+
+        #expect(model.detail == nil)
+        #expect(model.isLoaded)
+        #expect(model.errorMessage == nil)
+    }
 }

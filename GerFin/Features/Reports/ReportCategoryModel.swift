@@ -8,6 +8,7 @@ final class ReportCategoryModel {
     private(set) var items: [String: TransactionItem] = [:]
     private(set) var baseCurrency = DashboardViewModel.fallbackCurrency
     private(set) var errorMessage: String?
+    private(set) var isLoaded = false
     let selection: ReportSelection
 
     @ObservationIgnored private let reader: LocalReader
@@ -60,6 +61,7 @@ final class ReportCategoryModel {
                     )
                 }, uniquingKeysWith: { first, _ in first })
             detail = found
+            isLoaded = true
             self.baseCurrency = baseCurrency
             errorMessage = nil
         } catch {

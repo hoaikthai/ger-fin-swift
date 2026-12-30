@@ -13,8 +13,14 @@ struct ReportChangeText: View {
                     .foregroundStyle(.secondary)
             } else {
                 let isUp = change > 0
-                Text(verbatim: "\(isUp ? "↑" : "↓") \(percent)% \(String(localized: "reports.vs \(comparison)"))")
-                    .foregroundStyle(Self.color(isUp: isUp, isIncome: isIncome))
+                Group {
+                    if isUp {
+                        Text("reports.change.up \(percent) \(comparison)")
+                    } else {
+                        Text("reports.change.down \(percent) \(comparison)")
+                    }
+                }
+                .foregroundStyle(Self.color(isUp: isUp, isIncome: isIncome))
             }
         }
     }

@@ -90,7 +90,7 @@ final class ReportsModel {
 
     func showNext() {
         guard canShowNext else { return }
-        select(period.next(calendar: calendar))
+        select(period.next(now: now, calendar: calendar))
     }
 
     func dismissError() {

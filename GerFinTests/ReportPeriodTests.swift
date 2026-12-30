@@ -94,6 +94,24 @@ struct ReportPeriodTests {
         #expect(next.end == day("2027-01-06"))
     }
 
+    @Test func customNextClipsAtToday() {
+        let calendar = makeCalendar()
+        let now = Fixtures.date("2026-12-31T10:00:00Z")
+        let period = ReportPeriod.custom(from: day("2026-12-01"), to: day("2026-12-20"), calendar: calendar)
+        #expect(period.hasNext(now: now, calendar: calendar))
+        let next = period.next(now: now, calendar: calendar)
+        #expect(next.start == day("2026-12-21"))
+        #expect(next.end == day("2027-01-01"))
+        #expect(next.dayCount(calendar: calendar) == 11)
+    }
+
+    @Test func customHasNoNextWhenEndingToday() {
+        let calendar = makeCalendar()
+        let now = Fixtures.date("2026-12-31T10:00:00Z")
+        let period = ReportPeriod.custom(from: day("2026-12-20"), to: day("2026-12-31"), calendar: calendar)
+        #expect(!period.hasNext(now: now, calendar: calendar))
+    }
+
     @Test func customAcrossYearEnd() {
         let calendar = makeCalendar()
         let period = ReportPeriod.custom(from: day("2026-12-20"), to: day("2027-01-05"), calendar: calendar)

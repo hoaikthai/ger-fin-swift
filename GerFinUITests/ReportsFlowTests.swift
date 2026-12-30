@@ -53,6 +53,7 @@ final class ReportsFlowTests: XCTestCase {
         kind.buttons["Custom"].tap()
         let firstDay = app.buttons["reports.sheet.day.1"]
         XCTAssertTrue(firstDay.waitForExistence(timeout: 5))
+        app.buttons["reports.sheet.previous"].tap()
         let days = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'reports.sheet.day.'"))
         let enabledDays = days.allElementsBoundByIndex.filter { $0.isEnabled }

@@ -30,6 +30,13 @@ struct ReportCategoryView: View {
                     }
                     trend(detail.trend)
                     largest(detail)
+                } else if model.isLoaded && model.errorMessage == nil {
+                    Text("reports.detail.empty")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 32)
+                        .accessibilityIdentifier("reports.detail.empty")
                 }
             }
             .padding(16)
@@ -118,6 +125,8 @@ struct ReportCategoryView: View {
                     Text("reports.detail.seeAll")
                         .font(.subheadline)
                         .foregroundStyle(AppColors.primary)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("reports.detail.seeAll")
             }

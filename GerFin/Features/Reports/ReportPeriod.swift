@@ -53,8 +53,19 @@ struct ReportPeriod: Hashable, Sendable {
         return Self.containing(end, kind: kind, calendar: calendar)
     }
 
+    func next(now: Date, calendar: Calendar) -> ReportPeriod {
+        let following = next(calendar: calendar)
+        guard kind == .custom else { return following }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        return ReportPeriod(kind: kind, start: following.start, end: min(following.end, tomorrow))
+    }
+
     func hasNext(now: Date, calendar: Calendar) -> Bool {
-        next(calendar: calendar).start <= now
+        if kind == .custom {
+            let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+            return end < tomorrow
+        }
+        return next(calendar: calendar).start <= now
     }
 
     func figureRange(now: Date, calendar: Calendar) -> Range<Date> {
