@@ -587,6 +587,19 @@
     "debts.kind.borrowed" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Borrowed" } } } },
     "debts.kind.collected" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repaid to you" } } } },
     "debts.kind.repaid" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "You repaid" } } } },
-    "debts.repayment.noAccount %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add an account in %@ to record this repayment." } } } }
+    "debts.repayment.noAccount %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add an account in %@ to record this repayment." } } } },
+    "shortcuts.error.signedOut" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in to GerFin first." } } } },
+    "shortcuts.error.accountUnavailable" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This account isn't available. Choose an active account." } } } },
+    "shortcuts.error.noAmount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No amount found." } } } },
+    "shortcuts.error.severalAmounts" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Found more than one amount." } } } },
+    "shortcuts.error.noDirection" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't tell if money came in or went out." } } } },
+    "shortcuts.error.conflictingDirection" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The text says both money in and money out." } } } },
+    "shortcuts.error.missingRate %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No exchange rate for %@. Open GerFin to update rates." } } } },
+    "shortcuts.error.categoryTypeMismatch" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The category type doesn't match the transaction." } } } },
+    "shortcuts.error.noCategory" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No category found. Set a fallback category in Category rules." } } } },
+    "shortcuts.applePay.defaultDescription" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Apple Pay" } } } },
+    "shortcuts.result.added %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Added %1$@ · %2$@" } } } },
+    "shortcuts.result.addedConverted %@ %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Added %1$@ (%2$@) · %3$@" } } } },
+    "shortcuts.result.alreadyAdded %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Already added: %@" } } } }
   }
 }
