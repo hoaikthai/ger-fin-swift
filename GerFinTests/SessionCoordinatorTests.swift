@@ -91,6 +91,79 @@ struct SessionCoordinatorTests {
         #expect(session.isAuthenticated == false)
     }
 
+    @Test func afterWipeRunsAfterEveryWipe() async throws {
+        var calls = 0
+        var dataLeftAtCall = true
+        coordinator.afterWipe = {
+            calls += 1
+            dataLeftAtCall = (try? self.store.records(.account).isEmpty) == false
+        }
+
+        try seedOwner("someone-else")
+        try await coordinator.signIn(with: login)
+        #expect(calls == 1)
+        #expect(dataLeftAtCall == false)
+
+        try await coordinator.signIn(with: login)
+        #expect(calls == 1)
+
+        try seedOwner("demo-user")
+        try await coordinator.logOut()
+        #expect(calls == 2)
+        #expect(dataLeftAtCall == false)
+    }
+
+    @Test func profileFailureDoesNotRunAfterWipe() async throws {
+        var calls = 0
+        coordinator.afterWipe = { calls += 1 }
+        try seedOwner("someone-else")
+        api.setReply(.failure(.network(.notConnectedToInternet)), for: "users/me")
+
+        await #expect(throws: APIError.network(.notConnectedToInternet)) { try await coordinator.signIn(with: login) }
+
+        #expect(calls == 0)
+    }
+
+    @Test func environmentLogOutClearsTheShortcutLog() async throws {
+        let environment = AppEnvironment.make(
+            arguments: [AppEnvironment.stubLaunchArgument, AppEnvironment.signedInLaunchArgument], info: [:])
+        environment.shortcutLog.append(Self.shortcutEntry())
+
+        try await environment.coordinator.logOut()
+
+        #expect(environment.shortcutLog.entries.isEmpty)
+    }
+
+    @Test func environmentSignInAsAnotherUserClearsTheShortcutLog() async throws {
+        let environment = AppEnvironment.make(
+            arguments: [AppEnvironment.stubLaunchArgument, AppEnvironment.signedInLaunchArgument], info: [:])
+        try environment.store.state().ownerUserId = "someone-else"
+        try environment.store.save()
+        environment.shortcutLog.append(Self.shortcutEntry())
+
+        try await environment.coordinator.signIn(with: login)
+
+        #expect(environment.shortcutLog.entries.isEmpty)
+    }
+
+    @Test func environmentForcedSignInKeepsTheShortcutLog() async throws {
+        let environment = AppEnvironment.make(
+            arguments: [AppEnvironment.stubLaunchArgument, AppEnvironment.signedInLaunchArgument], info: [:])
+        let entry = Self.shortcutEntry()
+        environment.shortcutLog.append(entry)
+
+        environment.session.needsSignIn = true
+        try await environment.coordinator.signIn(with: login)
+
+        #expect(environment.shortcutLog.entries == [entry])
+    }
+
+    private static func shortcutEntry() -> ShortcutRunEntry {
+        ShortcutRunEntry(
+            id: UUID(), date: Date(timeIntervalSince1970: 1_800_000_000), action: .notification, input: "Debit 1 VND",
+            accountName: "Cash", result: .failed(message: "No amount"))
+    }
+
     @Test func logOutSendsRefreshTokenThenWipes() async throws {
         try await coordinator.signIn(with: login)
         try seedOwner("demo-user")

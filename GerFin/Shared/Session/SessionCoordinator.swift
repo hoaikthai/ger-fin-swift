@@ -14,6 +14,7 @@ final class SessionCoordinator {
     var onSignedIn: () -> Void = {}
     /// Called before local data is wiped, so an in-flight sync can stop first.
     var beforeWipe: () async -> Void = {}
+    var afterWipe: () -> Void = {}
 
     init(api: any APIClient, session: SessionStore, store: LocalStore, now: @escaping () -> Date = Date.init) {
         self.api = api
@@ -31,6 +32,7 @@ final class SessionCoordinator {
             if try store.state().ownerUserId != profile.id {
                 await beforeWipe()
                 try store.wipe()
+                afterWipe()
                 try store.state().ownerUserId = profile.id
                 try store.save()
             }
@@ -60,6 +62,7 @@ final class SessionCoordinator {
         await beforeWipe()
         // Wipe first: a wipe failure leaves the user signed in rather than leaving data without a session.
         try store.wipe()
+        afterWipe()
         session.logout()
     }
 }

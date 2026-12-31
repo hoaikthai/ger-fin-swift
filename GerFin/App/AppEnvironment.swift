@@ -27,6 +27,7 @@ struct AppEnvironment {
     let coordinator: SessionCoordinator
     let importFileReader: any ImportFileReading
     let importPicksFile: Bool
+    let shortcutLog: ShortcutRunLog
 
     static func make(
         arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -52,6 +53,8 @@ struct AppEnvironment {
             return assemble(
                 session: SessionStore(tokenStore: tokens),
                 api: largeData ? StubAPIClient(replies: LargeDemoData.stubReplies) : StubAPIClient(), store: store, network: network,
+                shortcutLog: ShortcutRunLog(
+                    fileURL: URL.temporaryDirectory.appending(path: "shortcut-log-\(UUID().uuidString).json")),
                 importFileReader: FixedImportFile(data: Data("PK".utf8)), importPicksFile: false)
         }
         let tokenStore = KeychainTokenStore()
@@ -66,7 +69,8 @@ struct AppEnvironment {
         )
         return assemble(
             session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth, appVersion: appVersion),
-            store: openStore(inMemory: false), network: NetworkMonitor())
+            store: openStore(inMemory: false), network: NetworkMonitor(),
+            shortcutLog: ShortcutRunLog(fileURL: ShortcutRunLog.defaultURL()))
     }
 
     static func apiBaseURL(from info: [String: Any]) -> URL {
@@ -78,7 +82,7 @@ struct AppEnvironment {
 
     static func assemble(
         session: SessionStore, api: any APIClient, store: LocalStore,
-        network: any NetworkMonitoring, importFileReader: any ImportFileReading = LiveImportFileReader(),
+        network: any NetworkMonitoring, shortcutLog: ShortcutRunLog, importFileReader: any ImportFileReading = LiveImportFileReader(),
         importPicksFile: Bool = true
     ) -> AppEnvironment {
         let writer = ChangeWriter(store: store)
@@ -92,6 +96,7 @@ struct AppEnvironment {
         coordinator.onSignedIn = { engine.requestSync() }
         // Stop any in-flight sync before local data is wiped (log out / different user).
         coordinator.beforeWipe = { await engine.stop() }
+        coordinator.afterWipe = { shortcutLog.clear() }
         // Signed out there is nothing to sync, and a token-less request would ask for sign-in.
         network.onChange = { online in if online, session.isAuthenticated { engine.requestSync() } }
         return AppEnvironment(
@@ -106,7 +111,7 @@ struct AppEnvironment {
             debts: DebtRepository(store: store, writer: writer, transactions: transactions),
             settings: SettingsRepository(store: store, writer: writer),
             engine: engine, network: network, coordinator: coordinator, importFileReader: importFileReader,
-            importPicksFile: importPicksFile)
+            importPicksFile: importPicksFile, shortcutLog: shortcutLog)
     }
 
     private static func openStore(inMemory: Bool) -> LocalStore {
