@@ -120,26 +120,6 @@ struct AmountInputTests {
         #expect(Array(whole[0..<9]) == (1...9).map { NumberPadKey.digit($0) })
     }
 
-    @Test func rawFromEditingKeepsTypedDigits() {
-        #expect(AmountInput.raw(fromEditing: "1000000", wholeOnly: true) == "1000000")
-        #expect(AmountInput.raw(fromEditing: "12a5", wholeOnly: true) == "125")
-        #expect(AmountInput.raw(fromEditing: "12.345", wholeOnly: false) == "12.34")
-        #expect(AmountInput.raw(fromEditing: "12.5", wholeOnly: true) == "12")
-    }
-
-    @Test func rawFromEditingMapsCommaToDecimalPoint() {
-        #expect(AmountInput.raw(fromEditing: "1250,", wholeOnly: false) == "1250.")
-        #expect(AmountInput.raw(fromEditing: "12,5", wholeOnly: false) == "12.5")
-        #expect(AmountInput.raw(fromEditing: "1250,", wholeOnly: true) == "1250")
-    }
-
-    @Test func rawFromEditingRemovesPastedGrouping() {
-        #expect(AmountInput.raw(fromEditing: "1,250,000", wholeOnly: true) == "1250000")
-        #expect(AmountInput.raw(fromEditing: "1,250", wholeOnly: true) == "1250")
-        #expect(AmountInput.raw(fromEditing: "1,250", wholeOnly: false) == "1.25")
-        #expect(AmountInput.raw(fromEditing: "1,250.5", wholeOnly: false) == "1250.5")
-    }
-
     @Test func symbolForCurrency() {
         #expect(AmountInput.symbol(currency: "VND") == "\u{20AB}")
         #expect(AmountInput.symbol(currency: "vnd") == "\u{20AB}")

@@ -30,7 +30,7 @@ or `GerFinUITests/` are picked up automatically — never edit `project.pbxproj`
 - Every error from `APIClient.send` is an `APIError`; show `error.userMessage`.
 - Every money amount input uses the app's number pad: `AmountDisplay` plus `NumberPad` in a
   bottom `safeAreaInset`, with the model applying keys through `AmountInput.applying`
-  (see `TransactionSheet`, `DebtFormView`). Never use `AmountField` or the system keypad for new amounts.
+  (see `TransactionSheet`, `DebtFormView`). Never use a text field or the system keypad for amounts.
 - View models are tested against `StubAPIClient`; network code against `StubURLProtocol`.
 - TDD: write the failing test first.
 - Git: Conventional Commits (`type(scope): subject`, imperative, ≤ 72 chars).

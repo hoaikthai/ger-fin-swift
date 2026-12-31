@@ -46,6 +46,10 @@ final class AccountFormModel {
         set { storedStartingBalanceText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly) }
     }
 
+    func apply(_ key: NumberPadKey) {
+        startingBalanceText = AmountInput.applying(key, to: startingBalanceText, wholeOnly: isWholeOnly)
+    }
+
     var isEditing: Bool { editingId != nil }
 
     var isCurrencyLocked: Bool { isEditing && (original == nil || transactionCount > 0) }
@@ -146,7 +150,7 @@ final class AccountFormModel {
         }
     }
 
-    private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
+    var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
     private var trimmedName: String { Self.trimmed(name) }
 

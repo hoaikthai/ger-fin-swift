@@ -266,4 +266,14 @@ struct BudgetFormModelTests {
         #expect(model.delete())
         #expect(try LocalReader(store: store).all(BudgetDTO.self).isEmpty)
     }
+
+    @Test func numberPadKeysEditTheAmount() throws {
+        let model = try model()
+        for key in [NumberPadKey.digit(1), .thousand, .thousand] { model.apply(key) }
+        #expect(model.amountText == "1000000")
+        model.apply(.delete)
+
+        #expect(model.amountText == "100000")
+        #expect(model.isWholeOnly)
+    }
 }

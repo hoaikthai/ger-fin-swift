@@ -5,7 +5,14 @@ struct AccountSheet: View {
     @State private var isNameEdited = false
     @State private var confirmsArchive = false
     @State private var confirmsDelete = false
+    @State private var showsPad = false
+    @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
+
+    private enum Field {
+        case name
+        case description
+    }
 
     init(route: AccountSheetRoute, reader: LocalReader, repository: AccountRepository) {
         _model = State(initialValue: AccountFormModel(route: route, reader: reader, repository: repository))
@@ -31,6 +38,7 @@ struct AccountSheet: View {
             Form {
                 Section {
                     TextField("accounts.name", text: name)
+                        .focused($focusedField, equals: .name)
                         .accessibilityIdentifier("account.name")
                 } footer: {
                     if isNameEdited, let nameError = model.nameError {
@@ -47,10 +55,13 @@ struct AccountSheet: View {
                     if model.isCurrencyLocked { Text("accounts.currencyLocked") }
                 }
                 Section {
-                    AmountField(
-                        text: $model.startingBalanceText, currency: model.currency,
-                        identifier: "account.startingBalance", focusOnAppear: false
-                    )
+                    AmountDisplay(
+                        text: model.startingBalanceText, currency: model.currency, isActive: showsPad,
+                        identifier: "account.startingBalance", label: "accounts.startingBalance"
+                    ) {
+                        focusedField = nil
+                        showsPad = true
+                    }
                     .disabled(!model.isStartingBalanceEditable)
                     if let currentBalance = model.currentBalance {
                         LabeledContent(
@@ -64,6 +75,7 @@ struct AccountSheet: View {
                 }
                 Section {
                     TextField("accounts.description", text: $model.descriptionText, axis: .vertical)
+                        .focused($focusedField, equals: .description)
                         .accessibilityIdentifier("account.description")
                 } footer: {
                     if let descriptionError = model.descriptionError {
@@ -74,6 +86,14 @@ struct AccountSheet: View {
                 if model.isEditing {
                     actions
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if showsPad, model.isStartingBalanceEditable {
+                    NumberPad(wholeOnly: model.isWholeOnly) { model.apply($0) }
+                }
+            }
+            .onChange(of: focusedField) { _, field in
+                if field != nil { showsPad = false }
             }
             .navigationTitle(model.isEditing ? "accounts.editTitle" : "accounts.newTitle")
             .navigationBarTitleDisplayMode(.inline)

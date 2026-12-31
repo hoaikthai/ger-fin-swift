@@ -368,4 +368,12 @@ struct AccountFormModelTests {
         #expect(!active.isArchived)
         #expect(archived.isArchived)
     }
+
+    @Test func numberPadKeysEditTheStartingBalance() throws {
+        let model = try model(.new)
+        for key in [NumberPadKey.digit(5), .decimal, .thousand] { model.apply(key) }
+
+        #expect(model.startingBalanceText == "5000")
+        #expect(model.isWholeOnly)
+    }
 }

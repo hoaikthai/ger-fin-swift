@@ -3,6 +3,8 @@ import SwiftUI
 struct RecurringFormView: View {
     @State private var model: RecurringFormModel
     @State private var confirmsDelete = false
+    @State private var showsPad = false
+    @FocusState private var isDescriptionFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(model: RecurringFormModel) {
@@ -13,12 +15,15 @@ struct RecurringFormView: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack {
-                        AmountField(
-                            text: $model.amountText, currency: model.currency,
-                            identifier: "recurring.amount", focusOnAppear: false)
+                    AmountDisplay(
+                        text: model.amountText, currency: model.currency, isActive: showsPad,
+                        identifier: "recurring.amount"
+                    ) {
+                        isDescriptionFocused = false
+                        showsPad = true
                     }
                     TextField("transactions.description", text: $model.description)
+                        .focused($isDescriptionFocused)
                         .accessibilityIdentifier("recurring.description")
                     if let descriptionError = model.descriptionError {
                         Text(descriptionError)
@@ -82,6 +87,14 @@ struct RecurringFormView: View {
                                 .accessibilityIdentifier("recurring.deleteConfirm")
                         }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if showsPad {
+                    NumberPad(wholeOnly: model.isWholeOnly) { model.apply($0) }
+                }
+            }
+            .onChange(of: isDescriptionFocused) { _, focused in
+                if focused { showsPad = false }
             }
             .navigationTitle("recurring.title")
             .navigationBarTitleDisplayMode(.inline)

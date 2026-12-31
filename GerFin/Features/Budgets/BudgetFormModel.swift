@@ -63,6 +63,10 @@ final class BudgetFormModel {
         set { storedAmountText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly) }
     }
 
+    func apply(_ key: NumberPadKey) {
+        amountText = AmountInput.applying(key, to: amountText, wholeOnly: isWholeOnly)
+    }
+
     var editingEndDate: Date? {
         guard let original, original.periodType == BudgetPeriodType.custom.rawValue else { return nil }
         return original.periodEnd
@@ -124,7 +128,7 @@ final class BudgetFormModel {
         errorMessage = nil
     }
 
-    private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
+    var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
     private var amount: Decimal? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
 

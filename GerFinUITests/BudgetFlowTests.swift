@@ -28,11 +28,12 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(food.waitForExistence(timeout: 5))
         food.tap()
 
-        let amount = app.textFields["budgets.form.amount"]
+        let amount = app.buttons["budgets.form.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("1000000")
-        XCTAssertEqual(amount.value as? String, "1,000,000")
+        for key in ["numberPad.1", "numberPad.thousand", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
+        XCTAssertTrue((amount.value as? String)?.contains("1,000,000") == true, "\(amount.value ?? "")")
 
         let save = app.buttons["budgets.form.save"]
         XCTAssertTrue(save.isEnabled)
@@ -56,12 +57,14 @@ final class BudgetFlowTests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
         edit.tap()
 
-        let editAmount = app.textFields["budgets.form.amount"]
+        let editAmount = app.buttons["budgets.form.amount"]
         XCTAssertTrue(editAmount.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["numberPad.delete"].exists)
         editAmount.tap()
-        let clear = String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)
-        editAmount.typeText(clear)
-        editAmount.typeText("2000000")
+        for _ in 0..<12 { app.buttons["numberPad.delete"].tap() }
+        for key in ["numberPad.2", "numberPad.thousand", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
         let saveEdit = app.buttons["budgets.form.save"]
         XCTAssertTrue(saveEdit.isEnabled)
         saveEdit.tap()

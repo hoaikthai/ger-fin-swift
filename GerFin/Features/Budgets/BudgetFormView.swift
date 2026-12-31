@@ -3,10 +3,12 @@ import SwiftUI
 struct BudgetFormView: View {
     @State private var model: BudgetFormModel
     @State private var confirmsDelete = false
+    @State private var showsPad: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(model: BudgetFormModel) {
         _model = State(initialValue: model)
+        _showsPad = State(initialValue: !model.isEditing)
     }
 
     var body: some View {
@@ -33,10 +35,11 @@ struct BudgetFormView: View {
                     }
                 }
                 Section {
-                    HStack {
-                        AmountField(
-                            text: $model.amountText, currency: model.currency,
-                            identifier: "budgets.form.amount", focusOnAppear: false)
+                    AmountDisplay(
+                        text: model.amountText, currency: model.currency, isActive: showsPad,
+                        identifier: "budgets.form.amount", label: "budgets.form.amount"
+                    ) {
+                        showsPad = true
                     }
                     .disabled(model.isReadOnly)
                 } footer: {
@@ -96,6 +99,11 @@ struct BudgetFormView: View {
                                     .accessibilityIdentifier("budgets.form.deleteConfirm")
                             }
                     }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if showsPad, !model.isReadOnly {
+                    NumberPad(wholeOnly: model.isWholeOnly) { model.apply($0) }
                 }
             }
             .navigationTitle(model.isEditing ? "budgets.form.edit" : "budgets.form.new")

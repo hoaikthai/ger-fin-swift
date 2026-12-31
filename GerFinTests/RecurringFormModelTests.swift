@@ -334,4 +334,13 @@ struct RecurringFormModelTests {
 
         #expect(try store.record(.recurringTransaction, id: "rec-1")?.deletedLocally == true)
     }
+
+    @Test func numberPadKeysEditTheAmount() throws {
+        let model = try model()
+        while !model.amountText.isEmpty { model.apply(.delete) }
+        for key in [NumberPadKey.digit(7), .decimal, .digit(5)] { model.apply(key) }
+
+        #expect(model.amountText == "7.5")
+        #expect(!model.isWholeOnly)
+    }
 }

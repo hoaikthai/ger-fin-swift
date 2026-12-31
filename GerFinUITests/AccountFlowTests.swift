@@ -32,10 +32,12 @@ final class AccountFlowTests: XCTestCase {
         name.tap()
         name.typeText("Travel")
 
-        let startingBalance = app.textFields["account.startingBalance"]
+        let startingBalance = app.buttons["account.startingBalance"]
         XCTAssertTrue(startingBalance.waitForExistence(timeout: 5))
         startingBalance.tap()
-        startingBalance.typeText("500000")
+        for key in ["numberPad.5", "numberPad.0", "numberPad.0", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
 
         let save = app.buttons["account.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))

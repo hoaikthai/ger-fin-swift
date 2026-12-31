@@ -42,6 +42,10 @@ final class RecurringFormModel {
         set { storedAmountText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly) }
     }
 
+    func apply(_ key: NumberPadKey) {
+        amountText = AmountInput.applying(key, to: amountText, wholeOnly: isWholeOnly)
+    }
+
     var accountId: String? {
         get { storedAccountId }
         set {
@@ -151,7 +155,7 @@ final class RecurringFormModel {
 
     private var today: Date { RecurrenceSchedule.wireDay(now(), calendar: BudgetPeriod.utc) }
 
-    private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
+    var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: currency) }
 
     private var amount: Decimal? { AmountInput.parse(storedAmountText, wholeOnly: isWholeOnly) }
 
