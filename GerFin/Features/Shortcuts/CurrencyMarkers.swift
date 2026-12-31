@@ -9,6 +9,7 @@ enum CurrencyMarkers {
         case "€": return "EUR"
         default: break
         }
+        if trimmed.lowercased() == "vnđ" { return "VND" }
         guard trimmed.count == 3, trimmed.allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
         let upper = trimmed.uppercased()
         if upper == "VND" || upper == "USD" || upper == "EUR" { return upper }
