@@ -47,8 +47,9 @@ final class RecentShortcutSaves {
     }
 
     private func load() -> [Entry] {
-        let cutoff = now().addingTimeInterval(-Self.window)
-        return stored().filter { $0.savedAt >= cutoff }
+        let current = now()
+        let cutoff = current.addingTimeInterval(-Self.window)
+        return stored().filter { $0.savedAt >= cutoff && $0.savedAt <= current }
     }
 
     private func save(_ entries: [Entry]) {

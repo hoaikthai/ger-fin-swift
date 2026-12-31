@@ -47,6 +47,23 @@ struct RecentShortcutSavesTests {
         #expect(check(offset: 60, account: "a2") == nil)
     }
 
+    @Test func futureDatedSaveIsNotDuplicate() {
+        #expect(check(offset: -60 * 60) == nil)
+    }
+
+    @Test func futureDatedSaveIsPruned() throws {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = "recent"
+        let future = start.addingTimeInterval(60 * 60)
+        defaults.set(try JSONEncoder().encode([entry(at: future)]), forKey: key)
+        let saves = RecentShortcutSaves(defaults: defaults, key: key, now: { start })
+        _ = saves.duplicate(accountId: "a1", type: .expense, amount: 120_000, isLive: { _ in true })
+        let stored = try JSONDecoder().decode(
+            [RecentShortcutSaves.Entry].self, from: try #require(defaults.data(forKey: key)))
+        #expect(stored.isEmpty)
+    }
+
     @Test func deletedTransactionIsNotDuplicate() {
         #expect(check(offset: 60, isLive: { _ in false }) == nil)
     }
