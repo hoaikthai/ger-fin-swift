@@ -50,6 +50,16 @@ struct CategoryRuleRepositoryTests {
         #expect(try store.records(.categoryRule).isEmpty)
     }
 
+    @Test func countsKeywordLengthInUnicodeScalars() throws {
+        let keyword = String(repeating: "e\u{0301}", count: 60)
+        #expect(keyword.count == 60)
+
+        #expect(throws: CategoryRuleRepository.RepositoryError.keywordLength) {
+            try repository.create(keyword: keyword, categoryId: "c1")
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
     @Test func acceptsKeywordOfExactlyOneHundredCharacters() throws {
         try repository.create(keyword: String(repeating: "a", count: 100), categoryId: "c1")
 

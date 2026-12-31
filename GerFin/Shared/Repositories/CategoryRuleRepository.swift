@@ -55,7 +55,7 @@ final class CategoryRuleRepository {
 
     private static func validated(_ keyword: String) throws -> String {
         let trimmed = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...keywordLimit).contains(trimmed.count) else { throw RepositoryError.keywordLength }
+        guard (1...keywordLimit).contains(trimmed.unicodeScalars.count) else { throw RepositoryError.keywordLength }
         return trimmed
     }
 
