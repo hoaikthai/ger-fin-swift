@@ -7,6 +7,7 @@ struct MoreView: View {
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
     private let categoryRuleScreens: CategoryRuleScreens
+    private let shortcutLogScreens: ShortcutLogScreens
     private let recurringScreens: RecurringScreens
     private let eventScreens: EventScreens
     private let debtScreens: DebtScreens
@@ -14,7 +15,7 @@ struct MoreView: View {
 
     init(
         model: MoreViewModel, accountScreens: AccountScreens, categoryScreens: CategoryScreens,
-        categoryRuleScreens: CategoryRuleScreens,
+        categoryRuleScreens: CategoryRuleScreens, shortcutLogScreens: ShortcutLogScreens,
         recurringScreens: RecurringScreens, eventScreens: EventScreens, debtScreens: DebtScreens,
         settingsScreens: SettingsScreens
     ) {
@@ -22,6 +23,7 @@ struct MoreView: View {
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
         self.categoryRuleScreens = categoryRuleScreens
+        self.shortcutLogScreens = shortcutLogScreens
         self.recurringScreens = recurringScreens
         self.eventScreens = eventScreens
         self.debtScreens = debtScreens
@@ -48,6 +50,12 @@ struct MoreView: View {
                     MoreRow(title: "more.categoryRules", systemName: "text.badge.checkmark", tint: .indigo)
                 }
                 .accessibilityIdentifier("more.categoryRules")
+                NavigationLink(value: MoreRoute.shortcutLog) {
+                    MoreRow(
+                        title: "more.shortcutLog", subtitle: String(localized: "more.shortcutLog.subtitle"),
+                        systemName: "list.bullet.rectangle.portrait", tint: .pink)
+                }
+                .accessibilityIdentifier("more.shortcutLog")
                 NavigationLink(value: MoreRoute.recurring) {
                     MoreRow(title: "more.recurring", systemName: "arrow.triangle.2.circlepath", tint: .blue)
                 }
@@ -87,6 +95,7 @@ struct MoreView: View {
             case .accounts: accountScreens.list()
             case .categories: categoryScreens.list()
             case .categoryRules: categoryRuleScreens.list()
+            case .shortcutLog: shortcutLogScreens.list()
             case .recurring: recurringScreens.list()
             case .events: eventScreens.list()
             case .debts: debtScreens.list()

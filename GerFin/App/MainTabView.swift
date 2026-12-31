@@ -72,6 +72,7 @@ struct MainTabView: View {
                 settings: environment.settings),
             categoryRuleScreens: CategoryRuleScreens(
                 reader: environment.reader, rules: environment.categoryRules, settings: environment.settings),
+            shortcutLogScreens: ShortcutLogScreens(log: environment.shortcutLog),
             recurringScreens: RecurringScreens(reader: environment.reader, recurring: environment.recurring),
             eventScreens: EventScreens(
                 reader: environment.reader, events: environment.events,
