@@ -209,7 +209,7 @@ final class LocalStoreMigrationTests {
         #expect(try store.transactionCount(categoryId: "c1") == 1)
     }
 
-    @Test func storeThatCannotMigrateIsMovedAsideAndRecreated() throws {
+    @Test(.storeRecoverySupported) func storeThatCannotMigrateIsMovedAsideAndRecreated() throws {
         do {
             let schema = Schema([UnknownModel.self])
             let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))

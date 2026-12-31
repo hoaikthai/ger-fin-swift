@@ -29,7 +29,7 @@ final class LocalStoreRecoveryTests {
         #expect(LocalStore.configuration(url: nil).url.standardizedFileURL == expected.standardizedFileURL)
     }
 
-    @Test func garbageStoreIsMovedAsideAndRecreatedEmpty() throws {
+    @Test(.storeRecoverySupported) func garbageStoreIsMovedAsideAndRecreatedEmpty() throws {
         try Data(repeating: 0xAB, count: 4096).write(to: url)
         try Data("wal".utf8).write(to: URL(filePath: url.path(percentEncoded: false) + "-wal"))
 
