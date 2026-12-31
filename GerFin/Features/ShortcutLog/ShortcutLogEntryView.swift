@@ -73,6 +73,7 @@ struct ShortcutLogEntryView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 
     private func copy() {

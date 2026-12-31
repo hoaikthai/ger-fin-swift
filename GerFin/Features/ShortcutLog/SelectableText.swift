@@ -4,6 +4,14 @@ import UIKit
 struct SelectableText: UIViewRepresentable {
     let text: String
 
+    static func font(compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+        let base = UIFontDescriptor.preferredFontDescriptor(
+            withTextStyle: .footnote, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        ).pointSize
+        return UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .monospacedSystemFont(ofSize: base, weight: .regular), compatibleWith: traits)
+    }
+
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.isEditable = false
@@ -12,8 +20,7 @@ struct SelectableText: UIViewRepresentable {
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
-        view.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular))
+        view.font = Self.font()
         view.adjustsFontForContentSizeCategory = true
         view.textColor = .label
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

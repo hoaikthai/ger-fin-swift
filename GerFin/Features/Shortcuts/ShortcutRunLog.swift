@@ -22,7 +22,9 @@ final class ShortcutRunLog {
     }
 
     func clear() {
+        try? FileManager.default.removeItem(at: fileURL)
         unsaved = []
+        loaded = []
         save([])
     }
 
