@@ -13,8 +13,8 @@ final class ShortcutServices {
     }
 
     func add(_ request: ShortcutRequest) throws -> LocalizedStringResource {
-        let outcome = try service.add(request)
         let currency = try reader.all(AccountDTO.self).first { $0.id == request.accountId }?.currency ?? ""
+        let outcome = try service.add(request)
         return ShortcutDialog.text(for: outcome, currency: currency)
     }
 }
