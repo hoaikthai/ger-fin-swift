@@ -306,4 +306,21 @@ struct NotificationTransactionParserTests {
     @Test func readsAmountAfterLabelWithColon() {
         #expect(parse("Thanh toan. So tien: 100,000 VND") == parsed("100000", "VND", .expense))
     }
+
+    @Test(arguments: [
+        "Payment Amount=1 234,56 EUR", "Payment-1 234,56 €", "Amt.1 234,56 EUR", "Betrag;1 234,56 €",
+        "Payment#1 234,56 EUR", "€1 234,56 thanh toan", "Thanh toan 1 234,56€",
+    ])
+    func failsAfterLabelJoinedToDigitGroup(text: String) {
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func readsAttachedCodeBeforeDateAndTime() {
+        let text = "TK 0xxx123 GD: +500,000VND 31/12/26 10:15 SD: 1,234,567VND"
+        #expect(parse(text) == parsed("500000", "VND", .income))
+    }
+
+    @Test func readsAttachedCodeBeforeTime() {
+        #expect(parse("-120,000VND 10:15 thanh toan") == parsed("120000", "VND", .expense))
+    }
 }

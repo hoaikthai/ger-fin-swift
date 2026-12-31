@@ -82,7 +82,10 @@ enum NotificationTransactionParser {
                 markerBefore(in: chars, at: index, known: known, crossingLines: true).marker,
                 markerAfter(in: chars, at: end, known: known, crossingLines: true),
             ]
-            if touchesOtherDigitGroup(chars, start: index, end: end)
+            let attachedBefore = before.marker != nil && !chars[before.start..<index].contains(where: \.isWhitespace)
+            let attachedAfter = after != nil && end < chars.count && !chars[end].isWhitespace
+            if touchesOtherDigitGroup(
+                chars, start: index, end: end, checkBefore: !attachedBefore, checkAfter: !attachedAfter)
                 || (before.sign != nil && after == nil && hasUnknownCode(in: chars, at: end, known: known))
                 || distantMarkers.contains(where: { $0 != nil && $0 != currency })
             {
@@ -155,7 +158,9 @@ enum NotificationTransactionParser {
         return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known)
     }
 
-    private static func touchesOtherDigitGroup(_ chars: [Character], start: Int, end: Int) -> Bool {
+    private static func touchesOtherDigitGroup(
+        _ chars: [Character], start: Int, end: Int, checkBefore: Bool, checkAfter: Bool
+    ) -> Bool {
         if start >= 2, chars[start - 1] == "'" || chars[start - 1] == "’", isDigit(chars[start - 2]) { return true }
         if end + 1 < chars.count, chars[end] == "'" || chars[end] == "’", isDigit(chars[end + 1]) { return true }
         var tokenStart = start
@@ -167,8 +172,8 @@ enum NotificationTransactionParser {
         {
             return true
         }
-        return isDigitGroup(neighbour(in: chars, from: tokenStart, forward: false))
-            || isDigitGroup(neighbour(in: chars, from: tokenEnd, forward: true))
+        return (checkBefore && endsWithDigitGroup(neighbour(in: chars, from: tokenStart, forward: false)))
+            || (checkAfter && isDigitGroup(neighbour(in: chars, from: tokenEnd, forward: true)))
     }
 
     private static func neighbour(in chars: [Character], from index: Int, forward: Bool) -> [Character] {
@@ -198,6 +203,14 @@ enum NotificationTransactionParser {
         guard let first = part.firstIndex(where: isAlphanumeric), let last = part.lastIndex(where: isAlphanumeric)
         else { return [] }
         return Array(part[first...last])
+    }
+
+    private static func endsWithDigitGroup(_ word: [Character]) -> Bool {
+        var start = word.count
+        while start > 0, word[start - 1].isNumber || groupSeparators.contains(word[start - 1]) { start -= 1 }
+        while start < word.count, !word[start].isNumber { start += 1 }
+        guard start < word.count else { return false }
+        return start == 0 || !word[start - 1].isLetter
     }
 
     private static func isDigitGroup(_ word: [Character]) -> Bool {
