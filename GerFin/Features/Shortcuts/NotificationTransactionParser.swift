@@ -23,6 +23,8 @@ enum NotificationTransactionParser {
 
     private static let symbols: Set<Character> = ["₫", "đ", "Đ", "$", "€"]
     private static let groupSeparators: Set<Character> = [".", ",", "'", "’"]
+    private static let minusSigns: Set<Character> = ["-", "\u{2212}"]
+    private static let neighbourSeparators: Set<Character> = [":", "/"]
     private static let balanceMarkers: [[String]] = [["so", "du"], ["sd"], ["balance"], ["bal"]]
     private static let incomeWords: [[String]] = [
         ["credit"], ["ghi", "co"], ["nhan", "duoc"], ["nhan", "tien"], ["received"], ["tien", "vao"],
@@ -69,14 +71,20 @@ enum NotificationTransactionParser {
             }
             let end = runEnd(in: chars, from: index)
             defer { index = end }
-            let before = markerBefore(in: chars, at: index, known: known)
-            let after = markerAfter(in: chars, at: end, known: known)
+            let before = markerBefore(in: chars, at: index, known: known, crossingLines: false)
+            let after = markerAfter(in: chars, at: end, known: known, crossingLines: false)
             if after == nil, end < chars.count, chars[end].isLetter { continue }
             if before.marker == nil, index > 0, chars[index - 1].isLetter { continue }
             guard before.marker != nil || after != nil || before.sign != nil else { continue }
             let digits = String(chars[index..<end])
+            let currency = before.marker ?? after ?? defaultCurrency
+            let distantMarkers = [
+                markerBefore(in: chars, at: index, known: known, crossingLines: true).marker,
+                markerAfter(in: chars, at: end, known: known, crossingLines: true),
+            ]
             if touchesOtherDigitGroup(chars, start: index, end: end)
                 || (before.sign != nil && after == nil && hasUnknownCode(in: chars, at: end, known: known))
+                || distantMarkers.contains(where: { $0 != nil && $0 != currency })
             {
                 result.append(Candidate(value: nil, currency: defaultCurrency, sign: before.sign, start: before.start))
                 continue
@@ -85,7 +93,6 @@ enum NotificationTransactionParser {
                 result.append(Candidate(value: nil, currency: first, sign: before.sign, start: before.start))
                 continue
             }
-            let currency = before.marker ?? after ?? defaultCurrency
             let value = ShortcutAmountParser.number(digits, currency: currency)
             result.append(Candidate(value: value, currency: currency, sign: before.sign, start: before.start))
         }
@@ -106,12 +113,12 @@ enum NotificationTransactionParser {
         return end
     }
 
-    private static func markerBefore(in chars: [Character], at index: Int, known: Set<String>) -> (
-        marker: String?, sign: TransactionType?, start: Int
-    ) {
+    private static func markerBefore(in chars: [Character], at index: Int, known: Set<String>, crossingLines: Bool)
+        -> (marker: String?, sign: TransactionType?, start: Int)
+    {
         let leadingSign = sign(in: chars, at: index - 1)
         var position = leadingSign == nil ? index : index - 1
-        while position > 0, chars[position - 1].isWhitespace { position -= 1 }
+        while position > 0, isGap(chars[position - 1], crossingLines: crossingLines) { position -= 1 }
         var marker: String?
         if isSymbol(chars, at: position - 1) {
             marker = CurrencyMarkers.code(for: String(chars[position - 1]), known: known)
@@ -133,9 +140,11 @@ enum NotificationTransactionParser {
         return (marker, nil, position)
     }
 
-    private static func markerAfter(in chars: [Character], at end: Int, known: Set<String>) -> String? {
+    private static func markerAfter(in chars: [Character], at end: Int, known: Set<String>, crossingLines: Bool)
+        -> String?
+    {
         var position = end
-        while position < chars.count, chars[position].isWhitespace { position += 1 }
+        while position < chars.count, isGap(chars[position], crossingLines: crossingLines) { position += 1 }
         guard position < chars.count else { return nil }
         if symbols.contains(chars[position]), position + 1 == chars.count || !isAlphanumeric(chars[position + 1]) {
             return CurrencyMarkers.code(for: String(chars[position]), known: known)
@@ -153,19 +162,50 @@ enum NotificationTransactionParser {
         while tokenStart > 0, !chars[tokenStart - 1].isWhitespace { tokenStart -= 1 }
         var tokenEnd = end
         while tokenEnd < chars.count, !chars[tokenEnd].isWhitespace { tokenEnd += 1 }
-        var previousEnd = tokenStart
-        while previousEnd > 0, chars[previousEnd - 1].isWhitespace { previousEnd -= 1 }
-        var previousStart = previousEnd
-        while previousStart > 0, !chars[previousStart - 1].isWhitespace { previousStart -= 1 }
-        var nextStart = tokenEnd
-        while nextStart < chars.count, chars[nextStart].isWhitespace { nextStart += 1 }
-        var nextEnd = nextStart
-        while nextEnd < chars.count, !chars[nextEnd].isWhitespace { nextEnd += 1 }
-        return isDigitGroup(chars[previousStart..<previousEnd]) || isDigitGroup(chars[nextStart..<nextEnd])
+        if chars[tokenStart..<start].last(where: isAlphanumeric)?.isNumber == true
+            || chars[end..<tokenEnd].first(where: isAlphanumeric)?.isNumber == true
+        {
+            return true
+        }
+        return isDigitGroup(neighbour(in: chars, from: tokenStart, forward: false))
+            || isDigitGroup(neighbour(in: chars, from: tokenEnd, forward: true))
     }
 
-    private static func isDigitGroup(_ word: ArraySlice<Character>) -> Bool {
-        word.contains(where: isDigit) && word.allSatisfy { isDigit($0) || groupSeparators.contains($0) }
+    private static func neighbour(in chars: [Character], from index: Int, forward: Bool) -> [Character] {
+        var position = index
+        while forward ? position < chars.count : position > 0 {
+            while forward
+                ? position < chars.count && chars[position].isWhitespace
+                : position > 0 && chars[position - 1].isWhitespace
+            {
+                position += forward ? 1 : -1
+            }
+            let start = position
+            while forward
+                ? position < chars.count && !chars[position].isWhitespace
+                : position > 0 && !chars[position - 1].isWhitespace
+            {
+                position += forward ? 1 : -1
+            }
+            let token = forward ? chars[start..<position] : chars[position..<start]
+            let parts = token.split(whereSeparator: neighbourSeparators.contains).map(stripped).filter { !$0.isEmpty }
+            if let part = forward ? parts.first : parts.last { return part }
+        }
+        return []
+    }
+
+    private static func stripped(_ part: ArraySlice<Character>) -> [Character] {
+        guard let first = part.firstIndex(where: isAlphanumeric), let last = part.lastIndex(where: isAlphanumeric)
+        else { return [] }
+        return Array(part[first...last])
+    }
+
+    private static func isDigitGroup(_ word: [Character]) -> Bool {
+        word.contains(where: \.isNumber) && word.allSatisfy { $0.isNumber || groupSeparators.contains($0) }
+    }
+
+    private static func isGap(_ character: Character, crossingLines: Bool) -> Bool {
+        character.isWhitespace && (crossingLines || !character.isNewline)
     }
 
     private static func hasUnknownCode(in chars: [Character], at end: Int, known: Set<String>) -> Bool {
@@ -178,7 +218,7 @@ enum NotificationTransactionParser {
     }
 
     private static func sign(in chars: [Character], at index: Int) -> TransactionType? {
-        guard index >= 0, chars[index] == "+" || chars[index] == "-",
+        guard index >= 0, chars[index] == "+" || minusSigns.contains(chars[index]),
             index == 0 || !isAlphanumeric(chars[index - 1])
         else { return nil }
         return chars[index] == "+" ? .income : .expense

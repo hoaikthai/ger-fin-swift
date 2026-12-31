@@ -124,8 +124,8 @@ struct NotificationTransactionParserTests {
         #expect(parse("Debit 5 000 000 đ") == .failure(.noAmount))
     }
 
-    @Test func doesNotJoinTimeToAmount() {
-        #expect(parse("Thanh toan luc 10:15 500 VND") == parsed("500", "VND", .expense))
+    @Test func failsAfterTime() {
+        #expect(parse("Thanh toan luc 10:15 500 VND") == .failure(.noAmount))
     }
 
     @Test func doesNotJoinCodeToSpaceGroupedAmount() {
@@ -249,5 +249,61 @@ struct NotificationTransactionParserTests {
 
     @Test func failsAfterDottedDate() {
         #expect(parse("Thanh toan 31.12.2026 25,00 EUR") == .failure(.noAmount))
+    }
+
+    @Test(arguments: [
+        "Payment (EUR 1 234,56)", "Payment (1 234,56 EUR)", "Payment −1 234,56 €",
+        "Thanh toan VND 1 234 567;", "Payment [EUR 1 234,56]", "Thanh toan VND 1 234 567\"",
+        "Thanh toan VND 1 234 567”", "Payment \"1 234,56 €\"", "Payment “1 234,56 €”",
+        "Amount:1 234,56 EUR", "Betrag:1 234,56 €", "Payment 1 – 234,56 €", "Payment 1 - 234,56 €",
+        "Payment 1/234,56 €", "Payment 1;234,56 €", "Payment 1\u{200B}234,56 €", "Payment 1\u{00A0}234,56 €",
+        "Payment 1\u{3000}234,56 €", "Payment １ 234,56 €", "Payment EUR 1 234,56/", "Payment -1/234,56 €",
+        "Thanh toan 31/12 100,000 VND", "Thanh toan Ref 123: 500 VND",
+    ])
+    func failsNextToPunctuatedDigitGroups(text: String) {
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func readsUnicodeMinusSign() {
+        #expect(parse("−50 € thanh toan") == parsed("50", "EUR", .expense))
+    }
+
+    @Test func readsUnicodeMinusSignBeforeCode() {
+        #expect(parse("Payment USD −50") == parsed("50", "USD", .expense))
+    }
+
+    @Test func unicodeMinusConflictsWithPlus() {
+        #expect(parse("TK 1903xxxx789 +100,000 VND −100,000 VND") == .failure(.conflictingDirection))
+    }
+
+    @Test func codeOnNextLineIsNotTheCurrency() {
+        let result = parse("-50\nUSD")
+        #expect(result != parsed("50", "USD", .expense))
+        #expect(result == .failure(.noAmount))
+    }
+
+    @Test(arguments: [
+        "USD\n-50", "-50\n€", "-50\r\nUSD", "-50\u{2028}USD", "-50\u{2029}USD", "€\n-50",
+        "Thanh toan VND\n100 USD",
+    ])
+    func failsOnMarkerFromAnotherLine(text: String) {
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func readsAmountWithMarkerOnSameLine() {
+        #expect(parse("Payment\n-50 USD\nSTORE") == parsed("50", "USD", .expense))
+    }
+
+    @Test func readsCreditWithBalanceOnNextLine() {
+        let text = "TK 1903xxxx789 +5,000,000 VND\r\nSD: 12,345,678 VND"
+        #expect(parse(text) == parsed("5000000", "VND", .income))
+    }
+
+    @Test func readsAmountInBrackets() {
+        #expect(parse("Payment (12.50 USD)") == parsed("12.50", "USD", .expense))
+    }
+
+    @Test func readsAmountAfterLabelWithColon() {
+        #expect(parse("Thanh toan. So tien: 100,000 VND") == parsed("100000", "VND", .expense))
     }
 }
