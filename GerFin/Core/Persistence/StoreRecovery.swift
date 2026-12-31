@@ -10,8 +10,12 @@ enum StoreRecovery {
         134020, 134100, 134110, 134111, 134130, 134140, 134170, 134190, 134504,
     ]
     private static var migrationErrors: [SwiftDataError] {
-        guard #available(iOS 27, *) else { return [.unknownSchema, .backwardMigration] }
-        return [.unknownDataStoreSchema, .unknownSchema, .backwardMigration]
+        #if compiler(>=6.4)
+            guard #available(iOS 27, *) else { return [.unknownSchema, .backwardMigration] }
+            return [.unknownDataStoreSchema, .unknownSchema, .backwardMigration]
+        #else
+            return [.unknownSchema, .backwardMigration]
+        #endif
     }
 
     static func isCorruption(_ error: any Error) -> Bool {

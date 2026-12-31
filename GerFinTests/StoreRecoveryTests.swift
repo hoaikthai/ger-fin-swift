@@ -47,9 +47,11 @@ struct StoreRecoveryTests {
     }
 
     @Test func migrationErrorsAreMigrationFailures() {
-        if #available(iOS 27, *) {
-            #expect(StoreRecovery.isMigrationFailure(SwiftDataError.unknownDataStoreSchema))
-        }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(StoreRecovery.isMigrationFailure(SwiftDataError.unknownDataStoreSchema))
+            }
+        #endif
         #expect(StoreRecovery.isMigrationFailure(SwiftDataError.unknownSchema))
         #expect(StoreRecovery.isMigrationFailure(SwiftDataError.backwardMigration))
         #expect(StoreRecovery.isMigrationFailure(Self.wrapping(NSError(domain: NSCocoaErrorDomain, code: 134110))))
