@@ -360,6 +360,195 @@ struct TransactionRepositoryTests {
         #expect(try store.changes().first?.changeKind == .delete)
     }
 
+    private static let debtRows: [any SyncDTO] = [
+        Fixtures.account("acc-usd", currency: "USD"),
+        Fixtures.account("acc-eur", currency: "EUR"),
+        Fixtures.person("p-1"),
+        Fixtures.transaction("t1", amount: -50, account: "acc-usd", category: "cat-loan"),
+        Fixtures.debtEntry("d1", amount: 50, currency: "USD", transactionId: "t1"),
+    ]
+
+    private func entry(_ id: String) throws -> DebtEntryDTO {
+        try #require(try store.record(.debtEntry, id: id)).decoded(DebtEntryDTO.self)
+    }
+
+    @Test func linkedAmountEditUpdatesTheEntryAfterTheTransaction() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        try repository.update("t1", .init(amount: -40))
+
+        #expect(try entry("d1").amount == 40)
+        #expect(try queued() == ["update transaction t1", "update debtEntry d1"])
+        let body = try payload(1)
+        #expect(body["amount"] == .money(40))
+        #expect(body["currency"] == .string("USD"))
+        #expect(body["entryDate"] == nil)
+        #expect(body["description"] == nil)
+    }
+
+    @Test func linkedAccountEditMovesTheEntryToTheAccountCurrency() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        try repository.update("t1", .init(accountId: "acc-eur"))
+
+        #expect(try entry("d1").currency == "EUR")
+        #expect(try payload(1)["currency"] == .string("EUR"))
+        #expect(try payload(1)["amount"] == nil)
+    }
+
+    @Test func linkedDateAndDescriptionEditsReachTheEntry() throws {
+        try Fixtures.seed(store, Self.debtRows)
+        let date = Fixtures.date("2026-12-24T00:00:00Z")
+
+        try repository.update("t1", .init(description: "Rent", date: date))
+
+        let updated = try entry("d1")
+        #expect(updated.entryDate == date)
+        #expect(updated.description == "Rent")
+        let body = try payload(1)
+        #expect(body["entryDate"] == .date(date))
+        #expect(body["description"] == .string("Rent"))
+        #expect(body["currency"] == .string("USD"))
+    }
+
+    @Test func linkedCategoryOrTypeEditIsLocked() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        #expect(throws: DebtError.lockedField) {
+            try repository.update("t1", .init(categoryId: "cat-food"))
+        }
+        #expect(throws: DebtError.lockedField) {
+            try repository.update("t1", .init(type: .income, amount: 50))
+        }
+        #expect(try store.changes().isEmpty)
+        #expect(try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self).amount == -50)
+    }
+
+    @Test func linkedEditThatOnlyTouchesOtherFieldsLeavesTheEntryAlone() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        try repository.update("t1", .init(isExcludedFromReports: false))
+
+        #expect(try queued() == ["update transaction t1"])
+    }
+
+    @Test func repaymentEditAboveTheOpenBalanceThrowsAndChangesNothing() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-eur", currency: "EUR"),
+                Fixtures.person("p-1"),
+                Fixtures.debtEntry("d0", kind: .borrowed, amount: 40, currency: "EUR"),
+                Fixtures.transaction("t1", amount: -30, account: "acc-eur", category: "cat-repay"),
+                Fixtures.debtEntry("d1", kind: .repaid, amount: 30, currency: "EUR", transactionId: "t1"),
+            ])
+
+        #expect(throws: DebtError.exceedsBalance(40)) {
+            try repository.update("t1", .init(amount: -45))
+        }
+        #expect(try store.changes().isEmpty)
+        #expect(try entry("d1").amount == 30)
+        #expect(try #require(try store.record(.transaction, id: "t1")).decoded(TransactionDTO.self).amount == -30)
+
+        try repository.update("t1", .init(amount: -40))
+        #expect(try entry("d1").amount == 40)
+    }
+
+    @Test func collectionEditIsCappedInTheNewCurrency() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-usd", currency: "USD"),
+                Fixtures.account("acc-eur", currency: "EUR"),
+                Fixtures.person("p-1"),
+                Fixtures.debtEntry("d0", kind: .lent, amount: 100, currency: "USD"),
+                Fixtures.debtEntry("d2", kind: .lent, amount: 10, currency: "EUR"),
+                Fixtures.transaction("t1", amount: 20, account: "acc-usd", category: "cat-collect"),
+                Fixtures.debtEntry("d1", kind: .collected, amount: 20, currency: "USD", transactionId: "t1"),
+            ])
+
+        #expect(throws: DebtError.exceedsBalance(10)) {
+            try repository.update("t1", .init(accountId: "acc-eur"))
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func linkedLoanAmountIsNotCapped() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        try repository.update("t1", .init(amount: -500))
+
+        #expect(try entry("d1").amount == 500)
+    }
+
+    @Test func linkedEditWhileTheEntryCreateIsUnsentMergesIntoTheCreate() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-eur", currency: "EUR"),
+                Fixtures.category("cat-loan", name: "Loan", type: "expense", isDefault: true),
+                Fixtures.person("p-1"),
+            ])
+        let writer = ChangeWriter(store: store)
+        let debts = DebtRepository(store: store, writer: writer, transactions: repository)
+        let created = try debts.create(
+            kind: .lent, amount: 50, person: .existing("p-1"), settlement: .account("acc-eur"),
+            date: Fixtures.date("2026-12-20T00:00:00Z"), description: "")
+        let transactionId = try #require(created.transactionId)
+
+        try repository.update(transactionId, .init(amount: -40))
+
+        #expect(try queued() == ["create transaction \(transactionId)", "create debtEntry \(created.id)"])
+        #expect(try payload(0)["amount"] == .money(-40))
+        #expect(try payload(1)["amount"] == .money(40))
+        #expect(try payload(1)["currency"] == .string("EUR"))
+        #expect(try entry(created.id).amount == 40)
+    }
+
+    @Test func linkedEditInsideTheCreatingBatchMergesIntoTheCreate() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-eur", currency: "EUR"),
+                Fixtures.category("cat-loan", name: "Loan", type: "expense", isDefault: true),
+                Fixtures.person("p-1"),
+            ])
+        let writer = ChangeWriter(store: store)
+        let debts = DebtRepository(store: store, writer: writer, transactions: repository)
+
+        let created = try writer.batch {
+            let created = try debts.create(
+                kind: .lent, amount: 50, person: .existing("p-1"), settlement: .account("acc-eur"),
+                date: Fixtures.date("2026-12-20T00:00:00Z"), description: "")
+            try repository.update(try #require(created.transactionId), .init(amount: -40))
+            return created
+        }
+
+        #expect(try store.changes().count == 2)
+        #expect(try payload(1)["amount"] == .money(40))
+        #expect(try entry(created.id).amount == 40)
+    }
+
+    @Test func deletingALinkedTransactionDeletesTheEntryFirst() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        try repository.delete("t1")
+
+        #expect(try queued() == ["delete debtEntry d1", "delete transaction t1"])
+        #expect(try store.records(.debtEntry).isEmpty)
+        #expect(try store.records(.transaction).isEmpty)
+    }
+
+    @Test func unlinkedTransactionIgnoresDebtRules() throws {
+        try Fixtures.seed(store, Self.debtRows + [Fixtures.transaction("t2", account: "acc-usd")])
+
+        try repository.update("t2", .init(type: .income, amount: 5, categoryId: "cat-2"))
+        try repository.delete("t2")
+
+        #expect(try queued() == ["delete transaction t2"])
+        #expect(try entry("d1").amount == 50)
+    }
+
     @Test(arguments: ["0.1", "12345678901.23", "-9999999999999.99"])
     func createPayloadSendsAmountAsExactJSONNumber(text: String) throws {
         let amount = try #require(Decimal(string: text))

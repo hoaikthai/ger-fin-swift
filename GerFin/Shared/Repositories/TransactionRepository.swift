@@ -84,6 +84,12 @@ final class TransactionRepository {
             throw RepositoryError.notFound
         }
         var row = try record.decoded(TransactionDTO.self)
+        let linkedEntry = try linkedEntry(of: id)
+        if linkedEntry != nil,
+            edit.type.map({ $0 != row.type }) == true || edit.categoryId.map({ $0 != row.categoryId }) == true
+        {
+            throw DebtError.lockedField
+        }
         var changes: [String: JSONValue] = [:]
         if let type = edit.type {
             row.type = type
@@ -129,12 +135,60 @@ final class TransactionRepository {
         case nil:
             break
         }
-        try writer.update(
-            row, changes: .object(changes), mergesIntoCreate: !linksPendingEvent, requeuesAtEnd: linksPendingEvent)
+        let entryUpdate = try linkedEntry.flatMap { try entryUpdate(of: $0, to: row, edit: edit) }
+        try writer.batch {
+            try writer.update(
+                row, changes: .object(changes), mergesIntoCreate: !linksPendingEvent,
+                requeuesAtEnd: linksPendingEvent)
+            if let entryUpdate { try writer.update(entryUpdate.entry, changes: entryUpdate.changes) }
+        }
     }
 
     func delete(_ id: String) throws {
-        try writer.delete(.transaction, id: id)
+        let linkedEntry = try linkedEntry(of: id)
+        try writer.batch {
+            if let linkedEntry { try writer.delete(.debtEntry, id: linkedEntry.id) }
+            try writer.delete(.transaction, id: id)
+        }
+    }
+
+    private func linkedEntry(of transactionId: String) throws -> DebtEntryDTO? {
+        try store.records(.debtEntry)
+            .compactMap { try? $0.decoded(DebtEntryDTO.self) }
+            .first { $0.transactionId == transactionId }
+    }
+
+    private func entryUpdate(
+        of entry: DebtEntryDTO, to row: TransactionDTO, edit: Edit
+    ) throws -> (entry: DebtEntryDTO, changes: JSONValue)? {
+        guard edit.amount != nil || edit.accountId != nil || edit.date != nil || edit.description != nil else {
+            return nil
+        }
+        var entry = entry
+        if let account = try store.record(.account, id: row.accountId).flatMap({ try? $0.decoded(AccountDTO.self) }) {
+            entry.currency = account.currency
+        }
+        var changes: [String: JSONValue] = ["currency": .string(entry.currency)]
+        if edit.amount != nil {
+            entry.amount = abs(row.amount)
+            changes["amount"] = .money(entry.amount)
+        }
+        if edit.date != nil {
+            entry.entryDate = row.transactionDate
+            changes["entryDate"] = .date(entry.entryDate)
+        }
+        if edit.description != nil {
+            entry.description = row.description
+            changes["description"] = .string(entry.description)
+        }
+        if entry.kind == .collected || entry.kind == .repaid {
+            let entries = try store.records(.debtEntry).compactMap { try? $0.decoded(DebtEntryDTO.self) }
+            let open = DebtBalances.open(
+                personId: entry.personId, currency: entry.currency, entries: entries, excluding: entry.id)
+            let owed = max(Decimal(-entry.kind.sign) * open, 0)
+            if entry.amount > owed { throw DebtError.exceedsBalance(owed) }
+        }
+        return (entry, .object(changes))
     }
 
     /// Two linked legs (source expense, destination income) sent as one `POST /transfers`.
