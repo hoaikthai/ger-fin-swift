@@ -228,6 +228,42 @@ struct LocalReaderTests {
         #expect(try reader.events().map(\.id) == ["e1"])
     }
 
+    @Test func peopleReturnsLivePeopleOnly() throws {
+        try Fixtures.seed(store, [Fixtures.person("p1"), Fixtures.person("p2", name: "Ben")])
+        try writer.delete(.person, id: "p2")
+
+        #expect(try reader.people().map(\.id) == ["p1"])
+    }
+
+    @Test func debtEntriesAreNewestFirstAndFilterByPerson() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.debtEntry("old", person: "p1", date: "2026-10-01T09:00:00Z"),
+                Fixtures.debtEntry("new", person: "p1", date: "2026-10-09T09:00:00Z"),
+                Fixtures.debtEntry("other", person: "p2", date: "2026-10-05T09:00:00Z"),
+            ])
+
+        #expect(try reader.debtEntries().map(\.id) == ["new", "other", "old"])
+        #expect(try reader.debtEntries(personId: "p1").map(\.id) == ["new", "old"])
+    }
+
+    @Test func debtEntryIsFoundByTransactionId() throws {
+        try Fixtures.seed(
+            store, [Fixtures.debtEntry("d1", transactionId: "t1"), Fixtures.debtEntry("d2", transactionId: nil)])
+
+        #expect(try reader.debtEntry(transactionId: "t1")?.id == "d1")
+        #expect(try reader.debtEntry(transactionId: "missing") == nil)
+    }
+
+    @Test func locallyDeletedDebtEntriesAreHidden() throws {
+        try Fixtures.seed(store, [Fixtures.debtEntry("d1", transactionId: "t1"), Fixtures.debtEntry("d2")])
+        try writer.delete(.debtEntry, id: "d1")
+
+        #expect(try reader.debtEntries().map(\.id) == ["d2"])
+        #expect(try reader.debtEntry(transactionId: "t1") == nil)
+    }
+
     @Test func transactionsForEventReturnsOnlyLinkedRows() throws {
         try Fixtures.seed(
             store,

@@ -54,6 +54,20 @@ final class LocalReader {
         decodable(try store.records(.event), as: EventDTO.self)
     }
 
+    func people() throws -> [PersonDTO] {
+        decodable(try store.records(.person), as: PersonDTO.self)
+    }
+
+    func debtEntries(personId: String? = nil) throws -> [DebtEntryDTO] {
+        decodable(try store.records(.debtEntry), as: DebtEntryDTO.self)
+            .filter { personId == nil || $0.personId == personId }
+            .sorted { $0.entryDate > $1.entryDate }
+    }
+
+    func debtEntry(transactionId: String) throws -> DebtEntryDTO? {
+        try debtEntries().first { $0.transactionId == transactionId }
+    }
+
     func transactions(eventId: String) throws -> [TransactionDTO] {
         guard try store.transactionKeysReady() else {
             return decodable(try store.records(.transaction), as: TransactionDTO.self).filter { $0.eventId == eventId }
