@@ -1,0 +1,67 @@
+import XCTest
+
+final class DebtFlowTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestStubAPI", "-uiTestSignedIn"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func row(_ app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'debts.row.' AND label CONTAINS %@", text))
+            .firstMatch
+    }
+
+    @MainActor
+    func testCreateLoanAndRecordPartialRepayment() {
+        let app = launch()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let entry = app.buttons["more.debts"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Debts & loans"].waitForExistence(timeout: 5))
+
+        app.buttons["debts.add"].tap()
+        let amount = app.textFields["debts.form.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("100000")
+        let person = app.textFields["debts.form.person"]
+        person.tap()
+        person.typeText("Lan")
+        let save = app.buttons["debts.form.save"]
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: save)
+        waitForExpectations(timeout: 5)
+
+        let lan = row(app, containing: "Lan")
+        XCTAssertTrue(lan.waitForExistence(timeout: 5))
+        XCTAssertTrue(lan.label.contains("100,000"))
+        XCTAssertTrue(app.staticTexts["They owe you"].exists)
+
+        lan.staticTexts["Lan"].tap()
+        let repayment = app.textFields["debts.repayment.amount"]
+        XCTAssertTrue(repayment.waitForExistence(timeout: 5))
+        repayment.tap()
+        repayment.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10))
+        repayment.typeText("40000")
+        let saveRepayment = app.buttons["debts.repayment.save"]
+        XCTAssertTrue(saveRepayment.isEnabled)
+        saveRepayment.tap()
+
+        let updated = NSPredicate(format: "label CONTAINS '60,000'")
+        expectation(for: updated, evaluatedWith: row(app, containing: "Lan"))
+        waitForExpectations(timeout: 5)
+    }
+}

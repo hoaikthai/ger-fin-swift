@@ -89,20 +89,35 @@ extension StubAPIClient {
               {"id":"cat-coffee","name":"Coffee","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2615}"},
               {"id":"cat-freelance","name":"Freelance","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4BB}"},
               {"id":"cat-transfer-out","name":"Outgoing transfer","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2197}\#u{FE0F}"},
-              {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2199}\#u{FE0F}"}
+              {"id":"cat-transfer-in","name":"Incoming transfer","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{2199}\#u{FE0F}"},
+              {"id":"cat-loan","name":"Loan","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4B8}"},
+              {"id":"cat-debt-repayment","name":"Debt repayment","type":"expense","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4B3}"},
+              {"id":"cat-debt","name":"Debt","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F91D}"},
+              {"id":"cat-loan-collection","name":"Loan collection","type":"income","isDefault":true,"userId":null,"parentId":null,"icon":"\#u{1F4B0}"}
             ],
             "transactions": [
               {"id":"t1","type":"income","amount":8500000,"description":"Salary Payment","categoryId":"cat-salary","accountId":"acc-main","transactionDate":"2026-10-05T09:00:00Z"},
               {"id":"t2","type":"expense","amount":-450000,"description":"Grocery Shopping","categoryId":"cat-food","accountId":"acc-main","transactionDate":"2026-10-04T09:00:00Z","eventId":"ev-trip"},
               {"id":"t3","type":"expense","amount":-850000,"description":"Electric Bill","categoryId":"cat-utilities","accountId":"acc-main","transactionDate":"2026-10-03T09:00:00Z","eventId":"ev-trip"},
               {"id":"t4","type":"expense","amount":-75000,"description":"Coffee Shop","categoryId":"cat-coffee","accountId":"acc-main","transactionDate":"2026-10-03T08:00:00Z","isExcludedFromReports":true},
-              {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"}
+              {"id":"t5","type":"income","amount":1200000,"description":"Freelance Project","categoryId":"cat-freelance","accountId":"acc-main","transactionDate":"2026-10-02T09:00:00Z"},
+              {"id":"t-loan-anna","type":"expense","amount":-500000,"description":"Loan to Anna","categoryId":"cat-loan","accountId":"acc-main","transactionDate":"2026-10-01T09:00:00Z","isExcludedFromReports":true},
+              {"id":"t-collect-anna","type":"income","amount":200000,"description":"Anna repaid you","categoryId":"cat-loan-collection","accountId":"acc-main","transactionDate":"2026-10-02T10:00:00Z","isExcludedFromReports":true}
             ],
             "budgets": [{"id":"b1","seriesId":"s1","categoryId":null,"periodType":"monthly","periodStart":"2026-10-01T00:00:00Z","periodEnd":"2026-10-31T00:00:00Z","amount":8000000,"currency":"VND","carriedOver":0,"rollover":false,"isRepeating":true,"isActive":true}],
             "recurringTransactions": [],
             "events": [
               {"id":"ev-trip","name":"Autumn trip","startDate":"2026-10-01T00:00:00Z","endDate":"2026-10-09T00:00:00Z","isArchived":false,"icon":"\#u{1F342}"},
               {"id":"ev-summer","name":"Summer holiday","startDate":"2026-07-01T00:00:00Z","endDate":"2026-07-14T00:00:00Z","isArchived":true,"icon":"\#u{1F3D6}\#u{FE0F}"}
+            ],
+            "people": [
+              {"id":"person-anna","name":"Anna"},
+              {"id":"person-minh","name":"Minh"}
+            ],
+            "debtEntries": [
+              {"id":"debt-anna-lent","personId":"person-anna","kind":"lent","amount":500000,"currency":"VND","entryDate":"2026-10-01T09:00:00Z","description":"Loan to Anna","transactionId":"t-loan-anna"},
+              {"id":"debt-anna-collected","personId":"person-anna","kind":"collected","amount":200000,"currency":"VND","entryDate":"2026-10-02T10:00:00Z","description":"Anna repaid you","transactionId":"t-collect-anna"},
+              {"id":"debt-minh-borrowed","personId":"person-minh","kind":"borrowed","amount":300000,"currency":"VND","entryDate":"2026-10-03T09:00:00Z","description":"Borrowed from Minh"}
             ],
             "userSettings": [{"id":"settings-demo","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND","defaultAccountId":null,"hiddenCategoryIds":[],"firstWeekday":0}]
           },

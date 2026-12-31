@@ -13,6 +13,17 @@ struct StubAPIClientTests {
         _ = try await api.send(Endpoints.register(email: "a@b.co", password: "secret12", name: PersonName(fullName: "A")))
     }
 
+    @Test func demoFeedDecodesPeopleAndDebtEntries() throws {
+        let demo = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(StubAPIClient.demoSyncJSON.utf8))
+        #expect(demo.changes.people.map(\.name) == ["Anna", "Minh"])
+        #expect(demo.changes.debtEntries.count == 3)
+        let linked = Set(demo.changes.debtEntries.compactMap(\.transactionId))
+        #expect(linked.isSubset(of: Set(demo.changes.transactions.map(\.id))))
+        let debtCategories: Set = ["Loan", "Debt repayment", "Debt", "Loan collection"]
+        let defaults = demo.changes.categories.filter { $0.isDefault && debtCategories.contains($0.name) }
+        #expect(defaults.count == 4)
+    }
+
     @Test func demoImportPreviewMatchesDemoAccount() async throws {
         let api = StubAPIClient()
         let demo = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(StubAPIClient.demoSyncJSON.utf8))
@@ -111,7 +122,7 @@ struct StubAPIClientTests {
         let api = StubAPIClient()
         let page = try await api.send(Endpoints.syncChanges(cursor: 0))
         #expect(page.hasMore == false)
-        #expect(page.changes.transactions.count == 5)
+        #expect(page.changes.transactions.count == 7)
         #expect(page.changes.events.count == 2)
         #expect(page.changes.events.filter(\.isArchived).count == 1)
         #expect(page.changes.transactions.contains { $0.eventId != nil })
@@ -120,7 +131,7 @@ struct StubAPIClientTests {
         let store = try await MainActor.run { try LocalStore(inMemory: true) }
         try await MainActor.run {
             try DemoData.seed(store, now: .now)
-            #expect(try store.records(.transaction).count == 5)
+            #expect(try store.records(.transaction).count == 7)
             #expect(try store.records(.event).count == 2)
             #expect(try store.state().ownerUserId == "demo-user")
         }
