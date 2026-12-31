@@ -228,6 +228,56 @@ final class ShortcutTransactionServiceTests {
         #expect(outcome.0.id == outcome.0.id.lowercased())
     }
 
+    @Test func descriptionLimitsUnicodeScalarsAtClusterBoundaries() {
+        let original = ParsedAmount(amount: Decimal(string: "12.5")!, currency: "USD")
+        let suffix = " · 12.50 USD"
+        let accented = String(repeating: "e\u{0301}", count: 300)
+        let withSuffix = ShortcutTransactionService.description(base: accented, original: original)
+        #expect(withSuffix.unicodeScalars.count <= 255)
+        #expect(withSuffix.hasSuffix(suffix))
+        let head = String(withSuffix.unicodeScalars.dropLast(suffix.unicodeScalars.count))
+        #expect(head.unicodeScalars.count % 2 == 0)
+        #expect(head.unicodeScalars.last == "\u{0301}")
+        #expect(head.unicodeScalars.count == 242)
+        let plain = ShortcutTransactionService.description(base: accented, original: nil)
+        #expect(plain.unicodeScalars.count == 254)
+        #expect(plain.unicodeScalars.last == "\u{0301}")
+        let family = "👨‍👩‍👧‍👦"
+        let emoji = ShortcutTransactionService.description(
+            base: String(repeating: family, count: 50), original: original)
+        #expect(emoji.unicodeScalars.count <= 255)
+        #expect(emoji.hasSuffix(suffix))
+        let emojiHead = String(emoji.unicodeScalars.dropLast(suffix.unicodeScalars.count))
+        #expect(emojiHead == String(repeating: family, count: 34))
+    }
+
+    @Test func applePayMerchantWhitespaceIsCollapsed() throws {
+        let outcome = try #require(added(try service().add(applePay(merchant: "  HIGHLANDS\n\nCOFFEE   Q1 "))))
+        #expect(outcome.0.description == "HIGHLANDS COFFEE Q1")
+    }
+
+    @Test func zeroRateCountsAsMissing() throws {
+        try store.setRates(["USD": 1, "VND": 0, "EUR": 0])
+        #expect(throws: ShortcutError.missingRate("VND")) {
+            try self.service().add(self.applePay("$12.50", merchant: "APPLE.COM"))
+        }
+        try store.setRates(["USD": 1, "VND": 25000, "EUR": 0])
+        #expect(throws: ShortcutError.missingRate("EUR")) {
+            try self.service().add(self.applePay("€5.00", merchant: "SHOP"))
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
+    @Test func convertedAmountRoundingToZeroFails() throws {
+        try Fixtures.seed(store, [Fixtures.account("acc-usd", currency: "USD")])
+        #expect(throws: ShortcutError.noAmount) {
+            try self.service().add(
+                ShortcutRequest(
+                    source: .applePay(amountText: "1 ₫", merchant: "PHO"), accountId: "acc-usd", categoryId: nil))
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
     @Test func descriptionKeepsSuffixWhole() {
         let original = ParsedAmount(amount: Decimal(string: "12.5")!, currency: "USD")
         #expect(ShortcutTransactionService.description(base: "APPLE.COM", original: original) == "APPLE.COM · 12.50 USD")

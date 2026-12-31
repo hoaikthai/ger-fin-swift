@@ -47,10 +47,7 @@ final class ShortcutTransactionService {
             amount = try convert(parsed, to: accountCurrency, rates: rates)
             original = ParsedAmount(amount: parsed.amount, currency: parsed.currency)
         }
-        let duplicate = recent.duplicate(accountId: account.id, type: parsed.type, amount: amount) { id in
-            (try? self.reader.transaction(id: id)) != nil
-        }
-        if let duplicate, let existing = try reader.transaction(id: duplicate.transactionId) {
+        if let existing = try duplicate(accountId: account.id, type: parsed.type, amount: amount) {
             return .alreadyAdded(existing)
         }
         let category = try category(for: request.categoryId, type: parsed.type, text: parsed.text)
@@ -67,7 +64,32 @@ final class ShortcutTransactionService {
 
     static func description(base: String, original: ParsedAmount?) -> String {
         let suffix = original.map { " · \(formatted($0.amount, currency: $0.currency)) \($0.currency)" } ?? ""
-        return String(base.prefix(max(0, descriptionLimit - suffix.count))) + suffix
+        var room = descriptionLimit - suffix.unicodeScalars.count
+        var head = ""
+        for character in base {
+            let size = character.unicodeScalars.count
+            guard size <= room else { break }
+            head.append(character)
+            room -= size
+        }
+        return head + suffix
+    }
+
+    private func duplicate(accountId: String, type: TransactionType, amount: Decimal) throws -> TransactionDTO? {
+        var live: [String: TransactionDTO] = [:]
+        var readError: (any Error)?
+        let entry = recent.duplicate(accountId: accountId, type: type, amount: amount) { id in
+            do {
+                guard let row = try self.reader.transaction(id: id) else { return false }
+                live[id] = row
+                return true
+            } catch {
+                readError = error
+                return false
+            }
+        }
+        if let readError { throw readError }
+        return entry.flatMap { live[$0.transactionId] }
     }
 
     private static func formatted(_ amount: Decimal, currency: String) -> String {
@@ -81,7 +103,7 @@ final class ShortcutTransactionService {
         case .applePay(let amountText, let merchant):
             guard let parsed = ShortcutAmountParser.parse(amountText, defaultCurrency: currency, knownCurrencies: known)
             else { throw ShortcutError.noAmount }
-            let name = merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let name = merchant.map(Self.collapsed) ?? ""
             return Parsed(
                 amount: parsed.amount, currency: parsed.currency, type: .expense, text: name,
                 base: name.isEmpty ? String(localized: "shortcuts.applePay.defaultDescription") : name)
@@ -90,19 +112,23 @@ final class ShortcutTransactionService {
             case .failure(let failure):
                 throw ShortcutError(failure)
             case .success(let parsed):
-                let collapsed = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 return Parsed(
-                    amount: parsed.amount, currency: parsed.currency, type: parsed.type, text: text, base: collapsed)
+                    amount: parsed.amount, currency: parsed.currency, type: parsed.type, text: text,
+                    base: Self.collapsed(text))
             }
         }
     }
 
+    private static func collapsed(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     private func convert(_ parsed: Parsed, to currency: String, rates: [String: Double]) throws -> Decimal {
-        guard let converted = CurrencyConverter(rates: rates).convert(parsed.amount, from: parsed.currency, to: currency)
-        else {
-            let missing = [parsed.currency, currency].first { $0 != "USD" && (rates[$0] ?? 0) == 0 }
-            throw ShortcutError.missingRate(missing ?? parsed.currency)
+        if let missing = [parsed.currency, currency].first(where: { $0 != "USD" && (rates[$0] ?? 0) == 0 }) {
+            throw ShortcutError.missingRate(missing)
         }
+        guard let converted = CurrencyConverter(rates: rates).convert(parsed.amount, from: parsed.currency, to: currency)
+        else { throw ShortcutError.missingRate(parsed.currency) }
         var value = converted
         var rounded = Decimal()
         NSDecimalRound(&rounded, &value, AmountInput.isWholeOnly(currency: currency) ? 0 : 2, .plain)
