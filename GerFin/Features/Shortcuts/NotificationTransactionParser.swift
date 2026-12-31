@@ -1,0 +1,208 @@
+import Foundation
+
+struct ParsedNotification: Equatable, Sendable {
+    let amount: Decimal
+    let currency: String
+    let type: TransactionType
+}
+
+enum NotificationTransactionParser {
+    enum Failure: Error, Equatable {
+        case noAmount
+        case severalAmounts
+        case noDirection
+        case conflictingDirection
+    }
+
+    private struct Candidate {
+        let value: Decimal?
+        let currency: String
+        let sign: TransactionType?
+        let start: Int
+    }
+
+    private static let symbols: Set<Character> = ["₫", "đ", "Đ", "$", "€"]
+    private static let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}"]
+    private static let balanceMarkers: [[String]] = [["so", "du"], ["sd"], ["balance"], ["bal"]]
+    private static let incomeWords: [[String]] = [
+        ["credit"], ["ghi", "co"], ["nhan"], ["received"], ["tien", "vao"],
+    ]
+    private static let expenseWords: [[String]] = [
+        ["debit"], ["ghi", "no"], ["thanh", "toan"], ["chi"], ["payment"], ["tien", "ra"], ["purchase"],
+    ]
+
+    static func parse(
+        _ text: String, defaultCurrency: String, knownCurrencies: Set<String>
+    ) -> Result<ParsedNotification, Failure> {
+        let chars = Array(text)
+        let candidates = candidates(in: chars, defaultCurrency: defaultCurrency.uppercased(), known: knownCurrencies)
+            .filter { !isBalance(String(chars[..<$0.start])) }
+        guard !candidates.isEmpty, candidates.allSatisfy({ $0.value != nil }) else { return .failure(.noAmount) }
+        let first = candidates[0]
+        guard candidates.allSatisfy({ $0.value == first.value && $0.currency == first.currency }),
+            let amount = first.value
+        else { return .failure(.severalAmounts) }
+        let signs = Set(candidates.compactMap(\.sign))
+        if signs.count > 1 { return .failure(.conflictingDirection) }
+        if let sign = signs.first {
+            return .success(ParsedNotification(amount: amount, currency: first.currency, type: sign))
+        }
+        switch direction(in: text) {
+        case .success(let type):
+            return .success(ParsedNotification(amount: amount, currency: first.currency, type: type))
+        case .failure(let failure):
+            return .failure(failure)
+        }
+    }
+
+    private static func candidates(in chars: [Character], defaultCurrency: String, known: Set<String>)
+        -> [Candidate]
+    {
+        var result: [Candidate] = []
+        var index = 0
+        while index < chars.count {
+            guard isDigit(chars[index]), index == 0 || !isAlphanumeric(chars[index - 1]) || isSymbol(chars, at: index - 1)
+            else {
+                index += 1
+                continue
+            }
+            let end = runEnd(in: chars, from: index)
+            defer { index = end }
+            let before = markerBefore(in: chars, at: index, known: known)
+            let after = markerAfter(in: chars, at: end, known: known)
+            if after == nil, end < chars.count, chars[end].isLetter { continue }
+            if before.marker == nil, index > 0, chars[index - 1].isLetter { continue }
+            guard before.marker != nil || after != nil || before.sign != nil else { continue }
+            let digits = String(chars[index..<end])
+            if let first = before.marker, let second = after, first != second {
+                result.append(Candidate(value: nil, currency: first, sign: before.sign, start: before.start))
+                continue
+            }
+            let currency = before.marker ?? after ?? defaultCurrency
+            let value = ShortcutAmountParser.number(digits, currency: currency)
+            result.append(Candidate(value: value, currency: currency, sign: before.sign, start: before.start))
+        }
+        return result
+    }
+
+    private static func runEnd(in chars: [Character], from start: Int) -> Int {
+        var end = start
+        while end < chars.count, isDigit(chars[end]) { end += 1 }
+        while end < chars.count {
+            if chars[end] == "." || chars[end] == ",", end + 1 < chars.count, isDigit(chars[end + 1]) {
+                end += 1
+                while end < chars.count, isDigit(chars[end]) { end += 1 }
+            } else if spaces.contains(chars[end]), end + 3 < chars.count,
+                chars[(end + 1)...(end + 3)].allSatisfy(isDigit),
+                end + 4 == chars.count || !isDigit(chars[end + 4])
+            {
+                end += 4
+            } else {
+                break
+            }
+        }
+        return end
+    }
+
+    private static func markerBefore(in chars: [Character], at index: Int, known: Set<String>) -> (
+        marker: String?, sign: TransactionType?, start: Int
+    ) {
+        if let sign = sign(in: chars, at: index - 1) { return (nil, sign, index - 1) }
+        var position = index
+        if position > 0, spaces.contains(chars[position - 1]) { position -= 1 }
+        var marker: String?
+        if isSymbol(chars, at: position - 1) {
+            marker = CurrencyMarkers.code(for: String(chars[position - 1]), known: known)
+            position -= 1
+        } else {
+            var wordStart = position
+            while wordStart > 0, chars[wordStart - 1].isLetter { wordStart -= 1 }
+            let word = String(chars[wordStart..<position])
+            if !word.isEmpty, wordStart == 0 || !isAlphanumeric(chars[wordStart - 1]),
+                let code = CurrencyMarkers.code(for: word, known: known)
+            {
+                marker = code
+                position = wordStart
+            }
+        }
+        guard let marker else { return (nil, nil, index) }
+        if let sign = sign(in: chars, at: position - 1) { return (marker, sign, position - 1) }
+        return (marker, nil, position)
+    }
+
+    private static func markerAfter(in chars: [Character], at end: Int, known: Set<String>) -> String? {
+        var position = end
+        if position < chars.count, spaces.contains(chars[position]) { position += 1 }
+        guard position < chars.count else { return nil }
+        if symbols.contains(chars[position]), position + 1 == chars.count || !isAlphanumeric(chars[position + 1]) {
+            return CurrencyMarkers.code(for: String(chars[position]), known: known)
+        }
+        var wordEnd = position
+        while wordEnd < chars.count, chars[wordEnd].isLetter { wordEnd += 1 }
+        guard wordEnd > position, wordEnd == chars.count || !isAlphanumeric(chars[wordEnd]) else { return nil }
+        return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known)
+    }
+
+    private static func sign(in chars: [Character], at index: Int) -> TransactionType? {
+        guard index >= 0, chars[index] == "+" || chars[index] == "-",
+            index == 0 || !isAlphanumeric(chars[index - 1])
+        else { return nil }
+        return chars[index] == "+" ? .income : .expense
+    }
+
+    private static func isSymbol(_ chars: [Character], at index: Int) -> Bool {
+        guard index >= 0, symbols.contains(chars[index]) else { return false }
+        return index == 0 || !chars[index - 1].isLetter
+    }
+
+    private static func isBalance(_ prefix: String) -> Bool {
+        let words = words(in: TextFolding.fold(prefix)).map(\.word)
+        return balanceMarkers.contains { marker in
+            (max(0, words.count - 3)..<words.count).contains { end in
+                end - marker.count + 1 >= 0 && Array(words[(end - marker.count + 1)...end]) == marker
+            }
+        }
+    }
+
+    private static func direction(in text: String) -> Result<TransactionType, Failure> {
+        let tokens = words(in: TextFolding.fold(text))
+        let words = tokens.map(\.word)
+        func found(_ phrases: [[String]]) -> Bool {
+            phrases.contains { phrase in
+                guard words.count >= phrase.count else { return false }
+                return (0...(words.count - phrase.count)).contains { start in
+                    Array(words[start..<(start + phrase.count)]) == phrase && !isCardName(tokens, at: start)
+                }
+            }
+        }
+        switch (found(incomeWords), found(expenseWords)) {
+        case (true, true): return .failure(.conflictingDirection)
+        case (true, false): return .success(.income)
+        case (false, true): return .success(.expense)
+        case (false, false): return .failure(.noDirection)
+        }
+    }
+
+    private static func isCardName(_ tokens: [(word: String, raw: String)], at index: Int) -> Bool {
+        guard tokens[index].word == "credit" || tokens[index].word == "debit", index + 1 < tokens.count else {
+            return false
+        }
+        let next = tokens[index + 1]
+        return next.word == "card" || next.raw.hasPrefix("*")
+    }
+
+    private static func words(in folded: String) -> [(word: String, raw: String)] {
+        folded.split(whereSeparator: \.isWhitespace).compactMap { raw in
+            let word = raw.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+            return word.isEmpty ? nil : (word, String(raw))
+        }
+    }
+
+    private static func isDigit(_ character: Character) -> Bool {
+        character.isASCII && character.isNumber
+    }
+
+    private static func isAlphanumeric(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber
+    }
+}
