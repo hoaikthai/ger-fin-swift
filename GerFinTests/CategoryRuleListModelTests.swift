@@ -65,6 +65,18 @@ struct CategoryRuleListModelTests {
         #expect(deleted.categoryType == nil)
     }
 
+    @Test func flagsRulesWithSystemCategory() throws {
+        try seed(
+            categories + [
+                Fixtures.category("loan", name: DebtKind.lent.categoryName, isDefault: true),
+                Fixtures.categoryRule("r1", keyword: "GRAB", categoryId: "taxi"),
+                Fixtures.categoryRule("r2", keyword: "LOAN", categoryId: "loan"),
+            ])
+
+        let broken = Dictionary(uniqueKeysWithValues: model.rows.map { ($0.id, $0.isBroken) })
+        #expect(broken == ["r1": false, "r2": true])
+    }
+
     @Test func readsFallbacksFromSettings() throws {
         var settings = Fixtures.settings()
         settings.ruleExpenseCategoryId = "food"

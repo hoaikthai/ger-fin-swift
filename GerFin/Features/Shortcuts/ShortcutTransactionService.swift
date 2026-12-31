@@ -138,23 +138,21 @@ final class ShortcutTransactionService {
 
     private func category(for explicitId: String?, type: TransactionType, text: String) throws -> CategoryDTO {
         let hidden = try reader.hiddenCategoryIds()
-        let visible = try reader.all(CategoryDTO.self).filter { !hidden.contains($0.id) }
+        let usable = CategoryRuleChoices.usable(try reader.all(CategoryDTO.self), hiddenIds: hidden)
         if let explicitId {
-            guard let category = visible.first(where: { $0.id == explicitId }) else { throw ShortcutError.noCategory }
+            guard let category = usable.first(where: { $0.id == explicitId }) else { throw ShortcutError.noCategory }
             guard category.type == type.rawValue else { throw ShortcutError.categoryTypeMismatch }
             return category
         }
         if let rule = CategoryRuleMatcher.match(
-            text: text, type: type, rules: try reader.categoryRules(), categories: visible, hiddenIds: hidden),
-            let category = visible.first(where: { $0.id == rule.categoryId })
+            text: text, type: type, rules: try reader.categoryRules(), categories: usable, hiddenIds: hidden),
+            let category = usable.first(where: { $0.id == rule.categoryId })
         {
             return category
         }
         let settings = try reader.settings()
         let fallbackId = type == .expense ? settings?.ruleExpenseCategoryId : settings?.ruleIncomeCategoryId
-        guard
-            let category = CategoryRuleChoices.fallback(
-                fallbackId, type: type, in: CategoryRuleChoices.usable(visible, hiddenIds: hidden))
+        guard let category = CategoryRuleChoices.fallback(fallbackId, type: type, in: usable)
         else { throw ShortcutError.noCategory }
         return category
     }

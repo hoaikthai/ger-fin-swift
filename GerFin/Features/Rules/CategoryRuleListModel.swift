@@ -37,6 +37,8 @@ final class CategoryRuleListModel {
             let categories = try reader.all(CategoryDTO.self)
             let hiddenIds = try reader.hiddenCategoryIds()
             let byId = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let usable = CategoryRuleChoices.usable(categories, hiddenIds: hiddenIds)
+            let usableIds = Set(usable.map(\.id))
             let loaded = try reader.categoryRules()
             rows =
                 loaded
@@ -46,11 +48,11 @@ final class CategoryRuleListModel {
                         id: rule.id, keyword: rule.keyword, categoryName: category?.name ?? String(localized: "rules.deleted"),
                         categoryIcon: category.map(EmojiIcon.category),
                         categoryType: category.flatMap { TransactionType(rawValue: $0.type) },
-                        isBroken: category == nil || hiddenIds.contains(rule.categoryId))
+                        isBroken: !usableIds.contains(rule.categoryId))
                 }
                 .sorted { $0.keyword.localizedCaseInsensitiveCompare($1.keyword) == .orderedAscending }
             storedRules = loaded
-            usableCategories = CategoryRuleChoices.usable(categories, hiddenIds: hiddenIds)
+            usableCategories = usable
             let row = try reader.settings()
             expenseFallback = CategoryRuleChoices.fallback(
                 row?.ruleExpenseCategoryId, type: .expense, in: usableCategories)
