@@ -173,10 +173,37 @@ struct NotificationTransactionParserTests {
     }
 
     @Test func doesNotJoinReferenceNumberToAmount() {
-        #expect(parse("Thanh toan REF 123 50,000 VND") == parsed("50000", "VND", .expense))
+        #expect(parse("Thanh toan REF 123 50,000 VND") == .failure(.noAmount))
     }
 
     @Test func creditCardNameIsNotADirection() {
         #expect(parse("Credit card *1234 payment 100 USD") == parsed("100", "USD", .expense))
+    }
+
+    @Test(arguments: ["Thanh toan 1 234 567 VND", "Payment 1 234,56 €", "Debit 5 000 250 đ"])
+    func failsOnAmountSplitBySpaces(text: String) {
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test(arguments: [
+        "TK 1903xxxx789 100,000 VND ND thanh toan tien nha",
+        "TK 1903xxxx789 100,000 VND ND : thanh toan tien nha",
+        "TK 1903xxxx789 100,000 VND. ND: thanh toan tien nha",
+    ])
+    func bareNdStartsMemo(text: String) {
+        #expect(parse(text) == .failure(.noDirection))
+    }
+
+    @Test func signedAmountWithMemoAfterBareNd() {
+        let text = "TK 1903xxxx789 -100,000 VND ND thanh toan tien nha ghi co"
+        #expect(parse(text) == parsed("100000", "VND", .expense))
+    }
+
+    @Test func failsOnUnknownCurrencyAfterSeveralSpaces() {
+        #expect(parse("-50  GBP") == .failure(.noAmount))
+    }
+
+    @Test func failsAfterMaskedAccountGroupOfDigits() {
+        #expect(parse("Thanh toan TK 1903 xxxx 789 100,000 VND") == .failure(.noAmount))
     }
 }

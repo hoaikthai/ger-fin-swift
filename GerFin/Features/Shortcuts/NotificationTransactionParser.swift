@@ -75,7 +75,9 @@ enum NotificationTransactionParser {
             if before.marker == nil, index > 0, chars[index - 1].isLetter { continue }
             guard before.marker != nil || after != nil || before.sign != nil else { continue }
             let digits = String(chars[index..<end])
-            if before.sign != nil, after == nil, hasUnknownCode(in: chars, at: end, known: known) {
+            if followsDigitAcrossSpaces(chars, at: index)
+                || (before.sign != nil && after == nil && hasUnknownCode(in: chars, at: end, known: known))
+            {
                 result.append(Candidate(value: nil, currency: defaultCurrency, sign: before.sign, start: before.start))
                 continue
             }
@@ -143,9 +145,18 @@ enum NotificationTransactionParser {
         return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known)
     }
 
+    private static func followsDigitAcrossSpaces(_ chars: [Character], at index: Int) -> Bool {
+        var position = index
+        while position > 0, spaces.contains(chars[position - 1]) { position -= 1 }
+        guard position < index, position > 0, isDigit(chars[position - 1]) else { return false }
+        var tokenStart = position
+        while tokenStart > 0, !chars[tokenStart - 1].isWhitespace { tokenStart -= 1 }
+        return chars[tokenStart..<position].allSatisfy { isDigit($0) || $0 == "." || $0 == "," }
+    }
+
     private static func hasUnknownCode(in chars: [Character], at end: Int, known: Set<String>) -> Bool {
         var position = end
-        if position < chars.count, spaces.contains(chars[position]) { position += 1 }
+        while position < chars.count, spaces.contains(chars[position]) { position += 1 }
         var wordEnd = position
         while wordEnd < chars.count, chars[wordEnd].isASCII, chars[wordEnd].isLetter { wordEnd += 1 }
         guard wordEnd - position == 3, wordEnd == chars.count || !isAlphanumeric(chars[wordEnd]) else { return false }
@@ -194,7 +205,7 @@ enum NotificationTransactionParser {
 
     private static func beforeMemo(_ tokens: [(word: String, raw: String)]) -> [(word: String, raw: String)] {
         let memo = tokens.indices.first { index in
-            tokens[index].raw.hasPrefix("nd:") || tokens[index].word == "ref"
+            tokens[index].raw.hasPrefix("nd:") || tokens[index].word == "nd" || tokens[index].word == "ref"
                 || (tokens[index].word == "noi" && index + 1 < tokens.count && tokens[index + 1].word == "dung")
         }
         guard let memo else { return tokens }
