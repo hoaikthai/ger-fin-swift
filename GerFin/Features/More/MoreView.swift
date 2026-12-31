@@ -6,6 +6,7 @@ struct MoreView: View {
     @AppStorage("dashboard.hidesBalance") private var hidesBalance = false
     private let accountScreens: AccountScreens
     private let categoryScreens: CategoryScreens
+    private let categoryRuleScreens: CategoryRuleScreens
     private let recurringScreens: RecurringScreens
     private let eventScreens: EventScreens
     private let debtScreens: DebtScreens
@@ -13,12 +14,14 @@ struct MoreView: View {
 
     init(
         model: MoreViewModel, accountScreens: AccountScreens, categoryScreens: CategoryScreens,
+        categoryRuleScreens: CategoryRuleScreens,
         recurringScreens: RecurringScreens, eventScreens: EventScreens, debtScreens: DebtScreens,
         settingsScreens: SettingsScreens
     ) {
         _model = State(initialValue: model)
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
+        self.categoryRuleScreens = categoryRuleScreens
         self.recurringScreens = recurringScreens
         self.eventScreens = eventScreens
         self.debtScreens = debtScreens
@@ -41,6 +44,10 @@ struct MoreView: View {
                     MoreRow(title: "more.categories", systemName: "square.grid.2x2", tint: .purple)
                 }
                 .accessibilityIdentifier("more.categories")
+                NavigationLink(value: MoreRoute.categoryRules) {
+                    MoreRow(title: "more.categoryRules", systemName: "text.badge.checkmark", tint: .indigo)
+                }
+                .accessibilityIdentifier("more.categoryRules")
                 NavigationLink(value: MoreRoute.recurring) {
                     MoreRow(title: "more.recurring", systemName: "arrow.triangle.2.circlepath", tint: .blue)
                 }
@@ -79,6 +86,7 @@ struct MoreView: View {
             switch route {
             case .accounts: accountScreens.list()
             case .categories: categoryScreens.list()
+            case .categoryRules: categoryRuleScreens.list()
             case .recurring: recurringScreens.list()
             case .events: eventScreens.list()
             case .debts: debtScreens.list()

@@ -66,3 +66,12 @@ final class CategoryRuleRepository {
         return try record.decoded(CategoryRuleDTO.self)
     }
 }
+
+extension CategoryRuleRepository.RepositoryError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .keywordLength: String(localized: "rules.error.keywordLength")
+        case .notFound: String(localized: "rules.error.notFound")
+        }
+    }
+}
