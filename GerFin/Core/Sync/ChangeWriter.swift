@@ -14,6 +14,7 @@ final class ChangeWriter {
     private let now: () -> Date
     /// Called after every successful write (the app schedules a sync).
     var onWrite: () -> Void = {}
+    private var batchDepth = 0
 
     init(store: LocalStore, now: @escaping () -> Date = Date.init) {
         self.store = store
@@ -208,16 +209,22 @@ final class ChangeWriter {
                 kind: kind, payload: payload, createdAt: now()))
     }
 
+    func batch<Result>(_ body: () throws -> Result) throws -> Result {
+        try write(body)
+    }
+
     private func write<Result>(_ changes: () throws -> Result) throws -> Result {
+        batchDepth += 1
+        defer { batchDepth -= 1 }
         let result: Result
         do {
             result = try changes()
-            try store.save()
+            if batchDepth == 1 { try store.save() }
         } catch {
-            store.context.rollback()
+            if batchDepth == 1 { store.context.rollback() }
             throw error
         }
-        onWrite()
+        if batchDepth == 1 { onWrite() }
         return result
     }
 }

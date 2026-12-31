@@ -420,4 +420,53 @@ struct ChangeWriterTests {
         #expect(change.attempts == 1)
         #expect(try #require(try store.record(.account, id: "a1")).decoded(AccountDTO.self).name == "x")
     }
+
+    @Test func batchSavesOnceAndFiresOnWriteOnce() throws {
+        var writes = 0
+        writer.onWrite = { writes += 1 }
+
+        try writer.batch {
+            _ = try createLunch(id: "t1")
+            _ = try createLunch(id: "t2")
+            #expect(writes == 0)
+        }
+
+        #expect(writes == 1)
+        #expect(try store.record(.transaction, id: "t1") != nil)
+        #expect(try store.record(.transaction, id: "t2") != nil)
+        #expect(try store.changes().count == 2)
+        #expect(!store.context.hasChanges)
+    }
+
+    @Test func batchRollsBackEverythingOnError() throws {
+        var writes = 0
+        writer.onWrite = { writes += 1 }
+
+        #expect(throws: ChangeWriterError.notFound) {
+            try writer.batch {
+                _ = try createLunch()
+                throw ChangeWriterError.notFound
+            }
+        }
+
+        #expect(try store.record(.transaction, id: "t1") == nil)
+        #expect(try store.changes().isEmpty)
+        #expect(writes == 0)
+    }
+
+    @Test func nestedBatchJoinsTheOuterOne() throws {
+        var writes = 0
+        writer.onWrite = { writes += 1 }
+
+        #expect(throws: ChangeWriterError.notFound) {
+            try writer.batch {
+                try writer.batch { _ = try createLunch(id: "t1") }
+                #expect(writes == 0)
+                throw ChangeWriterError.notFound
+            }
+        }
+
+        #expect(try store.record(.transaction, id: "t1") == nil)
+        #expect(writes == 0)
+    }
 }
