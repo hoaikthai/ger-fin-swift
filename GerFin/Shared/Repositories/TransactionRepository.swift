@@ -136,14 +136,14 @@ final class TransactionRepository {
         case nil:
             break
         }
-        let entryUpdate = try linkedEntry.flatMap { try entryUpdate(of: $0, to: row, edit: edit) }
+        let linkedUpdate = try linkedEntry.flatMap { try entryUpdate(of: $0, to: row, edit: edit) }
         try writer.batch {
             try writer.update(
                 row, changes: .object(changes), mergesIntoCreate: !linksPendingEvent,
                 requeuesAtEnd: linksPendingEvent)
-            if let entryUpdate {
+            if let linkedUpdate {
                 try writer.update(
-                    entryUpdate.entry, changes: entryUpdate.changes, mergesIntoCreate: !linksPendingEvent,
+                    linkedUpdate.entry, changes: linkedUpdate.changes, mergesIntoCreate: !linksPendingEvent,
                     requeuesAtEnd: linksPendingEvent)
             }
         }

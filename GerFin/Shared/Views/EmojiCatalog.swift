@@ -227,8 +227,8 @@ enum EmojiCatalog {
         guard !needle.isEmpty else { return sections }
         return sections.compactMap { section in
             if fold(section.title).contains(needle) { return section }
-            let matches = section.emoji.filter { matches($0, needle) }
-            return matches.isEmpty ? nil : EmojiSection(id: section.id, title: section.title, emoji: matches)
+            let found = section.emoji.filter { matches($0, needle) }
+            return found.isEmpty ? nil : EmojiSection(id: section.id, title: section.title, emoji: found)
         }
     }
 
