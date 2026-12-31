@@ -165,11 +165,15 @@ struct NotificationTransactionParserTests {
         let text = "SD TK 0071000123456 +500,000VND luc 31/12/2026 10:15. ND: thanh toan 200,000 VND"
         let result = parse(text)
         #expect(result != parsed("200000", "VND", .expense))
-        #expect(result == .failure(.severalAmounts))
+        #expect(result == .failure(.noAmount))
     }
 
     @Test func signedAmountAfterBalanceMarkerIsRead() {
-        #expect(parse("SD TK 0071000123456 +500,000VND luc 10:15") == parsed("500000", "VND", .income))
+        #expect(parse("SD TK 0071xxxx456 +500,000VND luc 10:15") == parsed("500000", "VND", .income))
+    }
+
+    @Test func failsAfterAllDigitAccountNumber() {
+        #expect(parse("SD TK 0071000123456 +500,000VND luc 10:15") == .failure(.noAmount))
     }
 
     @Test func doesNotJoinReferenceNumberToAmount() {
@@ -205,5 +209,45 @@ struct NotificationTransactionParserTests {
 
     @Test func failsAfterMaskedAccountGroupOfDigits() {
         #expect(parse("Thanh toan TK 1903 xxxx 789 100,000 VND") == .failure(.noAmount))
+    }
+
+    @Test(arguments: [
+        "Thanh toan VND 1 234 567", "Payment EUR 1 234,56", "Payment €1 234,56",
+        "Payment 1\u{2009}234,56 €", "Payment 1\u{2007}234,56 €", "Payment 1\u{202F}234,56 €",
+    ])
+    func failsNextToOtherDigitGroups(text: String) {
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func failsOnApostropheGroupedAmount() {
+        let result = NotificationTransactionParser.parse(
+            "Payment 1'234.50 CHF", defaultCurrency: "VND", knownCurrencies: known.union(["CHF"]))
+        #expect(result == .failure(.noAmount))
+    }
+
+    @Test func failsOnCurlyApostropheGroupedAmount() {
+        let result = NotificationTransactionParser.parse(
+            "Payment 1’234.50 CHF", defaultCurrency: "VND", knownCurrencies: known.union(["CHF"]))
+        #expect(result == .failure(.noAmount))
+    }
+
+    @Test func readsCodeAfterSeveralSpaces() {
+        #expect(parse("-50  USD") == parsed("50", "USD", .expense))
+    }
+
+    @Test func readsSymbolAfterSeveralSpaces() {
+        #expect(parse("-50  €") == parsed("50", "EUR", .expense))
+    }
+
+    @Test func readsCodeBeforeSign() {
+        #expect(parse("Payment USD -50") == parsed("50", "USD", .expense))
+    }
+
+    @Test func readsCodeBeforeSignAfterSeveralSpaces() {
+        #expect(parse("USD  -50") == parsed("50", "USD", .expense))
+    }
+
+    @Test func failsAfterDottedDate() {
+        #expect(parse("Thanh toan 31.12.2026 25,00 EUR") == .failure(.noAmount))
     }
 }

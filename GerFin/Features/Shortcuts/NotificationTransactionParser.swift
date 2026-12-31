@@ -22,7 +22,7 @@ enum NotificationTransactionParser {
     }
 
     private static let symbols: Set<Character> = ["₫", "đ", "Đ", "$", "€"]
-    private static let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}"]
+    private static let groupSeparators: Set<Character> = [".", ",", "'", "’"]
     private static let balanceMarkers: [[String]] = [["so", "du"], ["sd"], ["balance"], ["bal"]]
     private static let incomeWords: [[String]] = [
         ["credit"], ["ghi", "co"], ["nhan", "duoc"], ["nhan", "tien"], ["received"], ["tien", "vao"],
@@ -75,7 +75,7 @@ enum NotificationTransactionParser {
             if before.marker == nil, index > 0, chars[index - 1].isLetter { continue }
             guard before.marker != nil || after != nil || before.sign != nil else { continue }
             let digits = String(chars[index..<end])
-            if followsDigitAcrossSpaces(chars, at: index)
+            if touchesOtherDigitGroup(chars, start: index, end: end)
                 || (before.sign != nil && after == nil && hasUnknownCode(in: chars, at: end, known: known))
             {
                 result.append(Candidate(value: nil, currency: defaultCurrency, sign: before.sign, start: before.start))
@@ -109,9 +109,9 @@ enum NotificationTransactionParser {
     private static func markerBefore(in chars: [Character], at index: Int, known: Set<String>) -> (
         marker: String?, sign: TransactionType?, start: Int
     ) {
-        if let sign = sign(in: chars, at: index - 1) { return (nil, sign, index - 1) }
-        var position = index
-        if position > 0, spaces.contains(chars[position - 1]) { position -= 1 }
+        let leadingSign = sign(in: chars, at: index - 1)
+        var position = leadingSign == nil ? index : index - 1
+        while position > 0, chars[position - 1].isWhitespace { position -= 1 }
         var marker: String?
         if isSymbol(chars, at: position - 1) {
             marker = CurrencyMarkers.code(for: String(chars[position - 1]), known: known)
@@ -127,14 +127,15 @@ enum NotificationTransactionParser {
                 position = wordStart
             }
         }
-        guard let marker else { return (nil, nil, index) }
+        guard let marker else { return (nil, leadingSign, leadingSign == nil ? index : index - 1) }
+        if let leadingSign { return (marker, leadingSign, position) }
         if let sign = sign(in: chars, at: position - 1) { return (marker, sign, position - 1) }
         return (marker, nil, position)
     }
 
     private static func markerAfter(in chars: [Character], at end: Int, known: Set<String>) -> String? {
         var position = end
-        if position < chars.count, spaces.contains(chars[position]) { position += 1 }
+        while position < chars.count, chars[position].isWhitespace { position += 1 }
         guard position < chars.count else { return nil }
         if symbols.contains(chars[position]), position + 1 == chars.count || !isAlphanumeric(chars[position + 1]) {
             return CurrencyMarkers.code(for: String(chars[position]), known: known)
@@ -145,18 +146,31 @@ enum NotificationTransactionParser {
         return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known)
     }
 
-    private static func followsDigitAcrossSpaces(_ chars: [Character], at index: Int) -> Bool {
-        var position = index
-        while position > 0, spaces.contains(chars[position - 1]) { position -= 1 }
-        guard position < index, position > 0, isDigit(chars[position - 1]) else { return false }
-        var tokenStart = position
+    private static func touchesOtherDigitGroup(_ chars: [Character], start: Int, end: Int) -> Bool {
+        if start >= 2, chars[start - 1] == "'" || chars[start - 1] == "’", isDigit(chars[start - 2]) { return true }
+        if end + 1 < chars.count, chars[end] == "'" || chars[end] == "’", isDigit(chars[end + 1]) { return true }
+        var tokenStart = start
         while tokenStart > 0, !chars[tokenStart - 1].isWhitespace { tokenStart -= 1 }
-        return chars[tokenStart..<position].allSatisfy { isDigit($0) || $0 == "." || $0 == "," }
+        var tokenEnd = end
+        while tokenEnd < chars.count, !chars[tokenEnd].isWhitespace { tokenEnd += 1 }
+        var previousEnd = tokenStart
+        while previousEnd > 0, chars[previousEnd - 1].isWhitespace { previousEnd -= 1 }
+        var previousStart = previousEnd
+        while previousStart > 0, !chars[previousStart - 1].isWhitespace { previousStart -= 1 }
+        var nextStart = tokenEnd
+        while nextStart < chars.count, chars[nextStart].isWhitespace { nextStart += 1 }
+        var nextEnd = nextStart
+        while nextEnd < chars.count, !chars[nextEnd].isWhitespace { nextEnd += 1 }
+        return isDigitGroup(chars[previousStart..<previousEnd]) || isDigitGroup(chars[nextStart..<nextEnd])
+    }
+
+    private static func isDigitGroup(_ word: ArraySlice<Character>) -> Bool {
+        word.contains(where: isDigit) && word.allSatisfy { isDigit($0) || groupSeparators.contains($0) }
     }
 
     private static func hasUnknownCode(in chars: [Character], at end: Int, known: Set<String>) -> Bool {
         var position = end
-        while position < chars.count, spaces.contains(chars[position]) { position += 1 }
+        while position < chars.count, chars[position].isWhitespace { position += 1 }
         var wordEnd = position
         while wordEnd < chars.count, chars[wordEnd].isASCII, chars[wordEnd].isLetter { wordEnd += 1 }
         guard wordEnd - position == 3, wordEnd == chars.count || !isAlphanumeric(chars[wordEnd]) else { return false }
