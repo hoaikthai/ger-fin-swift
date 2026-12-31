@@ -76,6 +76,21 @@ struct NotificationTransactionParserTests {
         #expect(parse(text) == parsed("20.00", "USD", .expense))
     }
 
+    @Test func balanceFarAfterLimitMarkerIsIgnored() {
+        let text = "Thanh toan 250,000 tai CIRCLE K. Han muc con lai: 49,750,000 VND"
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func balanceFarAfterBalanceMarkerIsIgnored() {
+        let text = "Thanh toan 120,000 tai X. So du kha dung cua quy khach: 5,000,000 VND"
+        #expect(parse(text) == .failure(.noAmount))
+    }
+
+    @Test func amountBeforeAvailableLimitIsRead() {
+        let text = "Payment 50.00 EUR. Available limit: 1,000.00 EUR"
+        #expect(parse(text) == parsed("50.00", "EUR", .expense))
+    }
+
     @Test func failsWithoutAmount() {
         #expect(parse("TK 1903xxxx789 luc 31/12/2026 10:15. ND: LUONG T12") == .failure(.noAmount))
     }

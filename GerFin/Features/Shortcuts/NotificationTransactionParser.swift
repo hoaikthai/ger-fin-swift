@@ -25,7 +25,10 @@ enum NotificationTransactionParser {
     private static let groupSeparators: Set<Character> = [".", ",", "'", "’"]
     private static let minusSigns: Set<Character> = ["-", "\u{2212}"]
     private static let neighbourSeparators: Set<Character> = [":", "/"]
-    private static let balanceMarkers: [[String]] = [["so", "du"], ["sd"], ["balance"], ["bal"]]
+    private static let balanceMarkers: [[String]] = [
+        ["so", "du"], ["sd"], ["balance"], ["bal"], ["han", "muc"], ["limit"], ["available"],
+    ]
+    private static let segmentBreaks: Set<Character> = ["|", ";"]
     private static let incomeWords: [[String]] = [
         ["credit"], ["ghi", "co"], ["nhan", "duoc"], ["nhan", "tien"], ["received"], ["tien", "vao"],
         ["hoan", "tien"], ["refund"],
@@ -39,7 +42,7 @@ enum NotificationTransactionParser {
     ) -> Result<ParsedNotification, Failure> {
         let chars = Array(text)
         let candidates = candidates(in: chars, defaultCurrency: defaultCurrency.uppercased(), known: knownCurrencies)
-            .filter { $0.sign != nil || !isBalance(String(chars[..<$0.start])) }
+            .filter { $0.sign != nil || !isBalance(segment(in: chars, before: $0.start)) }
         guard !candidates.isEmpty, candidates.allSatisfy({ $0.value != nil }) else { return .failure(.noAmount) }
         let first = candidates[0]
         guard candidates.allSatisfy({ $0.value == first.value && $0.currency == first.currency }),
@@ -242,12 +245,25 @@ enum NotificationTransactionParser {
         return index == 0 || !chars[index - 1].isLetter
     }
 
-    private static func isBalance(_ prefix: String) -> Bool {
-        let words = words(in: TextFolding.fold(prefix)).map(\.word)
+    private static func segment(in chars: [Character], before end: Int) -> String {
+        var start = end
+        while start > 0, !endsSegment(chars, at: start - 1) { start -= 1 }
+        return String(chars[start..<end])
+    }
+
+    private static func endsSegment(_ chars: [Character], at index: Int) -> Bool {
+        let character = chars[index]
+        if character.isNewline || segmentBreaks.contains(character) { return true }
+        return character == "." && (index + 1 == chars.count || chars[index + 1].isWhitespace)
+    }
+
+    private static func isBalance(_ segment: String) -> Bool {
+        let words = words(in: TextFolding.fold(segment)).map(\.word)
         return balanceMarkers.contains { marker in
-            (max(0, words.count - 3)..<words.count).contains { end in
-                end - marker.count + 1 >= 0 && Array(words[(end - marker.count + 1)...end]) == marker
-            }
+            words.count >= marker.count
+                && (0...(words.count - marker.count)).contains { start in
+                    Array(words[start..<(start + marker.count)]) == marker
+                }
         }
     }
 
