@@ -247,4 +247,26 @@ struct TransactionSheetModelTests {
             now: { Self.now }, calendar: Self.calendar)
         #expect(editModel.initialAmountTarget == nil)
     }
+
+    @Test func linkedTransactionOffersOnlyItsOwnType() throws {
+        let model = try model(
+            .edit("t1"),
+            rows: Self.rows + [
+                Fixtures.account("acc-eur", currency: "EUR"),
+                Fixtures.category("cat-repay", name: "Debt repayment"),
+                Fixtures.person("p-1"),
+                Fixtures.transaction("t1", amount: -30, account: "acc-eur", category: "cat-repay"),
+                Fixtures.debtEntry("d1", kind: .repaid, amount: 30, currency: "EUR", transactionId: "t1"),
+            ])
+
+        #expect(model.modes == [.expense])
+        #expect(model.form.debtPersonName == "Anna")
+    }
+
+    @Test func unlinkedEditKeepsBothTypes() throws {
+        let model = try model(
+            .edit("tx-1"), rows: Self.rows + [Fixtures.transaction("tx-1", amount: -5, category: "food")])
+
+        #expect(model.modes == [.expense, .income])
+    }
 }

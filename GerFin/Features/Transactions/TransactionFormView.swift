@@ -39,6 +39,13 @@ struct TransactionFormView: View {
                         descriptionFocus.wrappedValue = false
                         showsCategoryPicker = true
                     }
+                    .disabled(model.isDebtLinked)
+                    if let name = model.debtPersonName {
+                        Text("debts.linkedNote \(name)")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("transaction.debtNote")
+                    }
                 }
                 DateQuickRow(date: $model.date, latestDate: model.latestDate, now: .now)
                 MoreDetailsSection(

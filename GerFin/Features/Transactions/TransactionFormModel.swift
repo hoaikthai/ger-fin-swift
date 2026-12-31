@@ -12,6 +12,7 @@ final class TransactionFormModel {
     private(set) var accountUses: [String: Int] = [:]
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
+    private(set) var debtPersonName: String?
     var categoryId: String? {
         didSet { if categoryId != oldValue { refreshCategories() } }
     }
@@ -78,6 +79,8 @@ final class TransactionFormModel {
     }
 
     var isEditing: Bool { editingId != nil }
+
+    var isDebtLinked: Bool { debtPersonName != nil }
 
     var currency: String {
         accounts.first { $0.id == accountId }?.currency ?? DashboardViewModel.fallbackCurrency
@@ -148,6 +151,9 @@ final class TransactionFormModel {
                 date = row.transactionDate
                 isExcludedFromReports = row.isExcludedFromReports
                 selectedEventId = reader.liveEventId(of: row, events: allEvents)
+                if let entry = try reader.debtEntry(transactionId: editingId) {
+                    debtPersonName = try reader.people().first { $0.id == entry.personId }?.name
+                }
             } else {
                 accounts = allAccounts.filter(\.isActive).sortedByUsage(accountUses)
                 isAvailable = !accounts.isEmpty
@@ -179,7 +185,7 @@ final class TransactionFormModel {
             errorMessage = nil
             return true
         } catch {
-            errorMessage = Self.message(for: error)
+            errorMessage = Self.message(for: error, currency: currency)
             return false
         }
     }
@@ -203,7 +209,14 @@ final class TransactionFormModel {
         return activeAccounts.sortedByName().first?.id
     }
 
-    static func message(for error: any Error) -> String {
+    static func message(for error: any Error, currency: String = DashboardViewModel.fallbackCurrency) -> String {
+        if let debtError = error as? DebtError, case .exceedsBalance(let owed) = debtError {
+            return String(localized: "debts.error.exceedsBalance \(Formatters.currency(owed, code: currency))")
+        }
+        return repositoryMessage(for: error)
+    }
+
+    private static func repositoryMessage(for error: any Error) -> String {
         switch error as? TransactionRepository.RepositoryError {
         case .notFound: String(localized: "transactions.error.notFound")
         case .missingTransferCategories: String(localized: "transactions.error.transferUnavailable")

@@ -58,7 +58,9 @@ final class TransactionSheetModel {
     }
 
     var modes: [TransactionSheetMode] {
-        isEditing ? [.expense, .income] : TransactionSheetMode.allCases
+        guard isEditing else { return TransactionSheetMode.allCases }
+        guard form.isDebtLinked else { return [.expense, .income] }
+        return [form.type == .income ? .income : .expense]
     }
 
     var showsModePicker: Bool {

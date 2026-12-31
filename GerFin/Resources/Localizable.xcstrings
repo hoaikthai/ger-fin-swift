@@ -548,6 +548,8 @@
     "debts.description.lent %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Loan to %@" } } } },
     "debts.description.borrowed %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Debt from %@" } } } },
     "debts.description.collected %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment from %@" } } } },
-    "debts.description.repaid %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment to %@" } } } }
+    "debts.description.repaid %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment to %@" } } } },
+    "debts.error.exceedsBalance %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The amount is more than the %@ still owed" } } } },
+    "debts.linkedNote %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Part of a debt with %@" } } } }
   }
 }

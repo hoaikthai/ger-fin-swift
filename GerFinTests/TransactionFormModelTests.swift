@@ -669,4 +669,46 @@ struct TransactionFormModelTests {
             ])
         #expect(model.eventOptions.map(\.id) == ["b"])
     }
+
+    private static let repaymentRows: [any SyncDTO] = [
+        Fixtures.account("acc-eur", currency: "EUR"),
+        Fixtures.category("cat-repay", name: "Debt repayment"),
+        Fixtures.person("p-1", name: "Anna"),
+        Fixtures.debtEntry("d0", kind: .borrowed, amount: 40, currency: "EUR"),
+        Fixtures.transaction("t1", amount: -30, account: "acc-eur", category: "cat-repay"),
+        Fixtures.debtEntry("d1", kind: .repaid, amount: 30, currency: "EUR", transactionId: "t1"),
+    ]
+
+    @Test func linkedTransactionLoadsThePersonName() throws {
+        let model = try model(Self.repaymentRows, editingId: "t1")
+
+        #expect(model.isDebtLinked)
+        #expect(model.debtPersonName == "Anna")
+    }
+
+    @Test func unlinkedTransactionHasNoPersonName() throws {
+        let model = try model(
+            Self.categories + Self.accounts + [Fixtures.transaction("t1", amount: -10, account: "acc-1", category: "food")],
+            editingId: "t1")
+
+        #expect(!model.isDebtLinked)
+        #expect(model.debtPersonName == nil)
+    }
+
+    @Test func overBalanceRepaymentFailsWithTheOwedAmount() throws {
+        let model = try model(Self.repaymentRows, editingId: "t1")
+        model.amountText = "45"
+
+        #expect(!model.save())
+        #expect(
+            model.errorMessage
+                == String(localized: "debts.error.exceedsBalance \(Formatters.currency(40, code: "EUR"))"))
+    }
+
+    @Test func repaymentWithinTheOpenBalanceSaves() throws {
+        let model = try model(Self.repaymentRows, editingId: "t1")
+        model.amountText = "40"
+
+        #expect(model.save())
+    }
 }
