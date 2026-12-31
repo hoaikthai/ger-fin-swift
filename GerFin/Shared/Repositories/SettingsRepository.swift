@@ -49,6 +49,22 @@ final class SettingsRepository {
             requeuesAtEnd: true)
     }
 
+    func setRuleFallback(_ categoryId: String?, for type: TransactionType) throws {
+        var row = try settingsRow()
+        let key: String
+        switch type {
+        case .expense:
+            guard row.ruleExpenseCategoryId != categoryId else { return }
+            row.ruleExpenseCategoryId = categoryId
+            key = "ruleExpenseCategoryId"
+        case .income:
+            guard row.ruleIncomeCategoryId != categoryId else { return }
+            row.ruleIncomeCategoryId = categoryId
+            key = "ruleIncomeCategoryId"
+        }
+        try writer.update(row, changes: .object([key: .string(categoryId ?? "")]), requeuesAtEnd: true)
+    }
+
     func setFirstWeekday(_ day: Int) throws {
         var row = try settingsRow()
         guard row.firstWeekday != day else { return }

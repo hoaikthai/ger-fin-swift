@@ -203,4 +203,52 @@ struct SettingsRepositoryTests {
         #expect(body["baseCurrency"] == .string("USD"))
         #expect(body["defaultAccountId"] == .string(created.id))
     }
+
+    private func settingsRow() throws -> UserSettingsDTO {
+        try #require(try store.record(.userSettings, id: "settings-1")).decoded(UserSettingsDTO.self)
+    }
+
+    @Test func setRuleFallbackExpense() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setRuleFallback("c1", for: .expense)
+
+        #expect(try settingsRow().ruleExpenseCategoryId == "c1")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(body["ruleExpenseCategoryId"] == .string("c1"))
+        guard case .object(let object) = body else {
+            Issue.record("not an object")
+            return
+        }
+        #expect(Set(object.keys) == ["ruleExpenseCategoryId", "clientModifiedAt"])
+    }
+
+    @Test func setRuleFallbackIncome() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setRuleFallback("c2", for: .income)
+
+        #expect(try settingsRow().ruleIncomeCategoryId == "c2")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(body["ruleIncomeCategoryId"] == .string("c2"))
+    }
+
+    @Test func clearingRuleFallbackSendsEmptyString() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+        try repository.setRuleFallback("c1", for: .expense)
+
+        try repository.setRuleFallback(nil, for: .expense)
+
+        #expect(try settingsRow().ruleExpenseCategoryId == nil)
+        let body = try #require(try store.changes().last).payloadValue()
+        #expect(body["ruleExpenseCategoryId"] == .string(""))
+    }
+
+    @Test func unchangedRuleFallbackQueuesNothing() throws {
+        try Fixtures.seed(store, [Fixtures.settings()])
+
+        try repository.setRuleFallback(nil, for: .income)
+
+        #expect(try store.changes().isEmpty)
+    }
 }

@@ -19,6 +19,7 @@ struct AppEnvironment {
     let budgets: BudgetRepository
     let recurring: RecurringRepository
     let events: EventRepository
+    let categoryRules: CategoryRuleRepository
     let debts: DebtRepository
     let settings: SettingsRepository
     let engine: SyncEngine
@@ -100,6 +101,7 @@ struct AppEnvironment {
             budgets: BudgetRepository(store: store, writer: writer),
             recurring: RecurringRepository(store: store, writer: writer),
             events: EventRepository(store: store, writer: writer, transactions: transactions),
+            categoryRules: CategoryRuleRepository(store: store, writer: writer),
             debts: DebtRepository(store: store, writer: writer, transactions: transactions),
             settings: SettingsRepository(store: store, writer: writer),
             engine: engine, network: network, coordinator: coordinator, importFileReader: importFileReader,
