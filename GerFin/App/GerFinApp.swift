@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 @main
@@ -6,6 +7,8 @@ struct GerFinApp: App {
 
     init() {
         environment = AppEnvironment.make()
+        let services = ShortcutServices(environment: environment)
+        AppDependencyManager.shared.add(dependency: services)
     }
 
     var body: some Scene {

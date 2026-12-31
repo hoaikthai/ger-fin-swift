@@ -600,6 +600,16 @@
     "shortcuts.applePay.defaultDescription" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Apple Pay" } } } },
     "shortcuts.result.added %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Added %1$@ · %2$@" } } } },
     "shortcuts.result.addedConverted %@ %@ %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Added %1$@ (%2$@) · %3$@" } } } },
-    "shortcuts.result.alreadyAdded %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Already added: %@" } } } }
+    "shortcuts.result.alreadyAdded %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Already added: %@" } } } },
+    "shortcuts.applePay.title" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add from Apple Pay" } } } },
+    "shortcuts.notification.title" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add from Notification" } } } },
+    "shortcuts.param.amount" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount" } } } },
+    "shortcuts.param.merchant" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Merchant" } } } },
+    "shortcuts.param.notification" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Notification" } } } },
+    "shortcuts.param.notification.description" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Pass the notification's text, for example the Body from the automation." } } } },
+    "shortcuts.param.account" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account" } } } },
+    "shortcuts.param.category" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Category" } } } },
+    "shortcuts.entity.account" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account" } } } },
+    "shortcuts.entity.category" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Category" } } } }
   }
 }

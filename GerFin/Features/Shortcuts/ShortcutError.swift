@@ -34,3 +34,7 @@ enum ShortcutError: Error, Equatable {
         }
     }
 }
+
+extension ShortcutError: LocalizedError {
+    var errorDescription: String? { message }
+}
