@@ -85,6 +85,16 @@ struct RecurringFormModelTests {
         #expect(Set(model.categories.map(\.id)) == ["cat-1", "cat-2"])
     }
 
+    @Test func categoriesLeaveOutDebtDefaults() throws {
+        let model = try model(
+            extra: [
+                Fixtures.category("cat-7", name: "Loan", isDefault: true),
+                Fixtures.category("cat-8", name: "Loan", userId: "user-1"),
+            ])
+
+        #expect(Set(model.categories.map(\.id)) == ["cat-1", "cat-2", "cat-8"])
+    }
+
     @Test func currentCategoryStaysWhenHidden() throws {
         let model = try model(settings: Fixtures.settings(hiddenCategoryIds: ["cat-1"]))
 

@@ -107,7 +107,7 @@ final class RecurringFormModel {
             accounts = try reader.all(AccountDTO.self).filter { $0.isActive || $0.id == row.accountId }.sortedByName()
             var options =
                 allCategories
-                .filter { $0.type == row.type.rawValue && !$0.isTransferCategory }
+                .filter { $0.type == row.type.rawValue && !$0.isSystemCategory }
                 .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 .map { CategoryOption($0) }
