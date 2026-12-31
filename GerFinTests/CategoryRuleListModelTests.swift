@@ -61,6 +61,7 @@ struct CategoryRuleListModelTests {
         #expect(broken == ["r1": false, "r2": true, "r3": true])
         let deleted = try #require(model.rows.first { $0.id == "r2" })
         #expect(deleted.categoryIcon == nil)
+        #expect(deleted.categoryName == String(localized: "rules.deleted"))
         #expect(deleted.categoryType == nil)
     }
 
@@ -99,6 +100,17 @@ struct CategoryRuleListModelTests {
         model.setFallback(nil, for: .expense)
 
         #expect(model.expenseFallback == nil)
+    }
+
+    @Test func settingTheSameFallbackQueuesNothing() throws {
+        var settings = Fixtures.settings()
+        settings.ruleExpenseCategoryId = "food"
+        try seed(categories, settings: settings)
+
+        model.setFallback("food", for: .expense)
+
+        #expect(try store.changes().isEmpty)
+        #expect(model.expenseFallback?.id == "food")
     }
 
     @Test func fallbackGroupsAreLimitedToTheType() throws {

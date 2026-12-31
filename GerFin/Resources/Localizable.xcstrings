@@ -632,6 +632,8 @@
     "rules.fallback.clear" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear" } } } },
     "rules.broken" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Category deleted or hidden · rule skipped" } } } },
     "rules.error.keywordLength" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "A keyword must have 1 to 100 characters." } } } },
-    "rules.error.notFound" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This rule no longer exists." } } } }
+    "rules.error.notFound" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This rule no longer exists." } } } },
+    "rules.deleted" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Deleted" } } } },
+    "rules.category.footer %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The rule only applies to %1$@ transactions, because the category is an %1$@ category." } } } }
   }
 }

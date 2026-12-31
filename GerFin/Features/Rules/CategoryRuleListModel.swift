@@ -43,7 +43,7 @@ final class CategoryRuleListModel {
                 .map { rule in
                     let category = byId[rule.categoryId]
                     return Row(
-                        id: rule.id, keyword: rule.keyword, categoryName: category?.name ?? "",
+                        id: rule.id, keyword: rule.keyword, categoryName: category?.name ?? String(localized: "rules.deleted"),
                         categoryIcon: category.map(EmojiIcon.category),
                         categoryType: category.flatMap { TransactionType(rawValue: $0.type) },
                         isBroken: category == nil || hiddenIds.contains(rule.categoryId))
@@ -52,8 +52,9 @@ final class CategoryRuleListModel {
             storedRules = loaded
             usableCategories = CategoryRuleChoices.usable(categories, hiddenIds: hiddenIds)
             let row = try reader.settings()
-            expenseFallback = fallback(row?.ruleExpenseCategoryId, type: .expense)
-            incomeFallback = fallback(row?.ruleIncomeCategoryId, type: .income)
+            expenseFallback = CategoryRuleChoices.fallback(
+                row?.ruleExpenseCategoryId, type: .expense, in: usableCategories)
+            incomeFallback = CategoryRuleChoices.fallback(row?.ruleIncomeCategoryId, type: .income, in: usableCategories)
         } catch {
             errorMessage = String(localized: "errors.unexpected")
         }
@@ -72,6 +73,8 @@ final class CategoryRuleListModel {
     }
 
     func setFallback(_ categoryId: String?, for type: TransactionType) {
+        let current = type == .expense ? expenseFallback : incomeFallback
+        guard categoryId != current?.id else { return }
         perform { try settings.setRuleFallback(categoryId, for: type) }
     }
 
@@ -89,10 +92,5 @@ final class CategoryRuleListModel {
             errorMessage = String(localized: "errors.unexpected")
         }
         load()
-    }
-
-    private func fallback(_ id: String?, type: TransactionType) -> CategoryDTO? {
-        guard let id else { return nil }
-        return usableCategories.first { $0.id == id && $0.type == type.rawValue }
     }
 }

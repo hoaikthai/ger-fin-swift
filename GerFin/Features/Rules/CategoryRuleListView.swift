@@ -3,7 +3,7 @@ import SwiftUI
 struct CategoryRuleListView: View {
     @State private var model: CategoryRuleListModel
     @State private var route: CategoryRuleSheetRoute?
-    @State private var fallbackType: TransactionType?
+    @State private var fallbackPicker: FallbackPicker?
     private let form: (CategoryRuleDTO?) -> CategoryRuleFormView
 
     init(model: CategoryRuleListModel, form: @escaping (CategoryRuleDTO?) -> CategoryRuleFormView) {
@@ -36,7 +36,8 @@ struct CategoryRuleListView: View {
                 Section {
                     ForEach(model.rows) { row($0) }
                         .onDelete { offsets in
-                            for index in offsets { model.delete(model.rows[index].id) }
+                            let ids = offsets.map { model.rows[$0].id }
+                            for id in ids { model.delete(id) }
                         }
                 } header: {
                     Text("rules.section")
@@ -65,12 +66,9 @@ struct CategoryRuleListView: View {
         .task { model.load() }
         .onChange(of: model.revision) { model.load() }
         .sheet(item: $route) { form($0.rule) }
-        .sheet(
-            isPresented: Binding(get: { fallbackType != nil }, set: { if !$0 { fallbackType = nil } })
-        ) {
-            if let type = fallbackType {
-                CategoryPickerSheet(groups: model.fallbackGroups(for: type), selection: fallbackSelection(type))
-            }
+        .sheet(item: $fallbackPicker) { picker in
+            CategoryPickerSheet(
+                groups: model.fallbackGroups(for: picker.type), selection: fallbackSelection(picker.type))
         }
     }
 
@@ -121,7 +119,7 @@ struct CategoryRuleListView: View {
 
     private func fallbackRow(_ title: LocalizedStringKey, category: CategoryDTO?, type: TransactionType) -> some View {
         Button {
-            fallbackType = type
+            fallbackPicker = FallbackPicker(type: type)
         } label: {
             HStack(spacing: 12) {
                 Text(title)

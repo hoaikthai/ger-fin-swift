@@ -22,7 +22,7 @@ struct CategoryRuleFormView: View {
                 } footer: {
                     Text("rules.keyword.hint")
                 }
-                Section("rules.category") {
+                Section {
                     Button {
                         picksCategory = true
                     } label: {
@@ -30,6 +30,12 @@ struct CategoryRuleFormView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("rule.category")
+                } header: {
+                    Text("rules.category")
+                } footer: {
+                    if let typeName = model.selectedTypeName {
+                        Text("rules.category.footer \(typeName)")
+                    }
                 }
             }
             .navigationTitle(model.isEditing ? "rules.editTitle" : "rules.newTitle")

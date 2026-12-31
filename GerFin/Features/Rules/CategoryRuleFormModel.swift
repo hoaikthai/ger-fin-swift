@@ -37,12 +37,20 @@ final class CategoryRuleFormModel {
         categoryId.flatMap { id in categories.first { $0.id == id } }
     }
 
+    var selectedTypeName: String? {
+        guard let category = selectedCategory else { return nil }
+        let name =
+            category.type == TransactionType.income.rawValue
+            ? String(localized: "categories.type.income") : String(localized: "categories.type.expense")
+        return name.lowercased(with: .current)
+    }
+
     var canSave: Bool {
-        !trimmedKeyword.isEmpty && categoryId != nil
+        !trimmedKeyword.isEmpty && selectedCategory != nil
     }
 
     func save() -> Bool {
-        guard canSave, let categoryId else { return false }
+        guard canSave, let categoryId = selectedCategory?.id else { return false }
         do {
             if let editing {
                 try repository.update(

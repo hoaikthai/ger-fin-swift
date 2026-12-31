@@ -133,6 +133,18 @@ final class ShortcutTransactionServiceTests {
         #expect(try transactions().isEmpty)
     }
 
+    @Test func systemCategoryFallbackFails() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category(
+                    "transfer-out", name: TransactionRepository.outgoingTransferCategory, isDefault: true)
+            ])
+        try seedSettings(expense: "transfer-out")
+        #expect(throws: ShortcutError.noCategory) { try self.service().add(self.applePay(merchant: "CIRCLE K")) }
+        #expect(try transactions().isEmpty)
+    }
+
     @Test func fallbackOfOtherTypeFails() throws {
         try seedSettings(expense: "salary")
         #expect(throws: ShortcutError.noCategory) { try self.service().add(self.applePay(merchant: "CIRCLE K")) }

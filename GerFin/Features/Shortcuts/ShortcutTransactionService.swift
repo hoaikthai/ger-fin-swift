@@ -152,7 +152,9 @@ final class ShortcutTransactionService {
         }
         let settings = try reader.settings()
         let fallbackId = type == .expense ? settings?.ruleExpenseCategoryId : settings?.ruleIncomeCategoryId
-        guard let fallbackId, let category = visible.first(where: { $0.id == fallbackId && $0.type == type.rawValue })
+        guard
+            let category = CategoryRuleChoices.fallback(
+                fallbackId, type: type, in: CategoryRuleChoices.usable(visible, hiddenIds: hidden))
         else { throw ShortcutError.noCategory }
         return category
     }

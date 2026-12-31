@@ -90,6 +90,28 @@ struct CategoryRuleFormModelTests {
         #expect(try store.records(.categoryRule).count == 1)
     }
 
+    @Test func editingOnlyTheCategorySendsNoKeyword() throws {
+        let model = model(editing: try stored("r1"))
+
+        model.categoryId = "food"
+        #expect(model.save())
+
+        guard case .object(let body) = try #require(try store.changes().last).payloadValue() else {
+            Issue.record("payload is not an object")
+            return
+        }
+        #expect(Set(body.keys) == ["categoryId", "clientModifiedAt"])
+        #expect(body["categoryId"] == .string("food"))
+    }
+
+    @Test func cannotSaveWhenTheCategoryIsDeleted() {
+        let model = model(editing: Fixtures.categoryRule("r1", keyword: "GRAB", categoryId: "gone"))
+
+        #expect(model.categoryId == "gone")
+        #expect(model.selectedCategory == nil)
+        #expect(!model.canSave)
+    }
+
     @Test func tooLongKeywordShowsError() throws {
         let model = model()
         model.keyword = String(repeating: "a", count: 101)
