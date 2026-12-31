@@ -27,16 +27,40 @@ struct LiveAPIClientTests {
     private let profileJSON = #"{"id":"u1","email":"a@b.co"}"#
     private let unauthorizedJSON = #"{"statusCode":401,"message":"Unauthorized","error":"Unauthorized"}"#
 
-    private func makeClient(token: String? = "tok", base: String = "http://localhost:3000/api/v1") -> (LiveAPIClient, FakeTokens) {
+    private func makeClient(
+        token: String? = "tok", base: String = "http://localhost:3000/api/v1", appVersion: String? = nil
+    ) -> (LiveAPIClient, FakeTokens) {
         StubURLProtocol.reset()
         let tokens = FakeTokens(token: token)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
-        return (LiveAPIClient(baseURL: URL(string: base)!, tokens: tokens, session: URLSession(configuration: configuration)), tokens)
+        return (
+            LiveAPIClient(
+                baseURL: URL(string: base)!, tokens: tokens, session: URLSession(configuration: configuration), appVersion: appVersion),
+            tokens
+        )
     }
 
     private var sentAuthorizations: [String?] {
         StubURLProtocol.requests.withLock { $0.map { $0.value(forHTTPHeaderField: "Authorization") } }
+    }
+
+    @Test func sendsAppVersionHeader() async throws {
+        let (client, _) = makeClient(appVersion: "1.2 (34)")
+        StubURLProtocol.respond(status: 200, body: profileJSON)
+        _ = try await client.send(Endpoints.me())
+        let request = try #require(StubURLProtocol.lastRequest)
+        #expect(request.value(forHTTPHeaderField: "X-App-Version") == "1.2 (34)")
+    }
+
+    @Test func omitsAppVersionHeaderWhenNilOrEmpty() async throws {
+        for version in [nil, ""] as [String?] {
+            let (client, _) = makeClient(appVersion: version)
+            StubURLProtocol.respond(status: 200, body: profileJSON)
+            _ = try await client.send(Endpoints.me())
+            let request = try #require(StubURLProtocol.lastRequest)
+            #expect(request.value(forHTTPHeaderField: "X-App-Version") == nil)
+        }
     }
 
     @Test func sendsBearerTokenOnAuthenticatedEndpoint() async throws {

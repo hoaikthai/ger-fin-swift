@@ -4,8 +4,10 @@ final class LiveAPIClient: APIClient {
     private let baseURL: URL
     private let tokens: any AccessTokenProvider
     private let session: URLSession
+    private let appVersion: String?
 
-    init(baseURL: URL, tokens: any AccessTokenProvider, session: URLSession = .shared) {
+    init(baseURL: URL, tokens: any AccessTokenProvider, session: URLSession = .shared, appVersion: String? = nil) {
+        self.appVersion = appVersion
         self.baseURL = baseURL
         self.tokens = tokens
         self.session = session
@@ -34,6 +36,9 @@ final class LiveAPIClient: APIClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if endpoint.body != nil {
             request.setValue(endpoint.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if let appVersion, !appVersion.isEmpty {
+            request.setValue(appVersion, forHTTPHeaderField: "X-App-Version")
         }
         if let token, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

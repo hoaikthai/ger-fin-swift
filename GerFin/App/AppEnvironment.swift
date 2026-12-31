@@ -57,14 +57,15 @@ struct AppEnvironment {
         let tokenStore = KeychainTokenStore()
         let session = SessionStore(tokenStore: tokenStore)
         let baseURL = apiBaseURL(from: info)
-        let refreshClient = LiveAPIClient(baseURL: baseURL, tokens: NoAccessToken())
+        let appVersion = AppVersion.current(from: info)
+        let refreshClient = LiveAPIClient(baseURL: baseURL, tokens: NoAccessToken(), appVersion: appVersion)
         let auth = AuthSession(
             store: tokenStore,
             onNeedsSignIn: { await MainActor.run { session.needsSignIn = true } },
             refresher: { try await refreshClient.send(Endpoints.refresh(token: $0)) }
         )
         return assemble(
-            session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth),
+            session: session, api: LiveAPIClient(baseURL: baseURL, tokens: auth, appVersion: appVersion),
             store: openStore(inMemory: false), network: NetworkMonitor())
     }
 
