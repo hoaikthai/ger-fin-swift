@@ -94,6 +94,36 @@ final class ShortcutRunLogTests {
         #expect(ShortcutRunLog(fileURL: fileURL).entries == [fresh])
     }
 
+    @Test func transientReadFailureKeepsTheHistoryOnDisk() {
+        let history = [entry("old one"), entry("old two")]
+        let writer = ShortcutRunLog(fileURL: fileURL)
+        history.forEach(writer.append)
+        let reader = SwitchableReader()
+        let log = ShortcutRunLog(fileURL: fileURL, readData: reader.read)
+        let fresh = entry("fresh")
+
+        #expect(log.entries.isEmpty)
+        log.append(fresh)
+
+        #expect(log.entries == [fresh])
+        #expect(ShortcutRunLog(fileURL: fileURL).entries == history.reversed())
+
+        reader.fails = false
+
+        #expect(log.entries == [fresh] + history.reversed())
+        #expect(ShortcutRunLog(fileURL: fileURL).entries == [fresh] + history.reversed())
+    }
+
+    @Test func missingFileReadsAsEmptyWithoutRetrying() {
+        let reader = SwitchableReader()
+        reader.fails = false
+        let log = ShortcutRunLog(fileURL: fileURL, readData: reader.read)
+
+        #expect(log.entries.isEmpty)
+        #expect(log.entries.isEmpty)
+        #expect(reader.calls == 1)
+    }
+
     @Test func clearEmptiesTheFile() {
         let log = ShortcutRunLog(fileURL: fileURL)
         log.append(entry("one"))
@@ -121,5 +151,17 @@ final class ShortcutRunLogTests {
         #expect(url.lastPathComponent == "shortcut-log.json")
         #expect(url.deletingLastPathComponent() == URL.applicationSupportDirectory)
         #expect(FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.path(percentEncoded: false)))
+    }
+}
+
+@MainActor
+private final class SwitchableReader {
+    var fails = true
+    var calls = 0
+
+    func read(_ url: URL) throws -> Data {
+        calls += 1
+        if fails { throw CocoaError(.fileReadNoPermission) }
+        return try Data(contentsOf: url)
     }
 }

@@ -98,6 +98,20 @@ final class ShortcutLogListModelTests {
         #expect(model.days[2].title.contains("29"))
     }
 
+    @Test func groupsOutOfOrderDatesIntoOneSectionPerDay() {
+        let log = ShortcutRunLog(fileURL: fileURL)
+        let firstToday = entry("firstToday", hoursAgo: 2)
+        let yesterday = entry("yesterday", hoursAgo: 24)
+        let laterToday = entry("laterToday", hoursAgo: 1)
+        for item in [firstToday, yesterday, laterToday] { log.append(item) }
+        let model = model(log)
+
+        model.load()
+
+        #expect(model.days.map(\.entries) == [[laterToday, firstToday], [yesterday]])
+        #expect(Set(model.days.map(\.id)).count == model.days.count)
+    }
+
     @Test func describesEachResult() {
         #expect(
             ShortcutLogText.result(.added(amount: -120_000, currency: "VND", category: "Restaurants", converted: nil))

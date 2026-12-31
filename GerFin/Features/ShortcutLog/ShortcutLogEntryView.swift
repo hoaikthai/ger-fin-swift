@@ -19,9 +19,7 @@ struct ShortcutLogEntryView: View {
                     tint: entry.result.isFailure ? .orange : .primary)
             }
             Section {
-                Text(entry.input)
-                    .font(.system(.footnote, design: .monospaced))
-                    .textSelection(.enabled)
+                SelectableText(text: entry.input)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
                     .background(AppColors.fieldFill, in: RoundedRectangle(cornerRadius: 10))
@@ -80,5 +78,6 @@ struct ShortcutLogEntryView: View {
     private func copy() {
         UIPasteboard.general.string = entry.input
         copied = true
+        AccessibilityNotification.Announcement(String(localized: "shortcutLog.copied")).post()
     }
 }

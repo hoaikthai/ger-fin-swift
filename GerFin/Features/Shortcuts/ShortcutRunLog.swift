@@ -4,32 +4,26 @@ import Foundation
 final class ShortcutRunLog {
     private let fileURL: URL
     private let limit: Int
+    private let readData: (URL) throws -> Data
     private var loaded: [ShortcutRunEntry]?
+    private var unsaved: [ShortcutRunEntry] = []
 
-    init(fileURL: URL, limit: Int = 100) {
+    init(fileURL: URL, limit: Int = 100, readData: @escaping (URL) throws -> Data = { try Data(contentsOf: $0) }) {
         self.fileURL = fileURL
         self.limit = limit
+        self.readData = readData
     }
 
-    private(set) var entries: [ShortcutRunEntry] {
-        get {
-            if let loaded { return loaded }
-            let read = Self.read(from: fileURL)
-            loaded = read
-            return read
-        }
-        set {
-            loaded = newValue
-            Self.write(newValue, to: fileURL)
-        }
-    }
+    var entries: [ShortcutRunEntry] { current() }
 
     func append(_ entry: ShortcutRunEntry) {
-        entries = Array(([entry] + entries).prefix(limit))
+        unsaved = Array(([entry] + unsaved).prefix(limit))
+        _ = current()
     }
 
     func clear() {
-        entries = []
+        unsaved = []
+        save([])
     }
 
     static func defaultURL() -> URL {
@@ -38,13 +32,31 @@ final class ShortcutRunLog {
         return directory.appending(path: "shortcut-log.json")
     }
 
-    private static func read(from url: URL) -> [ShortcutRunEntry] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([ShortcutRunEntry].self, from: data)) ?? []
+    private func current() -> [ShortcutRunEntry] {
+        if loaded == nil { loaded = readStored() }
+        guard let stored = loaded else { return unsaved }
+        guard !unsaved.isEmpty else { return stored }
+        let merged = Array((unsaved + stored).prefix(limit))
+        unsaved = []
+        save(merged)
+        return merged
     }
 
-    private static func write(_ entries: [ShortcutRunEntry], to url: URL) {
+    private func save(_ entries: [ShortcutRunEntry]) {
+        loaded = entries
         guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: url, options: .atomic)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    private func readStored() -> [ShortcutRunEntry]? {
+        let data: Data
+        do {
+            data = try readData(fileURL)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return []
+        } catch {
+            return nil
+        }
+        return (try? JSONDecoder().decode([ShortcutRunEntry].self, from: data)) ?? []
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct ShortcutLogListView: View {
     @State private var model: ShortcutLogListModel
     @State private var confirmsClear = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init(model: ShortcutLogListModel) {
         _model = State(initialValue: model)
@@ -44,6 +45,9 @@ struct ShortcutLogListView: View {
             }
         }
         .onAppear { model.load() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.load() }
+        }
         .confirmationDialog("shortcutLog.clear.confirm", isPresented: $confirmsClear, titleVisibility: .visible) {
             Button("shortcutLog.clear.action", role: .destructive) { model.clear() }
         } message: {

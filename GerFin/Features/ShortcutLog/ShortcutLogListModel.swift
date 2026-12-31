@@ -22,19 +22,12 @@ final class ShortcutLogListModel {
     func load() {
         entries = log.entries
         let today = now()
-        var grouped: [ShortcutLogDay] = []
-        for entry in entries {
-            let start = calendar.startOfDay(for: entry.date)
-            if let last = grouped.last, last.id == start {
-                grouped[grouped.count - 1] = ShortcutLogDay(id: start, title: last.title, entries: last.entries + [entry])
-            } else {
-                grouped.append(
-                    ShortcutLogDay(
-                        id: start, title: ShortcutLogText.dayTitle(entry.date, calendar: calendar, now: today),
-                        entries: [entry]))
-            }
+        let byDay = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.date) }
+        days = byDay.keys.sorted(by: >).map { start in
+            ShortcutLogDay(
+                id: start, title: ShortcutLogText.dayTitle(start, calendar: calendar, now: today),
+                entries: byDay[start] ?? [])
         }
-        days = grouped
     }
 
     func clear() {
