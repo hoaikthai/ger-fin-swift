@@ -6,4 +6,5 @@ enum DebtError: Error, Equatable {
     case exceedsBalance(Decimal)
     case nothingOwed
     case lockedField
+    case currencyMismatch
 }

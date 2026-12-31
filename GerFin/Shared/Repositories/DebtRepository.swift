@@ -85,6 +85,9 @@ final class DebtRepository {
     func recordRepayment(
         personId: String, currency: String, amount: Decimal, accountId: String, date: Date, description: String
     ) throws -> DebtEntryDTO {
+        guard try liveRow(.account, id: accountId, as: AccountDTO.self).currency == currency else {
+            throw DebtError.currencyMismatch
+        }
         let open = try openBalance(personId: personId, currency: currency)
         guard open != 0 else { throw DebtError.nothingOwed }
         guard abs(amount) <= abs(open) else { throw DebtError.exceedsBalance(abs(open)) }

@@ -155,6 +155,21 @@ struct DebtRepositoryTests {
         #expect(try store.changes().isEmpty)
     }
 
+    @Test func repaymentFromAccountInAnotherCurrencyThrows() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("acc-usd", currency: "USD"),
+                Fixtures.debtEntry("d-1", person: "p-anna", kind: .lent, amount: 70),
+            ])
+
+        #expect(throws: DebtError.currencyMismatch) {
+            try repository.recordRepayment(
+                personId: "p-anna", currency: "EUR", amount: 30, accountId: "acc-usd", date: date, description: "")
+        }
+        #expect(try store.changes().isEmpty)
+    }
+
     @Test func repaymentWithNothingOwedThrows() throws {
         #expect(throws: DebtError.nothingOwed) {
             try repository.recordRepayment(
