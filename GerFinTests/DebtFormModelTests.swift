@@ -122,4 +122,20 @@ struct DebtFormModelTests {
 
         #expect(model.amountText == "12")
     }
+
+    @Test func numberPadKeysEditTheAmount() {
+        for key in [NumberPadKey.digit(1), .digit(2), .decimal, .digit(5)] { model.apply(key) }
+        #expect(model.amountText == "12.5")
+        model.apply(.delete)
+        #expect(model.amountText == "12.")
+    }
+
+    @Test func numberPadFollowsWholeOnlyCurrency() {
+        model.createsTransaction = false
+        model.currency = "VND"
+        for key in [NumberPadKey.digit(5), .decimal, .thousand] { model.apply(key) }
+
+        #expect(model.amountText == "5000")
+        #expect(model.isWholeOnly)
+    }
 }

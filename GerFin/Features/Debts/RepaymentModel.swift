@@ -58,6 +58,10 @@ final class RepaymentModel {
 
     var amount: Decimal? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
 
+    func apply(_ key: NumberPadKey) {
+        amountText = AmountInput.applying(key, to: amountText, wholeOnly: isWholeOnly)
+    }
+
     var hasAccount: Bool { !accounts.isEmpty }
 
     var noAccountMessage: String? {
@@ -93,6 +97,6 @@ final class RepaymentModel {
 
     var latestDate: Date { max(now(), date) }
 
-    private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: balance.currency) }
+    var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: balance.currency) }
     private var trimmedDescription: String { description.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

@@ -59,6 +59,17 @@ struct RepaymentModelTests {
         #expect(try model("USD", amount: 20).accounts.map(\.id) == ["acc-usd"])
     }
 
+    @Test func numberPadKeysEditThePrefilledAmount() throws {
+        let model = try model("EUR", amount: 50)
+        model.apply(.delete)
+        model.apply(.delete)
+        for key in [NumberPadKey.digit(3), .decimal, .digit(5)] { model.apply(key) }
+
+        #expect(model.amountText == "3.5")
+        #expect(!model.isWholeOnly)
+        #expect(model.canSave)
+    }
+
     @Test func amountAboveBalanceDisablesSave() throws {
         let model = try model("EUR", amount: 50)
         model.amountText = "50.01"

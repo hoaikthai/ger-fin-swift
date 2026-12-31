@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RepaymentView: View {
     @State private var model: RepaymentModel
+    @State private var showsPad = false
+    @FocusState private var isDescriptionFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(model: RepaymentModel) {
@@ -23,9 +25,13 @@ struct RepaymentView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("repayment.openBalance")
-                        AmountField(
-                            text: $model.amountText, currency: model.currency,
-                            identifier: "debts.repayment.amount", focusOnAppear: false)
+                        AmountDisplay(
+                            text: model.amountText, currency: model.currency, isActive: showsPad,
+                            identifier: "debts.repayment.amount"
+                        ) {
+                            isDescriptionFocused = false
+                            showsPad = true
+                        }
                     }
                     Section {
                         AccountPickerRow(
@@ -33,6 +39,7 @@ struct RepaymentView: View {
                             selection: $model.accountId, identifier: "debts.repayment.account")
                         DateQuickRow(date: $model.date, latestDate: model.latestDate, now: .now)
                         TextField("debts.form.description", text: $model.description)
+                            .focused($isDescriptionFocused)
                             .accessibilityIdentifier("debts.repayment.description")
                         if let error = model.descriptionError {
                             Text(error)
@@ -41,6 +48,14 @@ struct RepaymentView: View {
                         }
                     }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if showsPad, model.hasAccount {
+                    NumberPad(wholeOnly: model.isWholeOnly) { model.apply($0) }
+                }
+            }
+            .onChange(of: isDescriptionFocused) { _, focused in
+                if focused { showsPad = false }
             }
             .navigationTitle(model.title)
             .navigationBarTitleDisplayMode(.inline)

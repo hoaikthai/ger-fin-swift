@@ -31,10 +31,10 @@ final class DebtFlowTests: XCTestCase {
         entry.tap()
 
         app.buttons["debts.add"].tap()
-        let amount = app.textFields["debts.form.amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("50000")
+        XCTAssertTrue(app.buttons["debts.form.amount"].waitForExistence(timeout: 5))
+        for key in ["numberPad.5", "numberPad.0", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
         let person = app.textFields["debts.form.person"]
         person.tap()
         person.typeText("Mai")
@@ -80,10 +80,10 @@ final class DebtFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Debts & loans"].waitForExistence(timeout: 5))
 
         app.buttons["debts.add"].tap()
-        let amount = app.textFields["debts.form.amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 5))
-        amount.tap()
-        amount.typeText("100000")
+        XCTAssertTrue(app.buttons["debts.form.amount"].waitForExistence(timeout: 5))
+        for key in ["numberPad.1", "numberPad.0", "numberPad.0", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
         let person = app.textFields["debts.form.person"]
         person.tap()
         person.typeText("Lan")
@@ -99,11 +99,14 @@ final class DebtFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["They owe you"].exists)
 
         lan.staticTexts["Lan"].tap()
-        let repayment = app.textFields["debts.repayment.amount"]
+        let repayment = app.buttons["debts.repayment.amount"]
         XCTAssertTrue(repayment.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["numberPad.delete"].exists)
         repayment.tap()
-        repayment.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10))
-        repayment.typeText("40000")
+        for _ in 0..<10 { app.buttons["numberPad.delete"].tap() }
+        for key in ["numberPad.4", "numberPad.0", "numberPad.thousand"] {
+            app.buttons[key].tap()
+        }
         let saveRepayment = app.buttons["debts.repayment.save"]
         XCTAssertTrue(saveRepayment.isEnabled)
         saveRepayment.tap()

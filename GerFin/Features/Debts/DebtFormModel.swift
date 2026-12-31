@@ -83,6 +83,10 @@ final class DebtFormModel {
 
     var amount: Decimal? { AmountInput.parse(amountText, wholeOnly: isWholeOnly) }
 
+    func apply(_ key: NumberPadKey) {
+        amountText = AmountInput.applying(key, to: amountText, wholeOnly: isWholeOnly)
+    }
+
     var personMatches: [PersonDTO] {
         let query = trimmedQuery
         guard selectedPersonId == nil, !query.isEmpty else { return [] }
@@ -129,7 +133,7 @@ final class DebtFormModel {
 
     var latestDate: Date { max(now(), date) }
 
-    private var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: activeCurrency) }
+    var isWholeOnly: Bool { AmountInput.isWholeOnly(currency: activeCurrency) }
     private var trimmedQuery: String { storedPersonQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedDescription: String { description.trimmingCharacters(in: .whitespacesAndNewlines) }
 }
