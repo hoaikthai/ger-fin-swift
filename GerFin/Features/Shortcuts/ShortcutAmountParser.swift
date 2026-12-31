@@ -38,6 +38,7 @@ enum ShortcutAmountParser {
             let tail = String(digits[digits.index(after: index)...])
             if (1...2).contains(tail.count), tail.allSatisfy(\.isNumber) {
                 integer = String(digits[..<index])
+                guard !integer.contains(digits[index]) else { return nil }
                 fraction = tail
             }
         }
