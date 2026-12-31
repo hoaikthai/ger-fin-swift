@@ -14,7 +14,8 @@ GerFin/App        entry point, RootView (auth gate), AppEnvironment (composition
 GerFin/Core       Network (APIClient, LiveAPIClient, StubAPIClient, Endpoints), Storage (token stores),
                   Auth (AuthSession, TokenPair), Persistence (LocalStore, EntityRecord, PendingChange, SyncState),
                   Sync (ChangeWriter, SyncEngine, SyncStatus, NetworkMonitor, wire DTOs), Theme, Utils
-GerFin/Features   Auth/, Dashboard/, Debts/ — view + @Observable @MainActor view model per feature
+GerFin/Features   Auth/, Dashboard/, Debts/ — view + @Observable @MainActor view model per feature;
+                  Shortcuts/ (App Intents, parsers, Shortcut save service), Rules/ (category rules screen)
 GerFin/Shared     Models (Codable DTOs), Repositories (LocalReader, TransactionRepository),
                   Session (SessionStore, SessionCoordinator), Views (reusable components)
 GerFin/Resources  Localizable.xcstrings, Assets.xcassets
@@ -43,6 +44,7 @@ or `GerFinUITests/` are picked up automatically — never edit `project.pbxproj`
   A change is marked sent (`attempts += 1`) before its request; merges only target unsent changes.
 - People and debt entries sync like other records: an entry and its linked transaction are written together
   through `DebtRepository`/`TransactionRepository`; the API cascades a transaction delete to its entry.
+- Category rules and the rule fallback settings sync like other records.
 - Ids created on the device must be lowercase UUIDs (`TransactionRepository.newId()`).
 - Dashboard totals are computed locally (`DashboardFigures`, `SpendingInsights`) with the API's
   formulas: transfer legs excluded, USD-based conversion, only active accounts in net worth.
