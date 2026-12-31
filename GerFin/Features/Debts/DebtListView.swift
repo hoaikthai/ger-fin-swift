@@ -1,0 +1,76 @@
+import SwiftUI
+
+struct DebtListView: View {
+    @State private var model: DebtListModel
+
+    init(model: DebtListModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        Group {
+            if model.isEmpty, model.errorMessage == nil {
+                ContentUnavailableView {
+                    Label("debts.empty.title", systemImage: "person.2")
+                } description: {
+                    Text("debts.empty.message")
+                }
+            } else {
+                List {
+                    if let message = model.errorMessage {
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(AppColors.expense)
+                    }
+                    if !model.owedToYou.isEmpty {
+                        Section("debts.section.owedToYou") { rows(model.owedToYou) }
+                    }
+                    if !model.youOwe.isEmpty {
+                        Section("debts.section.youOwe") { rows(model.youOwe) }
+                    }
+                    if !model.settled.isEmpty {
+                        Section {
+                            Toggle("debts.showSettled", isOn: $model.showsSettled)
+                                .accessibilityIdentifier("debts.showSettled")
+                            rows(model.visibleSettled)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("debts.list")
+            }
+        }
+        .navigationTitle("debts.title")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { model.load() }
+        .onChange(of: model.revision) { model.load() }
+    }
+
+    private func rows(_ items: [DebtBalance]) -> some View {
+        ForEach(items) { balance in
+            DebtRow(balance: balance)
+        }
+    }
+}
+
+private struct DebtRow: View {
+    let balance: DebtBalance
+
+    var body: some View {
+        HStack {
+            Text(balance.person.name)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Text(Formatters.currency(abs(balance.amount), code: balance.currency))
+                .font(.subheadline.bold())
+                .foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("debts.row.\(balance.id)")
+    }
+
+    private var color: Color {
+        if balance.amount > 0 { return AppColors.income }
+        return balance.amount < 0 ? AppColors.expense : .secondary
+    }
+}

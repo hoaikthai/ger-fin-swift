@@ -3,5 +3,6 @@ enum MoreRoute: Hashable {
     case categories
     case recurring
     case events
+    case debts
     case settings
 }

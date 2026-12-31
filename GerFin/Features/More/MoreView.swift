@@ -8,17 +8,20 @@ struct MoreView: View {
     private let categoryScreens: CategoryScreens
     private let recurringScreens: RecurringScreens
     private let eventScreens: EventScreens
+    private let debtScreens: DebtScreens
     private let settingsScreens: SettingsScreens
 
     init(
         model: MoreViewModel, accountScreens: AccountScreens, categoryScreens: CategoryScreens,
-        recurringScreens: RecurringScreens, eventScreens: EventScreens, settingsScreens: SettingsScreens
+        recurringScreens: RecurringScreens, eventScreens: EventScreens, debtScreens: DebtScreens,
+        settingsScreens: SettingsScreens
     ) {
         _model = State(initialValue: model)
         self.accountScreens = accountScreens
         self.categoryScreens = categoryScreens
         self.recurringScreens = recurringScreens
         self.eventScreens = eventScreens
+        self.debtScreens = debtScreens
         self.settingsScreens = settingsScreens
     }
 
@@ -46,6 +49,11 @@ struct MoreView: View {
                     MoreRow(title: "more.events", systemName: "calendar", tint: .orange)
                 }
                 .accessibilityIdentifier("more.events")
+                NavigationLink(value: MoreRoute.debts) {
+                    MoreRow(
+                        title: "more.debts", subtitle: model.debtsSummary, systemName: "person.2", tint: .teal)
+                }
+                .accessibilityIdentifier("more.debts")
             }
             Section("more.app") {
                 NavigationLink(value: MoreRoute.settings) {
@@ -73,6 +81,7 @@ struct MoreView: View {
             case .categories: categoryScreens.list()
             case .recurring: recurringScreens.list()
             case .events: eventScreens.list()
+            case .debts: debtScreens.list()
             case .settings: settingsScreens.list()
             }
         }

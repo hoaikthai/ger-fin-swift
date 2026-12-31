@@ -72,6 +72,7 @@ struct MainTabView: View {
             eventScreens: EventScreens(
                 reader: environment.reader, events: environment.events,
                 transactionScreens: transactionScreens),
+            debtScreens: DebtScreens(reader: environment.reader, debts: environment.debts),
             settingsScreens: SettingsScreens(
                 reader: environment.reader, settings: environment.settings,
                 imports: ImportScreens(environment: environment)))

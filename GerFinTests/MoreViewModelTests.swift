@@ -95,4 +95,47 @@ struct MoreViewModelTests {
         engine.refreshCounts()
         #expect(model.hasUnsyncedChanges)
     }
+
+    @Test func debtsSummaryConvertsToBaseCurrency() throws {
+        try store.setRates(["EUR": 0.5, "VND": 25_000])
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.settings(baseCurrency: "USD"),
+                Fixtures.person("p-1"),
+                Fixtures.person("p-2", name: "Ben"),
+                Fixtures.debtEntry("d-1", person: "p-1", kind: .lent, amount: 10, currency: "EUR"),
+                Fixtures.debtEntry("d-2", person: "p-2", kind: .lent, amount: 50_000, currency: "VND"),
+                Fixtures.debtEntry("d-3", person: "p-2", kind: .borrowed, amount: 5, currency: "USD"),
+            ])
+
+        model.reload()
+
+        let owed = Formatters.currency(22, code: "USD", approximate: false)
+        let owe = Formatters.currency(5, code: "USD", approximate: false)
+        #expect(model.debtsSummary == String(localized: "debts.summary \(owed) \(owe)"))
+    }
+
+    @Test func debtsSummaryMarksUnconvertibleAmountsApproximate() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.settings(baseCurrency: "USD"),
+                Fixtures.person("p-1"),
+                Fixtures.debtEntry("d-1", person: "p-1", kind: .lent, amount: 10, currency: "ZZZ"),
+                Fixtures.debtEntry("d-2", person: "p-1", kind: .lent, amount: 7, currency: "USD"),
+            ])
+
+        model.reload()
+
+        let owed = Formatters.currency(7, code: "USD", approximate: true)
+        let owe = Formatters.currency(0, code: "USD", approximate: true)
+        #expect(model.debtsSummary == String(localized: "debts.summary \(owed) \(owe)"))
+    }
+
+    @Test func debtsSummaryIsNilWithoutEntries() throws {
+        try Fixtures.seed(store, [Fixtures.settings(), Fixtures.person("p-1")])
+        model.reload()
+        #expect(model.debtsSummary == nil)
+    }
 }
