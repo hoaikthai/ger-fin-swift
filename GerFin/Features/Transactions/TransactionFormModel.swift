@@ -110,6 +110,23 @@ final class TransactionFormModel {
         return String(localized: "validation.recurring.endBeforeNext")
     }
 
+    var canMakeRule: Bool {
+        guard let original else { return false }
+        return !isDebtLinked && !original.isTransferLeg
+    }
+
+    var rulePrefill: (keyword: String, categoryId: String?) {
+        let trimmed = (original?.description ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var keyword = ""
+        var scalars = 0
+        for character in trimmed {
+            scalars += character.unicodeScalars.count
+            if scalars > CategoryRuleRepository.keywordLimit { break }
+            keyword.append(character)
+        }
+        return (keyword, categoryId)
+    }
+
     var descriptionError: String? { Validators.descriptionLengthError(savedDescription) }
 
     var canSave: Bool {

@@ -7,7 +7,7 @@ final class CategoryRuleRepository {
         case notFound
     }
 
-    private static let keywordLimit = 100
+    static let keywordLimit = 100
 
     private let store: LocalStore
     private let writer: ChangeWriter

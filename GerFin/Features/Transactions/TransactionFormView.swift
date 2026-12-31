@@ -2,11 +2,13 @@ import SwiftUI
 
 struct TransactionFormView: View {
     @Bindable var model: TransactionFormModel
+    var ruleForm: ((String, String?) -> CategoryRuleFormView)?
     let onDelete: (() -> Void)?
     @Binding var activeAmount: AmountTarget?
     var descriptionFocus: FocusState<Bool>.Binding
     @State private var confirmsDelete = false
     @State private var showsCategoryPicker = false
+    @State private var showsRuleForm = false
 
     private var accountName: String {
         model.accounts.first { $0.id == model.accountId }?.name ?? ""
@@ -57,6 +59,27 @@ struct TransactionFormView: View {
                     nextDueDate: model.nextDueDate, repeatError: model.repeatError,
                     descriptionError: model.descriptionError,
                     expanded: model.isEditing)
+                if model.canMakeRule, ruleForm != nil {
+                    Button {
+                        descriptionFocus.wrappedValue = false
+                        showsRuleForm = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "text.badge.checkmark")
+                            Text("transactions.makeRule")
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                        }
+                        .foregroundStyle(AppColors.lightGreen)
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(AppColors.accent.opacity(0.2), in: .rect(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("transaction.makeRule")
+                }
                 if let onDelete {
                     Button("transactions.delete", role: .destructive) { confirmsDelete = true }
                         .frame(maxWidth: .infinity)
@@ -70,6 +93,10 @@ struct TransactionFormView: View {
                                 .accessibilityIdentifier("transaction.deleteConfirm")
                         }
                 }
+            }
+            .sheet(isPresented: $showsRuleForm) {
+                let prefill = model.rulePrefill
+                ruleForm?(prefill.keyword, prefill.categoryId)
             }
             .sheet(isPresented: $showsCategoryPicker) {
                 CategoryPickerSheet(groups: model.categoryGroups, selection: $model.categoryId)

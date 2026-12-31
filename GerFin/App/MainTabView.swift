@@ -10,7 +10,9 @@ struct MainTabView: View {
     private var transactionScreens: TransactionScreens {
         TransactionScreens(
             reader: environment.reader, repository: environment.transactions,
-            recurring: environment.recurring)
+            recurring: environment.recurring,
+            rules: CategoryRuleScreens(
+                reader: environment.reader, rules: environment.categoryRules, settings: environment.settings))
     }
 
     private var reportScreens: ReportScreens {

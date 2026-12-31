@@ -249,6 +249,7 @@
     "transactions.excludeFromReports" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Exclude from reports" } } } },
     "transactions.excludeFromReports.footer" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Not counted in the dashboard, budgets or insights. The account balance still changes." } } } },
     "transactions.excludedFromReports" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Excluded from reports" } } } },
+    "transactions.makeRule" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Make a rule from this" } } } },
     "transactions.moreDetails" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "More details" } } } },
     "transactions.description" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Description" } } } },
     "transactions.account" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account" } } } },

@@ -5,11 +5,13 @@ struct TransactionSheet: View {
     @State private var activeAmount: AmountTarget?
     @FocusState private var isDescriptionFocused: Bool
     @Environment(\.dismiss) private var dismiss
+    private let ruleForm: ((String, String?) -> CategoryRuleFormView)?
 
     init(
         route: TransactionSheetRoute, reader: LocalReader, repository: TransactionRepository,
-        recurring: RecurringRepository? = nil
+        recurring: RecurringRepository? = nil, ruleForm: ((String, String?) -> CategoryRuleFormView)? = nil
     ) {
+        self.ruleForm = ruleForm
         _model = State(
             initialValue: TransactionSheetModel(
                 route: route, reader: reader, repository: repository,
@@ -45,7 +47,7 @@ struct TransactionSheet: View {
                                 descriptionFocus: $isDescriptionFocused)
                         } else {
                             TransactionFormView(
-                                model: model.form, onDelete: deleteAction, activeAmount: $activeAmount,
+                                model: model.form, ruleForm: ruleForm, onDelete: deleteAction, activeAmount: $activeAmount,
                                 descriptionFocus: $isDescriptionFocused)
                         }
                     }

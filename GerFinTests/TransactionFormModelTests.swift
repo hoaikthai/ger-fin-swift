@@ -756,4 +756,48 @@ struct TransactionFormModelTests {
 
         #expect(model.save())
     }
+
+    private func ruleModel(description: String, category: String = "coffee", relatedId: String? = nil) throws -> TransactionFormModel {
+        try model(
+            Self.accounts + Self.categories + [
+                Fixtures.transaction("t1", category: category, relatedId: relatedId, description: description)
+            ], editingId: "t1")
+    }
+
+    @Test func canMakeRuleWhenEditingAnExpense() throws {
+        #expect(try ruleModel(description: "Highlands").canMakeRule)
+    }
+
+    @Test func cannotMakeRuleForANewTransaction() throws {
+        #expect(try !model(Self.accounts + Self.categories).canMakeRule)
+    }
+
+    @Test func cannotMakeRuleForADebtLinkedTransaction() throws {
+        #expect(try !model(Self.repaymentRows, editingId: "t1").canMakeRule)
+    }
+
+    @Test func cannotMakeRuleForATransferLeg() throws {
+        #expect(try !ruleModel(description: "Highlands", relatedId: "t2").canMakeRule)
+    }
+
+    @Test func rulePrefillUsesTheTrimmedDescriptionAndCurrentCategory() throws {
+        let model = try ruleModel(description: "  Highlands  ")
+        model.categoryId = "taxi"
+
+        #expect(model.rulePrefill.keyword == "Highlands")
+        #expect(model.rulePrefill.categoryId == "taxi")
+    }
+
+    @Test func rulePrefillCutsLongDescriptionsAtOneHundredScalars() throws {
+        let ascii = try ruleModel(description: String(repeating: "a", count: 150))
+        #expect(ascii.rulePrefill.keyword == String(repeating: "a", count: 100))
+
+        let accented = try ruleModel(description: String(repeating: "e\u{0301}", count: 80))
+        #expect(accented.rulePrefill.keyword.count == 50)
+        #expect(accented.rulePrefill.keyword.unicodeScalars.count == 100)
+    }
+
+    @Test func rulePrefillIsEmptyForABlankDescription() throws {
+        #expect(try ruleModel(description: "   ").rulePrefill.keyword.isEmpty)
+    }
 }
