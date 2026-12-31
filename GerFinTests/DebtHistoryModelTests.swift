@@ -60,7 +60,7 @@ struct DebtHistoryModelTests {
 
     @Test func deleteFailureShowsMessage() {
         #expect(model.delete("missing") == false)
-        #expect(model.errorMessage == String(localized: "errors.unexpected"))
+        #expect(model.errorMessage == String(localized: "errors.notFound"))
 
         model.dismissError()
         #expect(model.errorMessage == nil)
