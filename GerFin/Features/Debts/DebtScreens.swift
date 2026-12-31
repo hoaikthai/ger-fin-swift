@@ -5,7 +5,15 @@ struct DebtScreens {
     let reader: LocalReader
     let debts: DebtRepository
 
+    func form() -> DebtFormView {
+        DebtFormView(model: DebtFormModel(reader: reader, repository: debts))
+    }
+
+    func repayment(_ balance: DebtBalance) -> RepaymentView {
+        RepaymentView(model: RepaymentModel(balance: balance, reader: reader, repository: debts))
+    }
+
     func list() -> DebtListView {
-        DebtListView(model: DebtListModel(reader: reader))
+        DebtListView(model: DebtListModel(reader: reader), form: form, repayment: repayment)
     }
 }

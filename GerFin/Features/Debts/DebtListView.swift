@@ -2,9 +2,18 @@ import SwiftUI
 
 struct DebtListView: View {
     @State private var model: DebtListModel
+    @State private var showsForm = false
+    @State private var repaying: DebtBalance?
+    private let form: () -> DebtFormView
+    private let repayment: (DebtBalance) -> RepaymentView
 
-    init(model: DebtListModel) {
+    init(
+        model: DebtListModel, form: @escaping () -> DebtFormView,
+        repayment: @escaping (DebtBalance) -> RepaymentView
+    ) {
         _model = State(initialValue: model)
+        self.form = form
+        self.repayment = repayment
     }
 
     var body: some View {
@@ -41,13 +50,31 @@ struct DebtListView: View {
         }
         .navigationTitle("debts.title")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showsForm = true
+                } label: {
+                    Label("debts.add", systemImage: "plus")
+                }
+                .accessibilityIdentifier("debts.add")
+            }
+        }
+        .sheet(isPresented: $showsForm) { form() }
+        .sheet(item: $repaying) { balance in repayment(balance) }
         .task { model.load() }
         .onChange(of: model.revision) { model.load() }
     }
 
     private func rows(_ items: [DebtBalance]) -> some View {
         ForEach(items) { balance in
-            DebtRow(balance: balance)
+            Button {
+                repaying = balance
+            } label: {
+                DebtRow(balance: balance)
+            }
+            .buttonStyle(.plain)
+            .disabled(balance.amount == 0)
         }
     }
 }
