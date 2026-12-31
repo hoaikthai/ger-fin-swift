@@ -58,6 +58,19 @@ enum Fixtures {
             isArchived: isArchived, icon: icon)
     }
 
+    static func person(_ id: String = "p-1", name: String = "Anna") -> PersonDTO {
+        PersonDTO(id: id, name: name)
+    }
+
+    static func debtEntry(
+        _ id: String = "d-1", person: String = "p-1", kind: DebtKind = .lent, amount: Decimal = 50,
+        currency: String = "EUR", date: String = "2026-10-05T09:00:00Z", transactionId: String? = nil
+    ) -> DebtEntryDTO {
+        DebtEntryDTO(
+            id: id, personId: person, kind: kind, amount: amount, currency: currency, entryDate: self.date(date),
+            description: "", transactionId: transactionId)
+    }
+
     static func recurring(
         _ id: String = "rec-1", amount: Decimal = -50_000, account: String = "acc-1",
         category: String = "cat-1"

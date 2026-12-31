@@ -25,6 +25,7 @@ struct SyncEnginePullTests {
 
     static func page(
         accounts: [AccountDTO] = [], transactions: [TransactionDTO] = [], events: [EventDTO] = [],
+        people: [PersonDTO] = [], debtEntries: [DebtEntryDTO] = [],
         deleted: [(String, String)] = [], cursor: Int64, hasMore: Bool = false
     ) throws -> StubAPIClient.Reply {
         let encoder = JSONCoding.makeEncoder()
@@ -34,9 +35,11 @@ struct SyncEnginePullTests {
         let accountsJSON = try list(accounts)
         let transactionsJSON = try list(transactions)
         let eventsJSON = try list(events)
+        let peopleJSON = try list(people)
+        let debtEntriesJSON = try list(debtEntries)
         let deletedJSON = deleted.map { #"{"entity":"\#($0.0)","id":"\#($0.1)"}"# }.joined(separator: ",")
         return .json(
-            #"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[],"events":\#(eventsJSON)},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#
+            #"{"changes":{"accounts":\#(accountsJSON),"categories":[],"transactions":\#(transactionsJSON),"budgets":[],"recurringTransactions":[],"userSettings":[],"events":\#(eventsJSON),"people":\#(peopleJSON),"debtEntries":\#(debtEntriesJSON)},"deleted":[\#(deletedJSON)],"cursor":\#(cursor),"hasMore":\#(hasMore)}"#
         )
     }
 
@@ -91,6 +94,22 @@ struct SyncEnginePullTests {
         #expect(pulledCursors() == ["0", "0"])
         #expect(try store.record(.event, id: "e1") != nil)
         #expect(defaults.integer(forKey: SyncEngine.feedVersionKey) == SyncEngine.feedVersion)
+    }
+
+    @Test func pullStoresPeopleAndDebtEntriesAndAppliesDeletions() async throws {
+        try Fixtures.seed(store, [Fixtures.debtEntry("d2")])
+        api.setReply(
+            try Self.page(
+                people: [Fixtures.person("p-1")], debtEntries: [Fixtures.debtEntry("d-1")],
+                deleted: [("debtEntry", "d2")], cursor: 7),
+            for: "sync/changes")
+
+        await engine.syncNow()
+
+        #expect(try store.record(.person, id: "p-1") != nil)
+        #expect(try store.record(.debtEntry, id: "d-1") != nil)
+        #expect(try store.record(.debtEntry, id: "d2") == nil)
+        #expect(try store.state().cursor == 7)
     }
 
     @Test func pullsEveryPageAndSavesTheCursor() async throws {

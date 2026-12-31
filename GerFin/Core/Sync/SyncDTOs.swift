@@ -125,6 +125,28 @@ struct EventDTO: SyncDTO {
     }
 }
 
+struct PersonDTO: SyncDTO {
+    static let entity = SyncEntity.person
+    var id: String
+    var name: String
+    var clientModifiedAt: Date? = nil
+}
+
+struct DebtEntryDTO: SyncDTO {
+    static let entity = SyncEntity.debtEntry
+    var id: String
+    var personId: String
+    var kind: DebtKind
+    var amount: Decimal
+    var currency: String
+    var entryDate: Date
+    var description: String
+    var transactionId: String? = nil
+    var clientModifiedAt: Date? = nil
+
+    var indexDate: Date { entryDate }
+}
+
 struct BudgetDTO: SyncDTO {
     static let entity = SyncEntity.budget
     var id: String

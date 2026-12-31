@@ -75,6 +75,37 @@ struct SyncDTOsTests {
         #expect(try JSONValue.decode(from: data)["icon"] == .string("\u{1F3D4}\u{FE0F}"))
     }
 
+    @Test func feedPageDecodesPeopleAndDebtEntries() throws {
+        let json = #"""
+            {"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[],
+            "people":[{"id":"p-1","userId":"u","name":"Anna","clientModifiedAt":"2026-10-05T09:00:00Z","seq":3}],
+            "debtEntries":[{"id":"d-1","userId":"u","personId":"p-1","kind":"lent","amount":50.5,"currency":"EUR",
+            "entryDate":"2026-10-05T09:00:00Z","description":"Dinner","transactionId":null,"seq":4}]},
+            "deleted":[],"cursor":4,"hasMore":false}
+            """#
+        let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(json.utf8))
+
+        #expect(page.changes.people.map(\.name) == ["Anna"])
+        #expect(page.changes.debtEntries.first?.amount == 50.5)
+        #expect(page.changes.debtEntries.first?.kind == .lent)
+        #expect(page.changes.debtEntries.first?.transactionId == nil)
+        #expect(try page.storedRows().map(\.0) == [.person, .debtEntry])
+    }
+
+    @Test func feedPageWithoutPeopleOrDebtEntriesDecodes() throws {
+        let json =
+            #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":1,"hasMore":false}"#
+        let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(json.utf8))
+
+        #expect(page.changes.people.isEmpty)
+        #expect(page.changes.debtEntries.isEmpty)
+    }
+
+    @Test func debtKindSignsAndTransactionTypes() {
+        #expect([DebtKind.lent, .repaid, .borrowed, .collected].map(\.sign) == [1, 1, -1, -1])
+        #expect([DebtKind.lent, .repaid, .borrowed, .collected].map(\.transactionType) == [.expense, .expense, .income, .income])
+    }
+
     @Test func settingsDecodeMissingHiddenListAsEmpty() throws {
         let json = #"{"id":"s1","cashFlowMonths":3,"yearOverYearYears":2,"baseCurrency":"VND"}"#
         let settings = try JSONCoding.decoder.decode(UserSettingsDTO.self, from: Data(json.utf8))

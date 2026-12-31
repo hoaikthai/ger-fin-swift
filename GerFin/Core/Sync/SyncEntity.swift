@@ -2,7 +2,7 @@ import Foundation
 
 /// The tables mirrored from the API. Raw values match `deleted[].entity` in `GET /sync/changes`.
 enum SyncEntity: String, CaseIterable, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings, event
+    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry
 
     /// REST collection used to push changes.
     var path: String {
@@ -14,6 +14,8 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .recurringTransaction: "recurring-transactions"
         case .userSettings: "users/settings"
         case .event: "events"
+        case .person: "people"
+        case .debtEntry: "debt-entries"
         }
     }
 
@@ -26,6 +28,8 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .recurringTransaction: RecurringTransactionDTO.self
         case .userSettings: UserSettingsDTO.self
         case .event: EventDTO.self
+        case .person: PersonDTO.self
+        case .debtEntry: DebtEntryDTO.self
         }
     }
 
@@ -41,7 +45,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
 
 /// What a pending change is sent to: one entity, or a transfer (two transaction legs in one request).
 enum ChangeTarget: String, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings, event, transfer
+    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry, transfer
 
     init(_ entity: SyncEntity) {
         switch entity {
@@ -52,6 +56,8 @@ enum ChangeTarget: String, Codable, Sendable {
         case .recurringTransaction: self = .recurringTransaction
         case .userSettings: self = .userSettings
         case .event: self = .event
+        case .person: self = .person
+        case .debtEntry: self = .debtEntry
         }
     }
 
@@ -64,6 +70,8 @@ enum ChangeTarget: String, Codable, Sendable {
         case .recurringTransaction: .recurringTransaction
         case .userSettings: .userSettings
         case .event: .event
+        case .person: .person
+        case .debtEntry: .debtEntry
         }
     }
 }

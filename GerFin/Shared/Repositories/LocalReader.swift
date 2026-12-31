@@ -192,6 +192,8 @@ final class LocalReader {
         case .budget: return String(localized: "sync.item.budget")
         case .userSettings: return String(localized: "sync.item.settings")
         case .event: return try record.decoded(EventDTO.self).name
+        case .person: return try record.decoded(PersonDTO.self).name
+        case .debtEntry: return try record.decoded(DebtEntryDTO.self).description
         }
     }
 }
