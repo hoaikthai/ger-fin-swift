@@ -165,6 +165,23 @@ struct LocalReaderTests {
             ])
     }
 
+    @Test func failedDebtEntryWithoutDescriptionShowsDefaultTitle() throws {
+        try Fixtures.seed(store, [Fixtures.person("p-1", name: "Anna")])
+        try writer.create(Fixtures.debtEntry("d-1", person: "p-1", kind: .lent), body: .object([:]))
+        try writer.create(Fixtures.debtEntry("d-2", person: "p-gone", kind: .collected), body: .object([:]))
+        for change in try store.changes() {
+            change.changeStatus = .failed
+            change.lastError = "Server said no"
+        }
+        try store.save()
+
+        #expect(
+            try reader.failedChanges().map(\.title) == [
+                DebtRepository.defaultDescription(kind: .lent, personName: "Anna"),
+                DebtRepository.defaultDescription(kind: .collected, personName: ""),
+            ])
+    }
+
     @Test func accountCountsIncludePendingCreates() throws {
         try Fixtures.seed(
             store,

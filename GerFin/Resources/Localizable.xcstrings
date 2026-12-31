@@ -544,6 +544,10 @@
     "import.warning.noteTruncated" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "A note was shortened to 255 characters" } } } },
     "import.warning.amountRounded" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "An amount was rounded" } } } },
     "import.warning.walletCurrencyMismatch" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "An account with this name uses another currency" } } } },
-    "import.warning.unknown" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Check this row" } } } }
+    "import.warning.unknown" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Check this row" } } } },
+    "debts.description.lent %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Loan to %@" } } } },
+    "debts.description.borrowed %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Debt from %@" } } } },
+    "debts.description.collected %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment from %@" } } } },
+    "debts.description.repaid %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment to %@" } } } }
   }
 }

@@ -207,7 +207,13 @@ final class LocalReader {
         case .userSettings: return String(localized: "sync.item.settings")
         case .event: return try record.decoded(EventDTO.self).name
         case .person: return try record.decoded(PersonDTO.self).name
-        case .debtEntry: return try record.decoded(DebtEntryDTO.self).description
+        case .debtEntry: return try debtEntryTitle(try record.decoded(DebtEntryDTO.self))
         }
+    }
+
+    private func debtEntryTitle(_ entry: DebtEntryDTO) throws -> String {
+        guard entry.description.isEmpty else { return entry.description }
+        let name = try store.record(.person, id: entry.personId).flatMap { try? $0.decoded(PersonDTO.self).name }
+        return DebtRepository.defaultDescription(kind: entry.kind, personName: name ?? "")
     }
 }
