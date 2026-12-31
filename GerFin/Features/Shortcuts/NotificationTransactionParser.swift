@@ -25,10 +25,11 @@ enum NotificationTransactionParser {
     private static let spaces: Set<Character> = [" ", "\u{00A0}", "\u{202F}"]
     private static let balanceMarkers: [[String]] = [["so", "du"], ["sd"], ["balance"], ["bal"]]
     private static let incomeWords: [[String]] = [
-        ["credit"], ["ghi", "co"], ["nhan"], ["received"], ["tien", "vao"],
+        ["credit"], ["ghi", "co"], ["nhan", "duoc"], ["nhan", "tien"], ["received"], ["tien", "vao"],
+        ["hoan", "tien"], ["refund"],
     ]
     private static let expenseWords: [[String]] = [
-        ["debit"], ["ghi", "no"], ["thanh", "toan"], ["chi"], ["payment"], ["tien", "ra"], ["purchase"],
+        ["debit"], ["ghi", "no"], ["thanh", "toan"], ["chi", "tieu"], ["payment"], ["tien", "ra"], ["purchase"],
     ]
 
     static func parse(
@@ -36,7 +37,7 @@ enum NotificationTransactionParser {
     ) -> Result<ParsedNotification, Failure> {
         let chars = Array(text)
         let candidates = candidates(in: chars, defaultCurrency: defaultCurrency.uppercased(), known: knownCurrencies)
-            .filter { !isBalance(String(chars[..<$0.start])) }
+            .filter { $0.sign != nil || !isBalance(String(chars[..<$0.start])) }
         guard !candidates.isEmpty, candidates.allSatisfy({ $0.value != nil }) else { return .failure(.noAmount) }
         let first = candidates[0]
         guard candidates.allSatisfy({ $0.value == first.value && $0.currency == first.currency }),
@@ -74,6 +75,10 @@ enum NotificationTransactionParser {
             if before.marker == nil, index > 0, chars[index - 1].isLetter { continue }
             guard before.marker != nil || after != nil || before.sign != nil else { continue }
             let digits = String(chars[index..<end])
+            if before.sign != nil, after == nil, hasUnknownCode(in: chars, at: end, known: known) {
+                result.append(Candidate(value: nil, currency: defaultCurrency, sign: before.sign, start: before.start))
+                continue
+            }
             if let first = before.marker, let second = after, first != second {
                 result.append(Candidate(value: nil, currency: first, sign: before.sign, start: before.start))
                 continue
@@ -92,11 +97,6 @@ enum NotificationTransactionParser {
             if chars[end] == "." || chars[end] == ",", end + 1 < chars.count, isDigit(chars[end + 1]) {
                 end += 1
                 while end < chars.count, isDigit(chars[end]) { end += 1 }
-            } else if spaces.contains(chars[end]), end + 3 < chars.count,
-                chars[(end + 1)...(end + 3)].allSatisfy(isDigit),
-                end + 4 == chars.count || !isDigit(chars[end + 4])
-            {
-                end += 4
             } else {
                 break
             }
@@ -143,6 +143,15 @@ enum NotificationTransactionParser {
         return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known)
     }
 
+    private static func hasUnknownCode(in chars: [Character], at end: Int, known: Set<String>) -> Bool {
+        var position = end
+        if position < chars.count, spaces.contains(chars[position]) { position += 1 }
+        var wordEnd = position
+        while wordEnd < chars.count, chars[wordEnd].isASCII, chars[wordEnd].isLetter { wordEnd += 1 }
+        guard wordEnd - position == 3, wordEnd == chars.count || !isAlphanumeric(chars[wordEnd]) else { return false }
+        return CurrencyMarkers.code(for: String(chars[position..<wordEnd]), known: known) == nil
+    }
+
     private static func sign(in chars: [Character], at index: Int) -> TransactionType? {
         guard index >= 0, chars[index] == "+" || chars[index] == "-",
             index == 0 || !isAlphanumeric(chars[index - 1])
@@ -165,7 +174,7 @@ enum NotificationTransactionParser {
     }
 
     private static func direction(in text: String) -> Result<TransactionType, Failure> {
-        let tokens = words(in: TextFolding.fold(text))
+        let tokens = beforeMemo(words(in: TextFolding.fold(text)))
         let words = tokens.map(\.word)
         func found(_ phrases: [[String]]) -> Bool {
             phrases.contains { phrase in
@@ -181,6 +190,15 @@ enum NotificationTransactionParser {
         case (false, true): return .success(.expense)
         case (false, false): return .failure(.noDirection)
         }
+    }
+
+    private static func beforeMemo(_ tokens: [(word: String, raw: String)]) -> [(word: String, raw: String)] {
+        let memo = tokens.indices.first { index in
+            tokens[index].raw.hasPrefix("nd:") || tokens[index].word == "ref"
+                || (tokens[index].word == "noi" && index + 1 < tokens.count && tokens[index + 1].word == "dung")
+        }
+        guard let memo else { return tokens }
+        return Array(tokens[..<memo])
     }
 
     private static func isCardName(_ tokens: [(word: String, raw: String)], at index: Int) -> Bool {

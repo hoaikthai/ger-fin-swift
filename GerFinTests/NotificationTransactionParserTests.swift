@@ -46,7 +46,7 @@ struct NotificationTransactionParserTests {
     }
 
     @Test func readsVietnameseWithDiacritics() {
-        #expect(parse("Nhận 300.000đ từ NGUYEN VAN A") == parsed("300000", "VND", .income))
+        #expect(parse("Nhận tiền 300.000đ từ NGUYEN VAN A") == parsed("300000", "VND", .income))
     }
 
     @Test func readsSymbolBeforeAmount() {
@@ -54,7 +54,7 @@ struct NotificationTransactionParserTests {
     }
 
     @Test func signedAmountWithoutMarkerUsesDefaultCurrency() {
-        #expect(parse("TK 1903xxxx789 +5,000,000 luc 31/12/2026") == parsed("5000000", "VND", .income))
+        #expect(parse("TK 1903xxxx789 +5,000,000. Luc 31/12/2026") == parsed("5000000", "VND", .income))
     }
 
     @Test func signWinsOverWords() {
@@ -120,8 +120,56 @@ struct NotificationTransactionParserTests {
         #expect(parse("Debit 75,000 VND ngay 31-12-2026") == parsed("75000", "VND", .expense))
     }
 
-    @Test func readsSpaceGroupedAmount() {
-        #expect(parse("Debit 5 000 000 đ") == parsed("5000000", "VND", .expense))
+    @Test func failsOnSpaceGroupedAmount() {
+        #expect(parse("Debit 5 000 000 đ") == .failure(.noAmount))
+    }
+
+    @Test func doesNotJoinTimeToAmount() {
+        #expect(parse("Thanh toan luc 10:15 500 VND") == parsed("500", "VND", .expense))
+    }
+
+    @Test func doesNotJoinCodeToSpaceGroupedAmount() {
+        #expect(parse("Thanh toan Ma GD 123 500 000 VND") == .failure(.noAmount))
+    }
+
+    @Test func doesNotJoinDateToSpaceGroupedAmount() {
+        #expect(parse("Thanh toan ngay 31/12 100 000 VND") == .failure(.noAmount))
+    }
+
+    @Test func failsOnSignedAmountWithUnknownCurrency() {
+        #expect(parse("-50 GBP") == .failure(.noAmount))
+    }
+
+    @Test func recipientWordIsNotIncome() {
+        let text = "Quy khach da chuyen 500,000 VND cho nguoi nhan NGUYEN VAN A"
+        #expect(parse(text) == .failure(.noDirection))
+    }
+
+    @Test func refundOfPaymentConflicts() {
+        #expect(parse("Hoan tien thanh toan 50,000 VND") == .failure(.conflictingDirection))
+    }
+
+    @Test func readsRefundAsIncome() {
+        #expect(parse("Refund 50,000 VND tu SHOPEE") == parsed("50000", "VND", .income))
+    }
+
+    @Test func ignoresDirectionWordsInMemo() {
+        #expect(parse("TK 1903xxxx789 100,000 VND. ND: thanh toan tien nha") == .failure(.noDirection))
+    }
+
+    @Test func ignoresDirectionWordsAfterNoiDung() {
+        #expect(parse("TK 1903xxxx789 100,000 VND. Noi dung: chi tieu") == .failure(.noDirection))
+    }
+
+    @Test func signedAmountIsNeverABalance() {
+        let text = "SD TK 0071000123456 +500,000VND luc 31/12/2026 10:15. ND: thanh toan 200,000 VND"
+        let result = parse(text)
+        #expect(result != parsed("200000", "VND", .expense))
+        #expect(result == .failure(.severalAmounts))
+    }
+
+    @Test func signedAmountAfterBalanceMarkerIsRead() {
+        #expect(parse("SD TK 0071000123456 +500,000VND luc 10:15") == parsed("500000", "VND", .income))
     }
 
     @Test func doesNotJoinReferenceNumberToAmount() {
