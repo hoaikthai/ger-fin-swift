@@ -580,6 +580,8 @@
     "debts.repayment.collected %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ repaid you" } } } },
     "debts.repayment.repaid %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "You repaid %@" } } } },
     "debts.history" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "History" } } } },
+    "debts.history.deleteConfirm" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this entry?" } } } },
+    "debts.history.deleteLinkedConfirm" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this entry? Its account transaction will also be deleted." } } } },
     "debts.history.empty" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No entries yet" } } } },
     "debts.kind.lent" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Lent" } } } },
     "debts.kind.borrowed" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Borrowed" } } } },

@@ -21,6 +21,54 @@ final class DebtFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testHistoryDeleteAsksForConfirmation() {
+        let app = launch()
+        let more = app.tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let entry = app.buttons["more.debts"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+
+        app.buttons["debts.add"].tap()
+        let amount = app.textFields["debts.form.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("50000")
+        let person = app.textFields["debts.form.person"]
+        person.tap()
+        person.typeText("Mai")
+        let save = app.buttons["debts.form.save"]
+        save.tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: save)
+        waitForExpectations(timeout: 5)
+
+        let mai = row(app, containing: "Mai")
+        XCTAssertTrue(mai.waitForExistence(timeout: 5))
+        mai.swipeLeft()
+        let history = app.buttons["History"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
+
+        let entries = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'debts.history.row.'"))
+        let historyRow = entries.firstMatch
+        XCTAssertTrue(historyRow.waitForExistence(timeout: 5))
+        historyRow.swipeLeft()
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+
+        let confirm = app.buttons["debts.history.deleteConfirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(historyRow.exists)
+        confirm.tap()
+
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: historyRow)
+        waitForExpectations(timeout: 5)
+    }
+
+    @MainActor
     func testCreateLoanAndRecordPartialRepayment() {
         let app = launch()
         let more = app.tabBars.buttons["More"]

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DebtHistoryView: View {
     @State private var model: DebtHistoryModel
+    @State private var pendingDelete: DebtEntryDTO?
 
     init(model: DebtHistoryModel) {
         _model = State(initialValue: model)
@@ -20,9 +21,9 @@ struct DebtHistoryView: View {
             }
             ForEach(model.entries, id: \.id) { entry in
                 DebtHistoryRow(entry: entry, kind: model.kindLabel(entry.kind), title: model.title(for: entry))
-                    .swipeActions {
+                    .swipeActions(allowsFullSwipe: false) {
                         Button(role: .destructive) {
-                            _ = model.delete(entry.id)
+                            pendingDelete = entry
                         } label: {
                             Label("common.delete", systemImage: "trash")
                         }
@@ -34,6 +35,20 @@ struct DebtHistoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { model.load() }
         .onChange(of: model.revision) { model.load() }
+        .confirmationDialog(
+            Text(deleteTitle),
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ), titleVisibility: .visible, presenting: pendingDelete
+        ) { entry in
+            Button("common.delete", role: .destructive) { _ = model.delete(entry.id) }
+                .accessibilityIdentifier("debts.history.deleteConfirm")
+        }
+    }
+
+    private var deleteTitle: LocalizedStringKey {
+        pendingDelete?.transactionId == nil ? "debts.history.deleteConfirm" : "debts.history.deleteLinkedConfirm"
     }
 }
 
