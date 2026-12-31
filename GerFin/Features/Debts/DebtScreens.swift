@@ -13,7 +13,12 @@ struct DebtScreens {
         RepaymentView(model: RepaymentModel(balance: balance, reader: reader, repository: debts))
     }
 
+    func history(personId: String) -> DebtHistoryView {
+        DebtHistoryView(model: DebtHistoryModel(personId: personId, reader: reader, repository: debts))
+    }
+
     func list() -> DebtListView {
-        DebtListView(model: DebtListModel(reader: reader), form: form, repayment: repayment)
+        DebtListView(
+            model: DebtListModel(reader: reader), form: form, repayment: repayment, history: history)
     }
 }

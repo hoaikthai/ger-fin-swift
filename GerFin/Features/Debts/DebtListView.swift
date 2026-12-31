@@ -4,16 +4,20 @@ struct DebtListView: View {
     @State private var model: DebtListModel
     @State private var showsForm = false
     @State private var repaying: DebtBalance?
+    @State private var historyPersonId: String?
     private let form: () -> DebtFormView
     private let repayment: (DebtBalance) -> RepaymentView
+    private let history: (String) -> DebtHistoryView
 
     init(
         model: DebtListModel, form: @escaping () -> DebtFormView,
-        repayment: @escaping (DebtBalance) -> RepaymentView
+        repayment: @escaping (DebtBalance) -> RepaymentView,
+        history: @escaping (String) -> DebtHistoryView
     ) {
         _model = State(initialValue: model)
         self.form = form
         self.repayment = repayment
+        self.history = history
     }
 
     var body: some View {
@@ -62,6 +66,7 @@ struct DebtListView: View {
         }
         .sheet(isPresented: $showsForm) { form() }
         .sheet(item: $repaying) { balance in repayment(balance) }
+        .navigationDestination(item: $historyPersonId) { history($0) }
         .task { model.load() }
         .onChange(of: model.revision) { model.load() }
     }
@@ -75,6 +80,21 @@ struct DebtListView: View {
             }
             .buttonStyle(.plain)
             .disabled(balance.amount == 0)
+            .swipeActions {
+                Button {
+                    historyPersonId = balance.person.id
+                } label: {
+                    Label("debts.history", systemImage: "clock.arrow.circlepath")
+                }
+                .tint(.indigo)
+            }
+            .contextMenu {
+                Button {
+                    historyPersonId = balance.person.id
+                } label: {
+                    Label("debts.history", systemImage: "clock.arrow.circlepath")
+                }
+            }
         }
     }
 }
