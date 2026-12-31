@@ -13,6 +13,7 @@ final class TransactionFormModel {
     private(set) var isAvailable = false
     private(set) var errorMessage: String?
     private(set) var debtPersonName: String?
+    private(set) var isDebtLinked = false
     var categoryId: String? {
         didSet { if categoryId != oldValue { refreshCategories() } }
     }
@@ -79,8 +80,6 @@ final class TransactionFormModel {
     }
 
     var isEditing: Bool { editingId != nil }
-
-    var isDebtLinked: Bool { debtPersonName != nil }
 
     var currency: String {
         accounts.first { $0.id == accountId }?.currency ?? DashboardViewModel.fallbackCurrency
@@ -151,8 +150,10 @@ final class TransactionFormModel {
                 date = row.transactionDate
                 isExcludedFromReports = row.isExcludedFromReports
                 selectedEventId = reader.liveEventId(of: row, events: allEvents)
-                if let entry = try reader.debtEntry(transactionId: editingId) {
-                    debtPersonName = try reader.people().first { $0.id == entry.personId }?.name
+                let entry = try reader.debtEntry(transactionId: editingId)
+                isDebtLinked = entry != nil
+                debtPersonName = try entry.flatMap { entry in
+                    try reader.people().first { $0.id == entry.personId }?.name
                 }
             } else {
                 accounts = allAccounts.filter(\.isActive).sortedByUsage(accountUses)
@@ -210,10 +211,20 @@ final class TransactionFormModel {
     }
 
     static func message(for error: any Error, currency: String = DashboardViewModel.fallbackCurrency) -> String {
-        if let debtError = error as? DebtError, case .exceedsBalance(let owed) = debtError {
-            return String(localized: "debts.error.exceedsBalance \(Formatters.currency(owed, code: currency))")
-        }
+        if let debtError = error as? DebtError { return debtMessage(for: debtError, currency: currency) }
         return repositoryMessage(for: error)
+    }
+
+    private static func debtMessage(for error: DebtError, currency: String) -> String {
+        switch error {
+        case .exceedsBalance(let owed):
+            String(localized: "debts.error.exceedsBalance \(Formatters.currency(owed, code: currency))")
+        case .notFound: String(localized: "errors.notFound")
+        case .missingDebtCategory: String(localized: "debts.error.missingDebtCategory")
+        case .nothingOwed: String(localized: "debts.error.nothingOwed")
+        case .currencyMismatch: String(localized: "debts.error.currencyMismatch")
+        case .lockedField: String(localized: "debts.error.lockedField")
+        }
     }
 
     private static func repositoryMessage(for error: any Error) -> String {

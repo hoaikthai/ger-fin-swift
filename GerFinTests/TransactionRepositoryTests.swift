@@ -427,9 +427,18 @@ struct TransactionRepositoryTests {
     @Test func linkedEditThatOnlyTouchesOtherFieldsLeavesTheEntryAlone() throws {
         try Fixtures.seed(store, Self.debtRows)
 
-        try repository.update("t1", .init(isExcludedFromReports: false))
+        try repository.update("t1", .init(isExcludedFromReports: true))
 
         #expect(try queued() == ["update transaction t1"])
+    }
+
+    @Test func linkedTransactionCannotBeIncludedInReports() throws {
+        try Fixtures.seed(store, Self.debtRows)
+
+        #expect(throws: DebtError.lockedField) {
+            try repository.update("t1", .init(isExcludedFromReports: false))
+        }
+        #expect(try store.changes().isEmpty)
     }
 
     @Test func repaymentEditAboveTheOpenBalanceThrowsAndChangesNothing() throws {
@@ -527,6 +536,21 @@ struct TransactionRepositoryTests {
         #expect(try store.changes().count == 2)
         #expect(try payload(1)["amount"] == .money(40))
         #expect(try entry(created.id).amount == 40)
+    }
+
+    @Test func linkedEditThatLinksAPendingEventQueuesTheEntryAfterTheTransaction() throws {
+        try Fixtures.seed(store, Self.debtRows)
+        try repository.update("t1", .init(amount: -40))
+        try ChangeWriter(store: store).create(Fixtures.event("ev-1"), body: .object(["name": .string("Trip")]))
+
+        try repository.update("t1", .init(accountId: "acc-eur", eventId: .set("ev-1")))
+
+        #expect(try queued() == ["create event ev-1", "update transaction t1", "update debtEntry d1"])
+        let changes = try store.changes()
+        try #require(changes.count == 3)
+        #expect(changes[2].seq > changes[1].seq)
+        #expect(try payload(2)["amount"] == .money(40))
+        #expect(try payload(2)["currency"] == .string("EUR"))
     }
 
     @Test func deletingALinkedTransactionDeletesTheEntryFirst() throws {

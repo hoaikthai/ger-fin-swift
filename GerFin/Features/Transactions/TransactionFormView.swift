@@ -50,7 +50,7 @@ struct TransactionFormView: View {
                 DateQuickRow(date: $model.date, latestDate: model.latestDate, now: .now)
                 MoreDetailsSection(
                     description: $model.description, descriptionFocus: descriptionFocus,
-                    isExcludedFromReports: $model.isExcludedFromReports,
+                    isExcludedFromReports: model.isDebtLinked ? nil : $model.isExcludedFromReports,
                     events: model.eventOptions, eventId: $model.selectedEventId,
                     repeatFrequency: model.showsRepeat ? $model.repeatFrequency : nil,
                     endDate: model.showsRepeat ? $model.endDate : nil,

@@ -686,6 +686,51 @@ struct TransactionFormModelTests {
         #expect(model.debtPersonName == "Anna")
     }
 
+    @Test func linkedTransactionWithoutAPersonStaysLocked() throws {
+        let model = try model(
+            Self.repaymentRows.filter { ($0 as? PersonDTO) == nil }, editingId: "t1")
+
+        #expect(model.isDebtLinked)
+        #expect(model.debtPersonName == nil)
+    }
+
+    @Test func reloadClearsTheLinkWhenTheEntryIsGone() throws {
+        let model = try model(Self.repaymentRows, editingId: "t1")
+        try ChangeWriter(store: store).delete(.debtEntry, id: "d1")
+
+        model.load()
+
+        #expect(!model.isDebtLinked)
+        #expect(model.debtPersonName == nil)
+    }
+
+    @Test func linkedTransactionCannotBeIncludedInReports() throws {
+        var excluded = Fixtures.transaction("t1", amount: -30, account: "acc-eur", category: "cat-repay")
+        excluded.isExcludedFromReports = true
+        let model = try model(
+            Self.repaymentRows.filter { ($0 as? TransactionDTO) == nil } + [excluded], editingId: "t1")
+        model.isExcludedFromReports = false
+
+        #expect(!model.save())
+        #expect(model.errorMessage == String(localized: "debts.error.lockedField"))
+    }
+
+    @Test(
+        arguments: [
+            (DebtError.notFound, "errors.notFound"),
+            (.missingDebtCategory, "debts.error.missingDebtCategory"),
+            (.nothingOwed, "debts.error.nothingOwed"),
+            (.currencyMismatch, "debts.error.currencyMismatch"),
+            (.lockedField, "debts.error.lockedField"),
+        ])
+    func debtErrorsHaveTheirOwnMessage(error: DebtError, key: String) {
+        let message = TransactionFormModel.message(for: error)
+
+        #expect(message == String(localized: String.LocalizationValue(key)))
+        #expect(message != key)
+        #expect(message != String(localized: "errors.unexpected"))
+    }
+
     @Test func unlinkedTransactionHasNoPersonName() throws {
         let model = try model(
             Self.categories + Self.accounts + [Fixtures.transaction("t1", amount: -10, account: "acc-1", category: "food")],

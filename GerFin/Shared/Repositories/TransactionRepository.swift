@@ -87,6 +87,7 @@ final class TransactionRepository {
         let linkedEntry = try linkedEntry(of: id)
         if linkedEntry != nil,
             edit.type.map({ $0 != row.type }) == true || edit.categoryId.map({ $0 != row.categoryId }) == true
+                || edit.isExcludedFromReports == false
         {
             throw DebtError.lockedField
         }
@@ -140,7 +141,11 @@ final class TransactionRepository {
             try writer.update(
                 row, changes: .object(changes), mergesIntoCreate: !linksPendingEvent,
                 requeuesAtEnd: linksPendingEvent)
-            if let entryUpdate { try writer.update(entryUpdate.entry, changes: entryUpdate.changes) }
+            if let entryUpdate {
+                try writer.update(
+                    entryUpdate.entry, changes: entryUpdate.changes, mergesIntoCreate: !linksPendingEvent,
+                    requeuesAtEnd: linksPendingEvent)
+            }
         }
     }
 
