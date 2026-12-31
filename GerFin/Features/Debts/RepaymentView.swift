@@ -19,6 +19,10 @@ struct RepaymentView: View {
                     }
                 } else {
                     Section {
+                        Text(model.openBalanceText)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("repayment.openBalance")
                         AmountField(
                             text: $model.amountText, currency: model.currency,
                             identifier: "debts.repayment.amount", focusOnAppear: false)

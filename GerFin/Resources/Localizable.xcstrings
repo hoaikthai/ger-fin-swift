@@ -560,6 +560,7 @@
     "debts.description.repaid %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Repayment to %@" } } } },
     "debts.error.exceedsBalance %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The amount is more than the %@ still owed" } } } },
     "debts.linkedNote %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Part of a debt with %@" } } } },
+    "debts.repayment.openBalance %@" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Still owed: %@" } } } },
     "debts.form.title" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "New debt or loan" } } } },
     "debts.form.kind" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Type" } } } },
     "debts.form.loan" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Loan" } } } },

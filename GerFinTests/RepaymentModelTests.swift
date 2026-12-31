@@ -44,6 +44,12 @@ struct RepaymentModelTests {
         #expect(model.canSave)
     }
 
+    @Test func showsOpenBalanceAsMagnitude() throws {
+        let owed = Formatters.currency(50, code: "EUR")
+
+        #expect(try model("EUR", amount: -50).openBalanceText == "Still owed: \(owed)")
+    }
+
     @Test func titleForDebtYouOwe() throws {
         #expect(try model("EUR", amount: -50).title == "You repaid Anna")
     }

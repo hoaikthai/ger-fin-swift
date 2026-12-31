@@ -46,6 +46,11 @@ final class RepaymentModel {
 
     var currency: String { balance.currency }
 
+    var openBalanceText: String {
+        let formatted = Formatters.currency(abs(balance.amount), code: balance.currency)
+        return String(localized: "debts.repayment.openBalance \(formatted)")
+    }
+
     var amountText: String {
         get { storedAmountText }
         set { storedAmountText = AmountInput.sanitize(newValue, wholeOnly: isWholeOnly) }
