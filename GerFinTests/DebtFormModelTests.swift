@@ -103,6 +103,18 @@ struct DebtFormModelTests {
         #expect(model.personError != nil)
     }
 
+    @Test func personNameIsLimitedTo100Characters() {
+        model.amountText = "5"
+        model.personQuery = " " + String(repeating: "é", count: 100) + " "
+        #expect(model.canSave)
+        #expect(model.personError == nil)
+
+        model.personQuery = String(repeating: "é", count: 101)
+        #expect(!model.canSave)
+        #expect(!model.save())
+        #expect(model.personError == String(localized: "debts.validation.personLength"))
+    }
+
     @Test func disablingTransactionUsesPickedCurrencyForAmountRules() {
         model.createsTransaction = false
         model.currency = "VND"

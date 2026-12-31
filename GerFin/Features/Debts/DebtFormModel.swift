@@ -4,6 +4,8 @@ import Observation
 @MainActor
 @Observable
 final class DebtFormModel {
+    static let maxPersonNameLength = 100
+
     private(set) var errorMessage: String?
     private(set) var accounts: [AccountDTO] = []
     private(set) var currencyChoices: [String] = []
@@ -88,6 +90,7 @@ final class DebtFormModel {
     }
 
     var personError: String? {
+        if trimmedQuery.count > Self.maxPersonNameLength { return String(localized: "debts.validation.personLength") }
         guard trimmedQuery.isEmpty, amount != nil else { return nil }
         return String(localized: "debts.validation.person")
     }
@@ -95,7 +98,8 @@ final class DebtFormModel {
     var descriptionError: String? { Validators.descriptionLengthError(trimmedDescription) }
 
     var canSave: Bool {
-        amount != nil && !trimmedQuery.isEmpty && descriptionError == nil
+        amount != nil && !trimmedQuery.isEmpty && trimmedQuery.count <= Self.maxPersonNameLength
+            && descriptionError == nil
     }
 
     func select(_ person: PersonDTO) {
