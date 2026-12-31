@@ -12,9 +12,11 @@ struct SyncChanges: Decodable, Sendable {
         var events: [EventDTO]
         var people: [PersonDTO]
         var debtEntries: [DebtEntryDTO]
+        var categoryRules: [CategoryRuleDTO]
 
         private enum CodingKeys: String, CodingKey {
-            case accounts, categories, transactions, budgets, recurringTransactions, userSettings, events, people, debtEntries
+            case accounts, categories, transactions, budgets, recurringTransactions, userSettings, events, people,
+                debtEntries, categoryRules
         }
 
         init(from decoder: any Decoder) throws {
@@ -28,6 +30,7 @@ struct SyncChanges: Decodable, Sendable {
             events = try container.decodeIfPresent([EventDTO].self, forKey: .events) ?? []
             people = try container.decodeIfPresent([PersonDTO].self, forKey: .people) ?? []
             debtEntries = try container.decodeIfPresent([DebtEntryDTO].self, forKey: .debtEntries) ?? []
+            categoryRules = try container.decodeIfPresent([CategoryRuleDTO].self, forKey: .categoryRules) ?? []
         }
     }
 
@@ -48,6 +51,7 @@ struct SyncChanges: Decodable, Sendable {
         }
         try add(changes.accounts)
         try add(changes.categories)
+        try add(changes.categoryRules)
         try add(changes.transactions)
         try add(changes.budgets)
         try add(changes.recurringTransactions)

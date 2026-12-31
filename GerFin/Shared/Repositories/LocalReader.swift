@@ -58,6 +58,10 @@ final class LocalReader {
         decodable(try store.records(.person), as: PersonDTO.self)
     }
 
+    func categoryRules() throws -> [CategoryRuleDTO] {
+        decodable(try store.records(.categoryRule), as: CategoryRuleDTO.self)
+    }
+
     func debtEntries(personId: String? = nil) throws -> [DebtEntryDTO] {
         decodable(try store.records(.debtEntry), as: DebtEntryDTO.self)
             .filter { personId == nil || $0.personId == personId }
@@ -207,6 +211,7 @@ final class LocalReader {
         case .userSettings: return String(localized: "sync.item.settings")
         case .event: return try record.decoded(EventDTO.self).name
         case .person: return try record.decoded(PersonDTO.self).name
+        case .categoryRule: return try record.decoded(CategoryRuleDTO.self).keyword
         case .debtEntry: return try debtEntryTitle(try record.decoded(DebtEntryDTO.self))
         }
     }

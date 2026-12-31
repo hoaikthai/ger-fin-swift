@@ -252,6 +252,24 @@ struct LocalReaderTests {
         #expect(try reader.people().map(\.id) == ["p1"])
     }
 
+    @Test func categoryRulesSkipsDeleted() throws {
+        try Fixtures.seed(store, [Fixtures.categoryRule("r1"), Fixtures.categoryRule("r2", keyword: "GOJEK")])
+        try writer.delete(.categoryRule, id: "r2")
+
+        #expect(try reader.categoryRules().map(\.id) == ["r1"])
+    }
+
+    @Test func failedChangeTitleForRuleIsKeyword() throws {
+        try writer.create(Fixtures.categoryRule("r1", keyword: "GRAB"), body: .object([:]))
+        let change = try #require(try store.changes().first)
+        change.changeStatus = .failed
+        change.lastError = "Rejected"
+        change.lastStatus = 422
+        try store.save()
+
+        #expect(try reader.failedChanges().map(\.title) == ["GRAB"])
+    }
+
     @Test func debtEntriesAreNewestFirstAndFilterByPerson() throws {
         try Fixtures.seed(
             store,

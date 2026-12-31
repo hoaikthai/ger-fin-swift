@@ -125,6 +125,15 @@ struct EventDTO: SyncDTO {
     }
 }
 
+struct CategoryRuleDTO: SyncDTO {
+    static let entity = SyncEntity.categoryRule
+    var id: String
+    var keyword: String
+    var categoryId: String
+    var createdAt: Date? = nil
+    var clientModifiedAt: Date? = nil
+}
+
 struct PersonDTO: SyncDTO {
     static let entity = SyncEntity.person
     var id: String
@@ -256,12 +265,14 @@ struct UserSettingsDTO: SyncDTO {
     var defaultAccountId: String? = nil
     var hiddenCategoryIds: [String] = []
     var firstWeekday: Int = 0
+    var ruleExpenseCategoryId: String? = nil
+    var ruleIncomeCategoryId: String? = nil
     var clientModifiedAt: Date? = nil
 
     init(
         id: String, cashFlowMonths: Int = 3, yearOverYearYears: Int = 2, baseCurrency: String,
         defaultAccountId: String? = nil, hiddenCategoryIds: [String] = [], firstWeekday: Int = 0,
-        clientModifiedAt: Date? = nil
+        ruleExpenseCategoryId: String? = nil, ruleIncomeCategoryId: String? = nil, clientModifiedAt: Date? = nil
     ) {
         self.id = id
         self.cashFlowMonths = cashFlowMonths
@@ -270,12 +281,14 @@ struct UserSettingsDTO: SyncDTO {
         self.defaultAccountId = defaultAccountId
         self.hiddenCategoryIds = hiddenCategoryIds
         self.firstWeekday = firstWeekday
+        self.ruleExpenseCategoryId = ruleExpenseCategoryId
+        self.ruleIncomeCategoryId = ruleIncomeCategoryId
         self.clientModifiedAt = clientModifiedAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, cashFlowMonths, yearOverYearYears, baseCurrency, defaultAccountId, hiddenCategoryIds, firstWeekday,
-            clientModifiedAt
+            ruleExpenseCategoryId, ruleIncomeCategoryId, clientModifiedAt
     }
 
     init(from decoder: any Decoder) throws {
@@ -287,6 +300,8 @@ struct UserSettingsDTO: SyncDTO {
         defaultAccountId = try container.decodeIfPresent(String.self, forKey: .defaultAccountId)
         hiddenCategoryIds = try container.decodeIfPresent([String].self, forKey: .hiddenCategoryIds) ?? []
         firstWeekday = try container.decodeIfPresent(Int.self, forKey: .firstWeekday) ?? 0
+        ruleExpenseCategoryId = try container.decodeIfPresent(String.self, forKey: .ruleExpenseCategoryId)
+        ruleIncomeCategoryId = try container.decodeIfPresent(String.self, forKey: .ruleIncomeCategoryId)
         clientModifiedAt = try container.decodeIfPresent(Date.self, forKey: .clientModifiedAt)
     }
 }

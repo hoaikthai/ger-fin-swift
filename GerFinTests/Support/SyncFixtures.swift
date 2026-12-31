@@ -63,6 +63,10 @@ enum Fixtures {
         PersonDTO(id: id, name: name)
     }
 
+    static func categoryRule(_ id: String = "r-1", keyword: String = "GRAB", categoryId: String = "c-1") -> CategoryRuleDTO {
+        CategoryRuleDTO(id: id, keyword: keyword, categoryId: categoryId)
+    }
+
     static func debtEntry(
         _ id: String = "d-1", person: String = "p-1", kind: DebtKind = .lent, amount: Decimal = 50,
         currency: String = "EUR", date: String = "2026-10-05T09:00:00Z", transactionId: String? = nil

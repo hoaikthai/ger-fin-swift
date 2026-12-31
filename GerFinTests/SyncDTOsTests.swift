@@ -101,6 +101,40 @@ struct SyncDTOsTests {
         #expect(page.changes.debtEntries.isEmpty)
     }
 
+    @Test func decodesCategoryRules() throws {
+        let json = #"""
+            {"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[],
+            "categoryRules":[{"id":"r1","keyword":"GRAB","categoryId":"c1","userId":"u1","createdAt":"2026-12-31T00:00:00Z"}]},
+            "deleted":[],"cursor":1,"hasMore":false}
+            """#
+        let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(json.utf8))
+
+        #expect(page.changes.categoryRules.map(\.keyword) == ["GRAB"])
+        #expect(page.changes.categoryRules.first?.categoryId == "c1")
+        #expect(try page.storedRows().map(\.0) == [.categoryRule])
+    }
+
+    @Test func feedPageWithoutCategoryRulesDecodesEmpty() throws {
+        let json =
+            #"{"changes":{"accounts":[],"categories":[],"transactions":[],"budgets":[],"recurringTransactions":[],"userSettings":[]},"deleted":[],"cursor":1,"hasMore":false}"#
+        let page = try JSONCoding.decoder.decode(SyncChanges.self, from: Data(json.utf8))
+
+        #expect(page.changes.categoryRules.isEmpty)
+    }
+
+    @Test func decodesRuleFallbacks() throws {
+        let with =
+            #"{"id":"s1","baseCurrency":"VND","ruleExpenseCategoryId":"c-exp","ruleIncomeCategoryId":"c-inc"}"#
+        let without = #"{"id":"s1","baseCurrency":"VND"}"#
+        let decoded = try JSONCoding.decoder.decode(UserSettingsDTO.self, from: Data(with.utf8))
+        let missing = try JSONCoding.decoder.decode(UserSettingsDTO.self, from: Data(without.utf8))
+
+        #expect(decoded.ruleExpenseCategoryId == "c-exp")
+        #expect(decoded.ruleIncomeCategoryId == "c-inc")
+        #expect(missing.ruleExpenseCategoryId == nil)
+        #expect(missing.ruleIncomeCategoryId == nil)
+    }
+
     @Test func debtKindSignsAndTransactionTypes() {
         #expect([DebtKind.lent, .repaid, .borrowed, .collected].map(\.sign) == [1, 1, -1, -1])
         #expect([DebtKind.lent, .repaid, .borrowed, .collected].map(\.transactionType) == [.expense, .expense, .income, .income])

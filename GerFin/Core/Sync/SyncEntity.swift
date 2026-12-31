@@ -2,7 +2,7 @@ import Foundation
 
 /// The tables mirrored from the API. Raw values match `deleted[].entity` in `GET /sync/changes`.
 enum SyncEntity: String, CaseIterable, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry
+    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry, categoryRule
 
     /// REST collection used to push changes.
     var path: String {
@@ -16,6 +16,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .event: "events"
         case .person: "people"
         case .debtEntry: "debt-entries"
+        case .categoryRule: "category-rules"
         }
     }
 
@@ -30,6 +31,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
         case .event: EventDTO.self
         case .person: PersonDTO.self
         case .debtEntry: DebtEntryDTO.self
+        case .categoryRule: CategoryRuleDTO.self
         }
     }
 
@@ -45,7 +47,7 @@ enum SyncEntity: String, CaseIterable, Codable, Sendable {
 
 /// What a pending change is sent to: one entity, or a transfer (two transaction legs in one request).
 enum ChangeTarget: String, Codable, Sendable {
-    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry, transfer
+    case account, category, transaction, budget, recurringTransaction, userSettings, event, person, debtEntry, categoryRule, transfer
 
     init(_ entity: SyncEntity) {
         switch entity {
@@ -58,6 +60,7 @@ enum ChangeTarget: String, Codable, Sendable {
         case .event: self = .event
         case .person: self = .person
         case .debtEntry: self = .debtEntry
+        case .categoryRule: self = .categoryRule
         }
     }
 
@@ -72,6 +75,7 @@ enum ChangeTarget: String, Codable, Sendable {
         case .event: .event
         case .person: .person
         case .debtEntry: .debtEntry
+        case .categoryRule: .categoryRule
         }
     }
 }
