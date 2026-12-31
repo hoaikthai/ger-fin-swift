@@ -24,7 +24,7 @@ final class CategoryListModel {
             let hiddenIds = try reader.hiddenCategoryIds()
             let statuses = try reader.rowStatuses()
             let categories = try reader.all(CategoryDTO.self)
-                .filter { $0.type == type.rawValue && !$0.isTransferCategory }
+                .filter { $0.type == type.rawValue && !$0.isSystemCategory }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let ids = Set(categories.map(\.id))
             let childrenByParent = Dictionary(

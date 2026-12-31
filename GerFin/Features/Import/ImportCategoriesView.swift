@@ -75,7 +75,7 @@ struct ImportCategoriesView: View {
     private func load() {
         do {
             categories = try reader.all(CategoryDTO.self)
-                .filter { !$0.isTransferCategory }
+                .filter { !$0.isSystemCategory }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             categories = []

@@ -32,9 +32,10 @@ enum Fixtures {
 
     static func category(
         _ id: String = "cat-1", name: String = "Food", type: String = "expense",
-        isDefault: Bool = false, parentId: String? = nil, icon: String? = nil
+        isDefault: Bool = false, userId: String? = nil, parentId: String? = nil, icon: String? = nil
     ) -> CategoryDTO {
-        CategoryDTO(id: id, name: name, type: type, isDefault: isDefault, parentId: parentId, icon: icon)
+        CategoryDTO(
+            id: id, name: name, type: type, isDefault: isDefault, userId: userId, parentId: parentId, icon: icon)
     }
 
     static func transaction(

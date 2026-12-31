@@ -174,7 +174,7 @@ final class CategoryFormModel {
     private func refreshParentOptions() {
         parentOptions =
             categories
-            .filter { $0.parentId == nil && $0.type == storedType.rawValue && $0.id != editingId && !$0.isTransferCategory }
+            .filter { $0.parentId == nil && $0.type == storedType.rawValue && $0.id != editingId && !$0.isSystemCategory }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .map { ParentOption(id: $0.id, name: $0.name) }
     }

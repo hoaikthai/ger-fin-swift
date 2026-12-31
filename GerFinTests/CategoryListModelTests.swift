@@ -41,6 +41,23 @@ struct CategoryListModelTests {
         #expect(model.visible.map(\.name) == ["Food"])
     }
 
+    @Test func leavesOutDebtCategoriesButKeepsUserOwnedOnes() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.category("a", name: "Loan", isDefault: true),
+                Fixtures.category("b", name: "Debt repayment", isDefault: true),
+                Fixtures.category("c", name: "Loan", userId: "user-1"),
+                Fixtures.category("d", name: "Debt", type: "income", isDefault: true),
+            ])
+
+        model.reload()
+        #expect(model.visible.map(\.id) == ["c"])
+
+        model.type = .income
+        #expect(model.visible.isEmpty)
+    }
+
     @Test func childrenFollowParentSorted() throws {
         try Fixtures.seed(
             store,

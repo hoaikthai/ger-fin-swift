@@ -275,7 +275,7 @@ final class TransactionFormModel {
     private func refreshCategories() {
         var candidates =
             allCategories
-            .filter { $0.type == type.rawValue && !$0.isTransferCategory }
+            .filter { $0.type == type.rawValue && !$0.isSystemCategory }
             .filter { !hiddenIds.contains($0.id) && !($0.parentId.map(hiddenIds.contains) ?? false) }
         if let original, type == original.type, !candidates.contains(where: { $0.id == original.categoryId }),
             let current = allCategories.first(where: { $0.id == original.categoryId })

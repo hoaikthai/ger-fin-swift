@@ -44,7 +44,7 @@ final class BudgetFormModel {
         currency = editing?.latest.currency ?? settings?.baseCurrency ?? DashboardViewModel.fallbackCurrency
         do {
             targets = try reader.all(CategoryDTO.self)
-                .filter { $0.type == TransactionType.expense.rawValue && !$0.isTransferCategory }
+                .filter { $0.type == TransactionType.expense.rawValue && !$0.isSystemCategory }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             errorMessage = String(localized: "errors.unexpected")
