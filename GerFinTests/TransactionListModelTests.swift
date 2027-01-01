@@ -287,4 +287,18 @@ struct TransactionListModelTests {
         #expect(badges["t1"] == "Account b")
         #expect(badges["ghost"] == .some(nil))
     }
+
+    @Test func selectedBalanceIncludesPendingEffects() throws {
+        try Fixtures.seed(store, [Fixtures.account("b", balance: 1_000_000)])
+        let model = model()
+        model.select(account: "b")
+        #expect(model.selectedBalance?.amount == 1_000_000)
+
+        try repository.create(
+            type: .expense, amount: -50_000, description: "Lunch", categoryId: "cat-1",
+            accountId: "b", date: Fixtures.date("2026-10-10T09:00:00Z"))
+        model.reload()
+
+        #expect(model.selectedBalance?.amount == 950_000)
+    }
 }

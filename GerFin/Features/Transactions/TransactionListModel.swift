@@ -58,7 +58,11 @@ final class TransactionListModel {
     func reload() {
         do {
             let revision = reader.revision
-            sections = try makeSections()
+            let snapshot = try makeSnapshot()
+            sections = snapshot.sections
+            if chips != snapshot.chips { chips = snapshot.chips }
+            if selectedAccountId != snapshot.selectedAccountId { selectedAccountId = snapshot.selectedAccountId }
+            if selectedBalance != snapshot.selectedBalance { selectedBalance = snapshot.selectedBalance }
             loadedRevision = revision
             errorMessage = nil
         } catch {
@@ -103,7 +107,14 @@ final class TransactionListModel {
         calendar.dateInterval(of: .month, for: date)?.start ?? date
     }
 
-    private func makeSections() throws -> [DaySection] {
+    private struct Snapshot {
+        let sections: [DaySection]
+        let chips: [AccountChip]
+        let selectedAccountId: String?
+        let selectedBalance: AccountBalance?
+    }
+
+    private func makeSnapshot() throws -> Snapshot {
         let end = calendar.date(byAdding: .month, value: 1, to: month) ?? month
         let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
         let labels = CategoryLabels(try reader.all(CategoryDTO.self))
@@ -111,29 +122,29 @@ final class TransactionListModel {
         let currencies = Dictionary(
             accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
         let activeAccounts = accounts.filter(\.isActive)
-        chips =
+        let newChips =
             activeAccounts.count >= 2
             ? activeAccounts.map { AccountChip(id: $0.id, icon: EmojiIcon.account($0), name: $0.name) } : []
-        if let selected = selectedAccountId, !chips.contains(where: { $0.id == selected }) {
-            selectedAccountId = nil
-        }
-        selectedBalance = try balance(of: selectedAccountId, in: accounts)
+        let selected = selectedAccountId.flatMap { id in newChips.contains { $0.id == id } ? id : nil }
+        let newBalance = try balance(of: selected, in: accounts)
         let badges =
-            selectedAccountId == nil && accounts.count >= 2
+            selected == nil && accounts.count >= 2
             ? Dictionary(
                 accounts.map { ($0.id, AccountBadge(icon: EmojiIcon.account($0), name: $0.name)) },
                 uniquingKeysWith: { first, _ in first })
             : [:]
         let statuses = try reader.rowStatuses()
         let items = try reader.transactions(from: month, to: end)
-            .filter { selectedAccountId == nil || $0.accountId == selectedAccountId }
+            .filter { selected == nil || $0.accountId == selected }
             .map { tx in
                 TransactionItem(
                     tx, labels: labels, currencies: currencies,
                     fallbackCurrency: baseCurrency, status: statuses[tx.id],
                     accountBadge: badges[tx.accountId])
             }
-        return DaySection.group(items, calendar: calendar)
+        return Snapshot(
+            sections: DaySection.group(items, calendar: calendar), chips: newChips,
+            selectedAccountId: selected, selectedBalance: newBalance)
     }
 
     private func balance(of id: String?, in accounts: [AccountDTO]) throws -> AccountBalance? {

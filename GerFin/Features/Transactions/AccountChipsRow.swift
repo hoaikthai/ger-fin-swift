@@ -8,10 +8,11 @@ struct AccountChipsRow: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                capsule(title: Text("transactions.allAccounts"), id: nil, identifier: "transactions.accountChip.all")
+                capsule(title: Text("transactions.allAccounts"), label: nil, id: nil, identifier: "transactions.accountChip.all")
                 ForEach(chips) { chip in
                     capsule(
-                        title: Text(verbatim: "\(chip.icon) \(chip.name)"), id: chip.id, identifier: "transactions.accountChip.\(chip.id)")
+                        title: Text(verbatim: "\(chip.icon) \(chip.name)"), label: Text(verbatim: chip.name), id: chip.id,
+                        identifier: "transactions.accountChip.\(chip.id)")
                 }
             }
             .padding(.horizontal, 16)
@@ -19,7 +20,7 @@ struct AccountChipsRow: View {
         }
     }
 
-    private func capsule(title: Text, id: String?, identifier: String) -> some View {
+    private func capsule(title: Text, label: Text?, id: String?, identifier: String) -> some View {
         let isSelected = selectedId == id
         return Button {
             onSelect(id)
@@ -32,6 +33,7 @@ struct AccountChipsRow: View {
                 .background(isSelected ? AppColors.primary : Color(.tertiarySystemFill), in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label ?? title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
     }
