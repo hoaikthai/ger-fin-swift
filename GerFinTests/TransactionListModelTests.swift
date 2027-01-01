@@ -232,11 +232,15 @@ struct TransactionListModelTests {
     @Test func monthChangeKeepsSelectionAndArchivingResetsToAll() throws {
         try Fixtures.seed(
             store,
-            [Fixtures.account("b"), Fixtures.transaction("t1", account: "b"), Fixtures.transaction("t2", account: "acc-1")])
+            [
+                Fixtures.account("b"), Fixtures.transaction("t1", account: "b", date: "2026-09-12T09:00:00Z"),
+                Fixtures.transaction("t2", account: "acc-1", date: "2026-09-13T09:00:00Z"),
+            ])
         let model = model()
         model.select(account: "b")
         model.previousMonth()
         #expect(model.selectedAccountId == "b")
+        #expect(items(model).map(\.id) == ["t1"])
 
         let accounts = AccountRepository(store: store, writer: ChangeWriter(store: store), makeId: { "x" })
         try accounts.update("b", .init(isActive: false))
@@ -244,5 +248,43 @@ struct TransactionListModelTests {
 
         #expect(model.selectedAccountId == nil)
         #expect(model.chips.isEmpty)
+        #expect(Set(items(model).map(\.id)) == ["t1", "t2"])
+    }
+
+    @Test func deletingSelectedAccountResetsToAllWithRemainingItems() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("b"), Fixtures.account("c"),
+                Fixtures.transaction("t1", account: "b"), Fixtures.transaction("t2", account: "acc-1"),
+                Fixtures.transaction("t3", account: "c"),
+            ])
+        let model = model()
+        model.select(account: "b")
+        #expect(items(model).map(\.id) == ["t1"])
+
+        let accounts = AccountRepository(store: store, writer: ChangeWriter(store: store), makeId: { "x" })
+        try accounts.delete("b")
+        model.reload()
+
+        #expect(model.selectedAccountId == nil)
+        #expect(model.selectedBalance == nil)
+        #expect(model.chips.map(\.id) == ["acc-1", "c"])
+        #expect(Set(items(model).map(\.id)).isSuperset(of: ["t2", "t3"]))
+    }
+
+    @Test func transactionWithMissingAccountGetsNoBadge() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("b"), Fixtures.transaction("t1", account: "b"),
+                Fixtures.transaction("ghost", account: "gone"),
+            ])
+        let model = model()
+        model.reload()
+
+        let badges = Dictionary(uniqueKeysWithValues: items(model).map { ($0.id, $0.accountBadge?.name) })
+        #expect(badges["t1"] == "Account b")
+        #expect(badges["ghost"] == .some(nil))
     }
 }

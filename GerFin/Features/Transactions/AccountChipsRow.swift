@@ -10,7 +10,8 @@ struct AccountChipsRow: View {
             HStack(spacing: 8) {
                 capsule(title: Text("transactions.allAccounts"), id: nil, identifier: "transactions.accountChip.all")
                 ForEach(chips) { chip in
-                    capsule(title: Text("\(chip.icon) \(chip.name)"), id: chip.id, identifier: "transactions.accountChip.\(chip.id)")
+                    capsule(
+                        title: Text(verbatim: "\(chip.icon) \(chip.name)"), id: chip.id, identifier: "transactions.accountChip.\(chip.id)")
                 }
             }
             .padding(.horizontal, 16)
