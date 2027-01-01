@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct ShortcutLogEntryView: View {
     let entry: ShortcutRunEntry
@@ -77,7 +78,7 @@ struct ShortcutLogEntryView: View {
     }
 
     private func copy() {
-        UIPasteboard.general.string = entry.input
+        UIPasteboard.general.setItems([[UTType.plainText.identifier: entry.input]], options: [.localOnly: true])
         copied = true
         AccessibilityNotification.Announcement(String(localized: "shortcutLog.copied")).post()
     }
