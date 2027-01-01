@@ -21,9 +21,9 @@ struct ModelDecodingTests {
         #"{"id":"t1","type":"expense","amount":-5,"description":"x","categoryId":"c","accountId":"a","transactionDate":"2026-10-05T09:00:00Z"#
 
     @Test func accountDecodesWithAndWithoutIcon() throws {
-        let plain = try decode(AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0}"#)
+        let plain = try decode(AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0,"isActive":true}"#)
         let iconic = try decode(
-            AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0,"icon":"🐷"}"#)
+            AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0,"isActive":true,"icon":"🐷"}"#)
 
         #expect(plain.icon == nil)
         #expect(EmojiIcon.account(plain) == "\u{1F3E6}")

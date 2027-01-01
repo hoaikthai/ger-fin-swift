@@ -3,7 +3,6 @@ import Foundation
 enum EmojiIcon {
     static let categoryFallback = "\u{1F3F7}\u{FE0F}"
     static let eventFallback = "\u{1F5D3}\u{FE0F}"
-
     static let accountFallback = "\u{1F3E6}"
 
     static func category(_ c: CategoryDTO) -> String {

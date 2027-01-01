@@ -138,7 +138,7 @@ struct AccountRepositoryTests {
         #expect(changes.count == 1)
         #expect(changes[0].changeKind == .create)
         let body = try changes[0].payloadValue()
-        #expect(payloadKeys(body) == ["name", "currency", "balance", "id", "clientModifiedAt"])
+        #expect(payloadKeys(body) == ["name", "currency", "balance", "icon", "id", "clientModifiedAt"])
         #expect(body["balance"] == .number(150))
         let account = try stored("id-1")
         #expect(account.balance == 150)
