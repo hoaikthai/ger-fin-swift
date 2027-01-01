@@ -35,10 +35,6 @@ struct CategoryRuleListView: View {
             } else {
                 Section {
                     ForEach(model.rows) { row($0) }
-                        .onDelete { offsets in
-                            let ids = offsets.map { model.rows[$0].id }
-                            for id in ids { model.delete(id) }
-                        }
                 } header: {
                     Text("rules.section")
                 } footer: {
@@ -103,6 +99,14 @@ struct CategoryRuleListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .swipeActions {
+            Button(role: .destructive) {
+                model.delete(item.id)
+            } label: {
+                Image(systemName: "trash")
+                    .accessibilityLabel(Text("common.delete"))
+            }
+        }
         .accessibilityIdentifier("rule.row")
     }
 
