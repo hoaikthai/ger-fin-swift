@@ -20,6 +20,17 @@ struct ModelDecodingTests {
     private let transactionJSON =
         #"{"id":"t1","type":"expense","amount":-5,"description":"x","categoryId":"c","accountId":"a","transactionDate":"2026-10-05T09:00:00Z"#
 
+    @Test func accountDecodesWithAndWithoutIcon() throws {
+        let plain = try decode(AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0}"#)
+        let iconic = try decode(
+            AccountDTO.self, #"{"id":"a","name":"Main","currency":"VND","balance":0,"icon":"🐷"}"#)
+
+        #expect(plain.icon == nil)
+        #expect(EmojiIcon.account(plain) == "\u{1F3E6}")
+        #expect(iconic.icon == "\u{1F437}")
+        #expect(EmojiIcon.account(iconic) == "\u{1F437}")
+    }
+
     @Test func transactionDecodesWithoutExcludedKey() throws {
         let missing = try decode(TransactionDTO.self, transactionJSON + #""}"#)
         let excluded = try decode(TransactionDTO.self, transactionJSON + #"","isExcludedFromReports":true}"#)

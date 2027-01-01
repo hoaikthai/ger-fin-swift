@@ -29,7 +29,8 @@ struct AccountRepositoryTests {
     }
 
     @Test func createQueuesCreateWithStartingBalance() throws {
-        let row = try repository.create(name: "Wallet", currency: "USD", initialBalance: 25.5, description: nil)
+        let row = try repository.create(
+            name: "Wallet", currency: "USD", initialBalance: 25.5, description: nil, icon: EmojiIcon.accountFallback)
 
         #expect(row.id == "id-1")
         let account = try stored("id-1")
@@ -46,6 +47,36 @@ struct AccountRepositoryTests {
         #expect(body["description"] == nil)
         #expect(body["initialBalance"] == nil)
         #expect(body["isActive"] == nil)
+    }
+
+    @Test func createStoresAndQueuesIcon() throws {
+        try repository.create(
+            name: "Piggy", currency: "USD", initialBalance: 0, description: nil, icon: "\u{1F437}")
+
+        #expect(try stored("id-1").icon == "\u{1F437}")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(body["icon"] == .string("\u{1F437}"))
+    }
+
+    @Test func iconEditStoresAndQueuesOnlyIcon() throws {
+        try Fixtures.seed(store, [Fixtures.account("a", balance: 10)])
+
+        try repository.update("a", .init(icon: "\u{1F4B3}"))
+
+        #expect(try stored("a").icon == "\u{1F4B3}")
+        let body = try #require(try store.changes().first).payloadValue()
+        #expect(payloadKeys(body) == ["icon", "clientModifiedAt"])
+        #expect(body["icon"] == .string("\u{1F4B3}"))
+    }
+
+    @Test func sameIconEditQueuesNothing() throws {
+        var account = Fixtures.account("a", balance: 10)
+        account.icon = "\u{1F4B3}"
+        try Fixtures.seed(store, [account])
+
+        try repository.update("a", .init(icon: "\u{1F4B3}"))
+
+        #expect(try store.changes().isEmpty)
     }
 
     @Test func startingBalanceEditMovesBalanceAndSendsOnlyInitialBalance() throws {
@@ -99,7 +130,7 @@ struct AccountRepositoryTests {
     }
 
     @Test func startingBalanceEditOfUnsentAccountMergesAsBalanceIntoCreate() throws {
-        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil, icon: EmojiIcon.accountFallback)
 
         try repository.update("id-1", .init(initialBalance: 150))
 
@@ -115,7 +146,7 @@ struct AccountRepositoryTests {
     }
 
     @Test func archiveOfUnsentAccountQueuesSeparateUpdate() throws {
-        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil, icon: EmojiIcon.accountFallback)
 
         try repository.update("id-1", .init(isActive: false))
 
@@ -129,7 +160,7 @@ struct AccountRepositoryTests {
     }
 
     @Test func startingBalanceEditAfterArchivingUnsentAccountGoesIntoUpdate() throws {
-        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil)
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 100, description: nil, icon: EmojiIcon.accountFallback)
         try repository.update("id-1", .init(isActive: false))
 
         try repository.update("id-1", .init(initialBalance: 150))
@@ -168,7 +199,8 @@ struct AccountRepositoryTests {
     @Test func deletingUnsentDefaultAccountClearsDefault() throws {
         try Fixtures.seed(store, [Fixtures.settings()])
         let settings = SettingsRepository(store: store, writer: ChangeWriter(store: store))
-        let created = try repository.create(name: "Cash", currency: "USD", initialBalance: 0, description: nil)
+        let created = try repository.create(
+            name: "Cash", currency: "USD", initialBalance: 0, description: nil, icon: EmojiIcon.accountFallback)
         try settings.setDefaultAccount(created.id)
 
         try repository.delete(created.id)

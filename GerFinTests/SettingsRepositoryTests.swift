@@ -188,7 +188,8 @@ struct SettingsRepositoryTests {
         try Fixtures.seed(store, [Fixtures.settings()])
         let accounts = AccountRepository(store: store, writer: ChangeWriter(store: store))
         try repository.setBaseCurrency("USD")
-        let created = try accounts.create(name: "Cash", currency: "USD", initialBalance: 0, description: nil)
+        let created = try accounts.create(
+            name: "Cash", currency: "USD", initialBalance: 0, description: nil, icon: EmojiIcon.accountFallback)
 
         try repository.setDefaultAccount(created.id)
 

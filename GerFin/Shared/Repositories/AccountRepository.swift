@@ -13,6 +13,7 @@ final class AccountRepository {
         var initialBalance: Decimal? = nil
         var description: String? = nil
         var isActive: Bool? = nil
+        var icon: String? = nil
     }
 
     private let store: LocalStore
@@ -28,14 +29,17 @@ final class AccountRepository {
     }
 
     @discardableResult
-    func create(name: String, currency: String, initialBalance: Decimal, description: String?) throws -> AccountDTO {
+    func create(name: String, currency: String, initialBalance: Decimal, description: String?, icon: String)
+        throws -> AccountDTO
+    {
         let row = AccountDTO(
             id: makeId(), name: name, currency: currency, balance: initialBalance,
-            initialBalance: initialBalance, description: description)
+            initialBalance: initialBalance, description: description, icon: icon)
         var body: [String: JSONValue] = [
             "name": .string(name),
             "currency": .string(currency),
             "balance": .money(initialBalance),
+            "icon": .string(icon),
         ]
         if let description { body["description"] = .string(description) }
         try writer.create(row, body: .object(body))
@@ -74,6 +78,10 @@ final class AccountRepository {
         if let description = edit.description, description != row.description {
             row.description = description
             changes["description"] = .string(description)
+        }
+        if let icon = edit.icon, icon != row.icon {
+            row.icon = icon
+            changes["icon"] = .string(icon)
         }
         if let isActive = edit.isActive, isActive != row.isActive {
             row.isActive = isActive

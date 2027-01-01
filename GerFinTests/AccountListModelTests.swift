@@ -51,7 +51,8 @@ struct AccountListModelTests {
     }
 
     @Test func statusComesFromQueuedChanges() throws {
-        let row = try repository.create(name: "Wallet", currency: "USD", initialBalance: 5, description: nil)
+        let row = try repository.create(
+            name: "Wallet", currency: "USD", initialBalance: 5, description: nil, icon: EmojiIcon.accountFallback)
 
         model.reload()
 
@@ -68,7 +69,7 @@ struct AccountListModelTests {
         model.reload()
         #expect(model.active.isEmpty)
 
-        try repository.create(name: "Wallet", currency: "USD", initialBalance: 5, description: nil)
+        try repository.create(name: "Wallet", currency: "USD", initialBalance: 5, description: nil, icon: EmojiIcon.accountFallback)
         model.reload()
 
         #expect(model.active.map(\.name) == ["Wallet"])

@@ -25,6 +25,7 @@ struct AccountDTO: SyncDTO {
     var initialBalance: Decimal? = nil
     var description: String? = nil
     var isActive: Bool = true
+    var icon: String? = nil
     var clientModifiedAt: Date? = nil
 }
 

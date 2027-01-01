@@ -118,7 +118,8 @@ final class AccountFormModel {
             } else {
                 try repository.create(
                     name: trimmedName, currency: currency, initialBalance: startingBalance,
-                    description: trimmedDescription.isEmpty ? nil : trimmedDescription)
+                    description: trimmedDescription.isEmpty ? nil : trimmedDescription,
+                    icon: EmojiIcon.accountFallback)
             }
         }
     }
