@@ -150,6 +150,42 @@ struct AccountFormModelTests {
         #expect(model.errorMessage == nil)
     }
 
+    @Test func newAccountDefaultsToFallbackIconAndSavesPickedIcon() throws {
+        let model = try model(.new)
+        #expect(model.icon == "\u{1F3E6}")
+
+        model.name = "Piggy"
+        model.pickIcon("\u{1F437}")
+        #expect(model.icon == "\u{1F437}")
+        #expect(model.save())
+
+        #expect(try stored("new-id").icon == "\u{1F437}")
+    }
+
+    @Test func editLoadsStoredIconAndFallsBackWhenMissing() throws {
+        let withIcon = try model(.edit("a"), [Fixtures.account("a", initialBalance: 0, icon: "\u{1F437}")])
+        #expect(withIcon.icon == "\u{1F437}")
+
+        let without = try model(.edit("b"), [Fixtures.account("b", initialBalance: 0)])
+        #expect(without.icon == "\u{1F3E6}")
+    }
+
+    @Test func editPickingNewIconEnablesSaveAndSendsIcon() throws {
+        let model = try model(.edit("a"), [Fixtures.account("a", initialBalance: 0, icon: "\u{1F437}")])
+
+        model.pickIcon("\u{1F437}")
+        #expect(!model.canSave)
+
+        model.pickIcon("\u{1F4B0}")
+        #expect(model.canSave)
+        #expect(model.save())
+
+        let body = try payload()
+        #expect(Set(body.keys) == ["icon", "clientModifiedAt"])
+        #expect(body["icon"] == .string("\u{1F4B0}"))
+        #expect(try stored("a").icon == "\u{1F4B0}")
+    }
+
     @Test func editSendsOnlyChanges() throws {
         let model = try model(.edit("a"), [Fixtures.account("a", currency: "USD", initialBalance: 12.5)])
         #expect(model.startingBalanceText == "12.5")

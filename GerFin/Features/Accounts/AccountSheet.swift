@@ -6,6 +6,7 @@ struct AccountSheet: View {
     @State private var confirmsArchive = false
     @State private var confirmsDelete = false
     @State private var showsPad = false
+    @State private var picksIcon = false
     @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
 
@@ -37,6 +38,7 @@ struct AccountSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    iconRow
                     TextField("accounts.name", text: name)
                         .focused($focusedField, equals: .name)
                         .accessibilityIdentifier("account.name")
@@ -118,6 +120,21 @@ struct AccountSheet: View {
             }
         }
         .onAppear { model.load() }
+        .sheet(isPresented: $picksIcon) {
+            EmojiPicker(current: model.icon) { model.pickIcon($0) }
+        }
+    }
+
+    private var iconRow: some View {
+        Button {
+            picksIcon = true
+        } label: {
+            LabeledContent("accounts.icon") {
+                Text(model.icon)
+                    .font(.largeTitle)
+            }
+        }
+        .accessibilityIdentifier("account.icon")
     }
 
     private var actions: some View {

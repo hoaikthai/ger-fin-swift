@@ -68,6 +68,10 @@ struct AccountListView: View {
             route = .edit(item.id)
         } label: {
             HStack(spacing: 12) {
+                Text(item.icon)
+                    .frame(width: 36, height: 36)
+                    .background(.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
                         .font(.subheadline.weight(.medium))

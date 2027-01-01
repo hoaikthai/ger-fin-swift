@@ -16,6 +16,7 @@ final class AccountFormModel {
     private var storedCurrency = DashboardViewModel.fallbackCurrency
     private var storedStartingBalanceText = ""
     private var original: AccountDTO?
+    private var pickedIcon: String?
     private var loadedStartingBalance: Decimal = 0
     private var transactionCount = 0
 
@@ -48,6 +49,11 @@ final class AccountFormModel {
 
     func apply(_ key: NumberPadKey) {
         startingBalanceText = AmountInput.applying(key, to: startingBalanceText, wholeOnly: isWholeOnly)
+    }
+
+    var icon: String {
+        if let pickedIcon { return pickedIcon }
+        return original.map(EmojiIcon.account) ?? EmojiIcon.accountFallback
     }
 
     var isEditing: Bool { editingId != nil }
@@ -109,6 +115,11 @@ final class AccountFormModel {
         }
     }
 
+    func pickIcon(_ icon: String) {
+        guard let value = EmojiRule.normalized(icon) else { return }
+        pickedIcon = value
+    }
+
     func save() -> Bool {
         guard canSave else { return false }
         return perform {
@@ -119,7 +130,7 @@ final class AccountFormModel {
                 try repository.create(
                     name: trimmedName, currency: currency, initialBalance: startingBalance,
                     description: trimmedDescription.isEmpty ? nil : trimmedDescription,
-                    icon: EmojiIcon.accountFallback)
+                    icon: icon)
             }
         }
     }
@@ -186,7 +197,10 @@ final class AccountFormModel {
         if !isCurrencyLocked, currency != original.currency { edit.currency = currency }
         if isStartingBalanceEditable, startingBalance != loadedStartingBalance { edit.initialBalance = startingBalance }
         if trimmedDescription != Self.trimmed(original.description ?? "") { edit.description = trimmedDescription }
-        let isEmpty = edit.name == nil && edit.currency == nil && edit.initialBalance == nil && edit.description == nil
+        if let pickedIcon, pickedIcon != EmojiIcon.account(original) { edit.icon = pickedIcon }
+        let isEmpty =
+            edit.name == nil && edit.currency == nil && edit.initialBalance == nil && edit.description == nil
+            && edit.icon == nil
         return isEmpty ? nil : edit
     }
 }

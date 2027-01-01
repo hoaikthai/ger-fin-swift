@@ -43,7 +43,7 @@ final class AccountListModel {
             let statuses = try reader.rowStatuses()
             func item(_ account: AccountDTO) -> AccountRowItem {
                 AccountRowItem(
-                    id: account.id, name: account.name, currency: account.currency,
+                    id: account.id, name: account.name, icon: EmojiIcon.account(account), currency: account.currency,
                     balance: balances[account.id, default: 0], status: statuses[account.id])
             }
             active = accounts.filter(\.isActive).map(item)

@@ -33,6 +33,19 @@ struct AccountListModelTests {
         #expect(model.errorMessage == nil)
     }
 
+    @Test func rowsCarryTheAccountIconOrFallback() throws {
+        try Fixtures.seed(
+            store,
+            [
+                AccountDTO(id: "1", name: "A", currency: "VND", balance: 0, icon: "\u{1F437}"),
+                AccountDTO(id: "2", name: "B", currency: "VND", balance: 0),
+            ])
+
+        model.reload()
+
+        #expect(model.active.map(\.icon) == ["\u{1F437}", "\u{1F3E6}"])
+    }
+
     @Test func balancesIncludePendingEffects() throws {
         try Fixtures.seed(
             store,

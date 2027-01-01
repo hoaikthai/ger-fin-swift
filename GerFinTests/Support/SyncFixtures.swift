@@ -23,11 +23,11 @@ enum Fixtures {
 
     static func account(
         _ id: String = "acc-1", currency: String = "VND", balance: Decimal = 1_000_000,
-        initialBalance: Decimal? = nil, isActive: Bool = true
+        initialBalance: Decimal? = nil, isActive: Bool = true, icon: String? = nil
     ) -> AccountDTO {
         AccountDTO(
             id: id, name: "Account \(id)", currency: currency, balance: balance,
-            initialBalance: initialBalance, isActive: isActive)
+            initialBalance: initialBalance, isActive: isActive, icon: icon)
     }
 
     static func category(
