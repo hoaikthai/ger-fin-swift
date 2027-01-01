@@ -28,7 +28,7 @@ final class ShortcutLogListModelTests {
         ShortcutRunEntry(
             id: UUID(), date: now.addingTimeInterval(-hoursAgo * 3600), action: .notification, input: input,
             accountName: "Techcombank VND",
-            result: result ?? .added(amount: -120_000, currency: "VND", category: "Restaurants", converted: nil))
+            result: result ?? .added(amount: -120_000, currency: "VND", category: "Restaurants", categoryIcon: nil, converted: nil))
     }
 
     private func model(_ log: ShortcutRunLog) -> ShortcutLogListModel {
@@ -112,12 +112,24 @@ final class ShortcutLogListModelTests {
         #expect(Set(model.days.map(\.id)).count == model.days.count)
     }
 
+    @Test func showsTheCategoryIconWhenPresent() {
+        #expect(
+            ShortcutLogText.result(
+                .added(amount: -120_000, currency: "VND", category: "Restaurants", categoryIcon: "\u{1F35C}", converted: nil))
+                == "Added \u{2212}₫120,000 · \u{1F35C} Restaurants")
+        #expect(
+            ShortcutLogText.result(
+                .added(amount: -300_000, currency: "VND", category: "Shopping", categoryIcon: "\u{1F6CD}", converted: "EUR 12.50"))
+                == "Added \u{2212}₫300,000 (EUR 12.50) · \u{1F6CD} Shopping")
+    }
+
     @Test func describesEachResult() {
         #expect(
-            ShortcutLogText.result(.added(amount: -120_000, currency: "VND", category: "Restaurants", converted: nil))
+            ShortcutLogText.result(.added(amount: -120_000, currency: "VND", category: "Restaurants", categoryIcon: nil, converted: nil))
                 == "Added \u{2212}₫120,000 · Restaurants")
         #expect(
-            ShortcutLogText.result(.added(amount: -300_000, currency: "VND", category: "Shopping", converted: "EUR 12.50"))
+            ShortcutLogText.result(
+                .added(amount: -300_000, currency: "VND", category: "Shopping", categoryIcon: nil, converted: "EUR 12.50"))
                 == "Added \u{2212}₫300,000 (EUR 12.50) · Shopping")
         #expect(ShortcutLogText.result(.alreadyAdded(amount: -250_000, currency: "VND")) == "Already added \u{2212}₫250,000")
         #expect(

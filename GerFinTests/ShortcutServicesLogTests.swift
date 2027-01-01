@@ -19,7 +19,7 @@ final class ShortcutServicesLogTests {
             store,
             [
                 Fixtures.account("acc-1", currency: "VND"),
-                Fixtures.category("food", name: "Food", type: "expense"),
+                Fixtures.category("food", name: "Food", type: "expense", icon: "\u{1F35C}"),
                 Fixtures.category("salary", name: "Salary", type: "income"),
                 Fixtures.settings(hiddenCategoryIds: []),
             ])
@@ -55,7 +55,7 @@ final class ShortcutServicesLogTests {
         #expect(entry.action == .notification)
         #expect(entry.input == text)
         #expect(entry.accountName == "Account acc-1")
-        #expect(entry.result == .added(amount: -120_000, currency: "VND", category: "Food", converted: nil))
+        #expect(entry.result == .added(amount: -120_000, currency: "VND", category: "Food", categoryIcon: "\u{1F35C}", converted: nil))
     }
 
     @Test func convertedApplePayIsLogged() throws {
@@ -70,7 +70,7 @@ final class ShortcutServicesLogTests {
             entry.result
                 == .added(
                     amount: -312_500, currency: "VND", category: "Food",
-                    converted: Formatters.currency(Decimal(string: "12.50")!, code: "USD")))
+                    categoryIcon: "\u{1F35C}", converted: Formatters.currency(Decimal(string: "12.50")!, code: "USD")))
     }
 
     @Test func applePayWithoutMerchantLogsTheAmountOnly() throws {

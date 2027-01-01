@@ -3,18 +3,25 @@ import Foundation
 enum ShortcutLogText {
     static func result(_ result: ShortcutRunEntry.Result) -> String {
         switch result {
-        case .added(let amount, let currency, let category, nil):
-            String(localized: "shortcutLog.result.added \(Formatters.currency(amount, code: currency)) \(category)")
-        case .added(let amount, let currency, let category, let converted?):
-            String(
+        case .added(let amount, let currency, let category, let icon, nil):
+            let label = categoryLabel(category, icon: icon)
+            return String(localized: "shortcutLog.result.added \(Formatters.currency(amount, code: currency)) \(label)")
+        case .added(let amount, let currency, let category, let icon, let converted?):
+            let label = categoryLabel(category, icon: icon)
+            return String(
                 localized:
-                    "shortcutLog.result.addedConverted \(Formatters.currency(amount, code: currency)) \(converted) \(category)"
+                    "shortcutLog.result.addedConverted \(Formatters.currency(amount, code: currency)) \(converted) \(label)"
             )
         case .alreadyAdded(let amount, let currency):
-            String(localized: "shortcutLog.result.alreadyAdded \(Formatters.currency(amount, code: currency))")
+            return String(localized: "shortcutLog.result.alreadyAdded \(Formatters.currency(amount, code: currency))")
         case .failed(let message):
-            String(localized: "shortcutLog.result.failed \(message)")
+            return String(localized: "shortcutLog.result.failed \(message)")
         }
+    }
+
+    static func categoryLabel(_ name: String, icon: String?) -> String {
+        guard let icon, !icon.isEmpty else { return name }
+        return "\(icon) \(name)"
     }
 
     static func action(_ action: ShortcutRunEntry.Action) -> String {

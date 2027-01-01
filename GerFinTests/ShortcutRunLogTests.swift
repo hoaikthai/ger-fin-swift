@@ -21,7 +21,7 @@ final class ShortcutRunLogTests {
     private func entry(_ input: String, date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> ShortcutRunEntry {
         ShortcutRunEntry(
             id: UUID(), date: date, action: .notification, input: input, accountName: "Cash",
-            result: .added(amount: -120_000, currency: "VND", category: "Food", converted: nil))
+            result: .added(amount: -120_000, currency: "VND", category: "Food", categoryIcon: nil, converted: nil))
     }
 
     @Test func startsEmptyWithoutAFile() {
@@ -68,7 +68,7 @@ final class ShortcutRunLogTests {
             ShortcutRunEntry(
                 id: UUID(), date: Date(timeIntervalSince1970: 1_800_000_100), action: .applePay,
                 input: "12,50 $ · APPLE.COM", accountName: "Card",
-                result: .added(amount: -312_500, currency: "VND", category: "Apps", converted: "$12.50")),
+                result: .added(amount: -312_500, currency: "VND", category: "Apps", categoryIcon: nil, converted: "$12.50")),
             ShortcutRunEntry(
                 id: UUID(), date: Date(timeIntervalSince1970: 1_800_000_200), action: .notification,
                 input: "-50.000 VND", accountName: "Cash", result: .alreadyAdded(amount: -50_000, currency: "VND")),
@@ -151,6 +151,32 @@ final class ShortcutRunLogTests {
         #expect(url.lastPathComponent == "shortcut-log.json")
         #expect(url.deletingLastPathComponent() == URL.applicationSupportDirectory)
         #expect(FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.path(percentEncoded: false)))
+    }
+
+    @Test func entryWithAnIconRoundTrips() {
+        let log = ShortcutRunLog(fileURL: fileURL)
+        let withIcon = ShortcutRunEntry(
+            id: UUID(), date: Date(timeIntervalSince1970: 1_800_000_000), action: .applePay, input: "45.000 ₫",
+            accountName: "Cash",
+            result: .added(amount: -45_000, currency: "VND", category: "Restaurants", categoryIcon: "\u{1F35C}", converted: nil))
+
+        log.append(withIcon)
+
+        #expect(ShortcutRunLog(fileURL: fileURL).entries == [withIcon])
+    }
+
+    @Test func entryWrittenWithoutAnIconStillDecodes() throws {
+        let id = UUID()
+        let json = """
+            [{"id":"\(id.uuidString)","date":0,"action":"notification","input":"Debit","accountName":"Cash",\
+            "result":{"added":{"amount":-120000,"currency":"VND","category":"Food","converted":null}}}]
+            """
+        try Data(json.utf8).write(to: fileURL)
+
+        let entry = try #require(ShortcutRunLog(fileURL: fileURL).entries.first)
+
+        #expect(entry.id == id)
+        #expect(entry.result == .added(amount: -120_000, currency: "VND", category: "Food", categoryIcon: nil, converted: nil))
     }
 }
 

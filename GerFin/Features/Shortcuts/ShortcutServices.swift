@@ -32,7 +32,7 @@ final class ShortcutServices {
             account = try reader.all(AccountDTO.self).first { $0.id == request.accountId }
             let currency = account?.currency ?? ""
             let outcome = try service.add(request)
-            record(request, account: account, result: Self.result(for: outcome, currency: currency))
+            record(request, account: account, result: result(for: outcome, currency: currency))
             return ShortcutDialog.text(for: outcome, currency: currency)
         } catch {
             record(request, account: account, result: .failed(message: Self.failureMessage(for: error)))
@@ -68,14 +68,20 @@ final class ShortcutServices {
         }
     }
 
-    private static func result(for outcome: ShortcutOutcome, currency: String) -> ShortcutRunEntry.Result {
+    private func result(for outcome: ShortcutOutcome, currency: String) -> ShortcutRunEntry.Result {
         switch outcome {
         case .added(let row, let categoryName, let original):
             .added(
                 amount: row.amount, currency: currency, category: categoryName,
+                categoryIcon: categoryIcon(row.categoryId),
                 converted: original.map { Formatters.currency($0.amount, code: $0.currency) })
         case .alreadyAdded(let row):
             .alreadyAdded(amount: row.amount, currency: currency)
         }
+    }
+
+    private func categoryIcon(_ id: String?) -> String? {
+        guard let id, let categories = try? reader.all(CategoryDTO.self) else { return nil }
+        return categories.first { $0.id == id }.map(EmojiIcon.category)
     }
 }

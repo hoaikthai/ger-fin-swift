@@ -7,7 +7,7 @@ struct ShortcutRunEntry: Codable, Identifiable, Equatable {
     }
 
     enum Result: Codable, Equatable {
-        case added(amount: Decimal, currency: String, category: String, converted: String?)
+        case added(amount: Decimal, currency: String, category: String, categoryIcon: String?, converted: String?)
         case alreadyAdded(amount: Decimal, currency: String)
         case failed(message: String)
     }
