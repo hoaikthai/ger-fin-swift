@@ -7,11 +7,22 @@ struct TransactionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(item.categoryIcon ?? EmojiIcon.categoryFallback)
-                .font(.title3)
-                .frame(width: 36, height: 36)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityHidden(true)
+            ZStack(alignment: .bottomTrailing) {
+                Text(item.categoryIcon ?? EmojiIcon.categoryFallback)
+                    .font(.title3)
+                    .frame(width: 36, height: 36)
+                    .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
+                if let badge = item.accountBadge {
+                    Text(badge.icon)
+                        .font(.caption2)
+                        .frame(width: 20, height: 20)
+                        .background(Color(.systemBackground), in: Circle())
+                        .overlay(Circle().stroke(Color(.secondarySystemGroupedBackground), lineWidth: 2))
+                        .offset(x: 4, y: 4)
+                        .accessibilityLabel(Text(badge.name))
+                }
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.description)

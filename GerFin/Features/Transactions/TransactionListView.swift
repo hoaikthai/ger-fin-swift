@@ -20,6 +20,18 @@ struct TransactionListView: View {
         List {
             Section {
                 monthSwitcher
+                if !model.chips.isEmpty {
+                    AccountChipsRow(
+                        chips: model.chips, selectedId: model.selectedAccountId,
+                        onSelect: { model.select(account: $0) }
+                    )
+                    .listRowInsets(EdgeInsets())
+                }
+                if let balance = model.selectedBalance {
+                    LabeledContent(
+                        "transactions.accountBalance",
+                        value: Formatters.currency(balance.amount, code: balance.currency))
+                }
                 if let message = model.errorMessage {
                     Text(message)
                         .font(.subheadline)

@@ -7,6 +7,9 @@ final class TransactionListModel {
     private(set) var month: Date
     private(set) var sections: [DaySection] = []
     private(set) var errorMessage: String?
+    private(set) var chips: [AccountChip] = []
+    private(set) var selectedAccountId: String?
+    private(set) var selectedBalance: AccountBalance?
 
     @ObservationIgnored private let reader: LocalReader
     @ObservationIgnored private var loadedRevision: Int?
@@ -77,6 +80,11 @@ final class TransactionListModel {
         reload()
     }
 
+    func select(account id: String?) {
+        selectedAccountId = id
+        reload()
+    }
+
     func delete(_ id: String) {
         do {
             try repository.delete(id)
@@ -99,15 +107,38 @@ final class TransactionListModel {
         let end = calendar.date(byAdding: .month, value: 1, to: month) ?? month
         let baseCurrency = try reader.settings()?.baseCurrency ?? DashboardViewModel.fallbackCurrency
         let labels = CategoryLabels(try reader.all(CategoryDTO.self))
+        let accounts = try reader.all(AccountDTO.self).sortedByName()
         let currencies = Dictionary(
-            try reader.all(AccountDTO.self).map { ($0.id, $0.currency) },
-            uniquingKeysWith: { first, _ in first })
-        let statuses = try reader.rowStatuses()
-        let items = try reader.transactions(from: month, to: end).map { tx in
-            TransactionItem(
-                tx, labels: labels, currencies: currencies,
-                fallbackCurrency: baseCurrency, status: statuses[tx.id])
+            accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
+        let activeAccounts = accounts.filter(\.isActive)
+        chips =
+            activeAccounts.count >= 2
+            ? activeAccounts.map { AccountChip(id: $0.id, icon: EmojiIcon.account($0), name: $0.name) } : []
+        if let selected = selectedAccountId, !chips.contains(where: { $0.id == selected }) {
+            selectedAccountId = nil
         }
+        selectedBalance = try balance(of: selectedAccountId, in: accounts)
+        let badges =
+            selectedAccountId == nil && accounts.count >= 2
+            ? Dictionary(
+                accounts.map { ($0.id, AccountBadge(icon: EmojiIcon.account($0), name: $0.name)) },
+                uniquingKeysWith: { first, _ in first })
+            : [:]
+        let statuses = try reader.rowStatuses()
+        let items = try reader.transactions(from: month, to: end)
+            .filter { selectedAccountId == nil || $0.accountId == selectedAccountId }
+            .map { tx in
+                TransactionItem(
+                    tx, labels: labels, currencies: currencies,
+                    fallbackCurrency: baseCurrency, status: statuses[tx.id],
+                    accountBadge: badges[tx.accountId])
+            }
         return DaySection.group(items, calendar: calendar)
+    }
+
+    private func balance(of id: String?, in accounts: [AccountDTO]) throws -> AccountBalance? {
+        guard let id, let account = accounts.first(where: { $0.id == id }) else { return nil }
+        let balances = AccountBalances.current(accounts, pending: try reader.pendingEffects())
+        return AccountBalance(amount: balances[id, default: account.balance], currency: account.currency)
     }
 }

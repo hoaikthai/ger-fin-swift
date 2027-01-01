@@ -150,4 +150,99 @@ struct TransactionListModelTests {
             ])
         #expect(model.oldestMonth == Fixtures.date("2025-03-01T00:00:00Z"))
     }
+
+    private func items(_ model: TransactionListModel) -> [TransactionItem] {
+        model.sections.flatMap(\.items)
+    }
+
+    @Test func twoActiveAccountsShowSortedChipsAndBadges() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("b", icon: "💳"), Fixtures.account("a"),
+                Fixtures.transaction("t1", account: "a"), Fixtures.transaction("t2", account: "b"),
+            ])
+        let model = model()
+        model.reload()
+
+        #expect(model.chips.map(\.id) == ["a", "acc-1", "b"])
+        #expect(model.chips.last == AccountChip(id: "b", icon: "💳", name: "Account b"))
+        #expect(model.selectedAccountId == nil)
+        #expect(items(model).first { $0.id == "t1" }?.accountBadge == AccountBadge(icon: "🏦", name: "Account a"))
+        #expect(items(model).first { $0.id == "t2" }?.accountBadge == AccountBadge(icon: "💳", name: "Account b"))
+    }
+
+    @Test func singleAccountHasNoChipsAndNoBadges() throws {
+        try Fixtures.seed(store, [Fixtures.transaction("t1")])
+        let model = model()
+        model.reload()
+
+        #expect(model.chips.isEmpty)
+        #expect(items(model).allSatisfy { $0.accountBadge == nil })
+    }
+
+    @Test func archivedAccountKeepsBadgesWithoutChips() throws {
+        try Fixtures.seed(
+            store, [Fixtures.account("old", isActive: false), Fixtures.transaction("t1", account: "old")])
+        let model = model()
+        model.reload()
+
+        #expect(model.chips.isEmpty)
+        #expect(items(model).first?.accountBadge == AccountBadge(icon: "🏦", name: "Account old"))
+    }
+
+    @Test func selectingAccountFiltersItemsDropsBadgesAndShowsBalance() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("b", currency: "USD", balance: 250),
+                Fixtures.transaction("t1", account: "acc-1"), Fixtures.transaction("t2", account: "b"),
+            ])
+        let model = model()
+        model.reload()
+        #expect(model.selectedBalance == nil)
+
+        model.select(account: "b")
+
+        #expect(items(model).map(\.id) == ["t2"])
+        #expect(items(model).allSatisfy { $0.accountBadge == nil })
+        #expect(model.selectedAccountId == "b")
+        #expect(model.selectedBalance == AccountBalance(amount: 250, currency: "USD"))
+
+        model.select(account: nil)
+        #expect(items(model).count == 2)
+        #expect(model.selectedBalance == nil)
+    }
+
+    @Test func transferLegsCarryBothAccountBadges() throws {
+        try Fixtures.seed(
+            store,
+            [
+                Fixtures.account("b"),
+                Fixtures.transaction("out", amount: -100, account: "acc-1", relatedId: "in"),
+                Fixtures.transaction("in", amount: 100, account: "b", relatedId: "out"),
+            ])
+        let model = model()
+        model.reload()
+
+        let badges = Dictionary(uniqueKeysWithValues: items(model).map { ($0.id, $0.accountBadge?.name) })
+        #expect(badges == ["out": "Account acc-1", "in": "Account b"])
+    }
+
+    @Test func monthChangeKeepsSelectionAndArchivingResetsToAll() throws {
+        try Fixtures.seed(
+            store,
+            [Fixtures.account("b"), Fixtures.transaction("t1", account: "b"), Fixtures.transaction("t2", account: "acc-1")])
+        let model = model()
+        model.select(account: "b")
+        model.previousMonth()
+        #expect(model.selectedAccountId == "b")
+
+        let accounts = AccountRepository(store: store, writer: ChangeWriter(store: store), makeId: { "x" })
+        try accounts.update("b", .init(isActive: false))
+        model.reload()
+
+        #expect(model.selectedAccountId == nil)
+        #expect(model.chips.isEmpty)
+    }
 }

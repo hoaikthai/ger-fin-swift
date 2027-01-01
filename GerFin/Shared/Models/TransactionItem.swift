@@ -1,5 +1,10 @@
 import Foundation
 
+struct AccountBadge: Equatable, Sendable {
+    let icon: String
+    let name: String
+}
+
 struct TransactionItem: Identifiable, Equatable, Sendable {
     let id: String
     let type: TransactionType
@@ -13,13 +18,14 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
     let isTransfer: Bool
     let isRecurring: Bool
     let isExcludedFromReports: Bool
+    let accountBadge: AccountBadge?
 
     var isIncome: Bool { type == .income }
 
     init(
         id: String, type: TransactionType, amount: Decimal, description: String, categoryName: String?,
         categoryIcon: String? = nil, currency: String, date: Date, status: RowSyncStatus?, isTransfer: Bool, isRecurring: Bool = false,
-        isExcludedFromReports: Bool = false
+        isExcludedFromReports: Bool = false, accountBadge: AccountBadge? = nil
     ) {
         self.id = id
         self.type = type
@@ -33,11 +39,13 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
         self.isTransfer = isTransfer
         self.isRecurring = isRecurring
         self.isExcludedFromReports = isExcludedFromReports
+        self.accountBadge = accountBadge
     }
 
     init(
         _ tx: TransactionDTO, labels: CategoryLabels, currencies: [String: String],
-        fallbackCurrency: String, status: RowSyncStatus?
+        fallbackCurrency: String, status: RowSyncStatus?,
+        accountBadge: AccountBadge? = nil
     ) {
         self.init(
             id: tx.id, type: tx.type, amount: tx.amount, description: tx.description,
@@ -45,7 +53,7 @@ struct TransactionItem: Identifiable, Equatable, Sendable {
             currency: currencies[tx.accountId] ?? fallbackCurrency,
             date: tx.transactionDate, status: status, isTransfer: tx.relatedTransactionId != nil,
             isRecurring: tx.recurringTransactionId != nil,
-            isExcludedFromReports: tx.isExcludedFromReports)
+            isExcludedFromReports: tx.isExcludedFromReports, accountBadge: accountBadge)
     }
 
     static let placeholder = TransactionItem(
